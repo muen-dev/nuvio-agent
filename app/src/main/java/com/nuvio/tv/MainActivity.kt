@@ -221,6 +221,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
+import com.nuvio.tv.core.agent.AgentCommand
+import com.nuvio.tv.core.agent.AgentRuntime
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -979,6 +981,39 @@ open class MainActivity : ComponentActivity() {
                                 startupSyncService.requestNavigationSync()
                             }
                             previousRoute = route
+                        }
+                    }
+
+                    // Agent fork: mirror what the UI is showing, and execute API-play requests
+                    // through the same navigation path the remote control uses.
+                    LaunchedEffect(currentRoute) {
+                        AgentRuntime.recordRoute(currentRoute)
+                        AgentRuntime.recordPlayerOpen(currentRoute?.startsWith("player/") == true)
+                    }
+
+                    LaunchedEffect(navController) {
+                        AgentRuntime.commands.collect { command ->
+                            when (command) {
+                                is AgentCommand.Play -> {
+                                    navController.navigate(
+                                        Screen.Player.createRoute(
+                                            streamUrl = command.streamUrl,
+                                            title = command.title,
+                                            headers = command.headers,
+                                            contentId = command.contentId,
+                                            contentType = command.contentType,
+                                            contentName = command.title,
+                                            poster = command.poster,
+                                            videoId = command.videoId,
+                                            season = command.season,
+                                            episode = command.episode,
+                                            addonName = command.addonName,
+                                            infoHash = command.infoHash,
+                                            fileIdx = command.fileIdx
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
 

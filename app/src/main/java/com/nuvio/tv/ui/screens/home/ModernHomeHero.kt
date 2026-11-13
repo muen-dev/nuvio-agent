@@ -174,7 +174,8 @@ internal fun ModernHeroMediaLayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
+                        // Offscreen compositing forced a second 1080p layer per backdrop
+                        // frame; plain alpha keeps the fade without the buffer.
                         alpha = 1f - transitionProgressState.value
                     },
                 contentScale = ContentScale.Crop,
@@ -380,7 +381,7 @@ private fun HeroTitleContent(
         preview.logo?.let {
             ImageRequest.Builder(context)
                 .data(it)
-                .crossfade(true)
+                .crossfade(false)
                 .size(width = logoMaxWidthPx, height = logoHeightPx)
                 .build()
         }

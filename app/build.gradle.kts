@@ -177,8 +177,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"homelessbrian\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioPlusIPTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"dsh-local\"")
+        buildConfigField("String", "GITHUB_REPO", "\"nuvio-agent-none\"")
 
         // Agent control plane: bearer token and port for the in-app /v1 API.
         buildConfigField("String", "AGENT_API_TOKEN", buildConfigString(localProperties.getProperty("AGENT_API_TOKEN", "")))
@@ -257,8 +257,11 @@ android {
             buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Agent fork: R8 can hang for 30+ minutes on this module in this environment.
+            // -PagentNoMinify=true keeps release optimizations for Compose but skips shrinking.
+            val agentNoMinify = (findProperty("agentNoMinify") as String?)?.toBoolean() == true
+            isMinifyEnabled = !agentNoMinify
+            isShrinkResources = !agentNoMinify
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -426,7 +429,7 @@ if (livetvIsTestBuild) {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuvio.livetv")
+        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuvio.tv.agent")
     }
     // Live TV fork: release builds get their own app ID too, so they install next to official
     // Nuvio and update the fork's earlier builds in place.
@@ -435,7 +438,7 @@ androidComponents {
         // Test builds (-PlivetvTestBuild=true) get their own ID, so they install next to the
         // real app instead of replacing it.
         val testBuild = (findProperty("livetvTestBuild") as String?)?.toBoolean() == true
-        if (!isPlaystore) variant.applicationId.set(if (testBuild) "com.nuvio.livetv.test" else "com.nuvio.livetv")
+        if (!isPlaystore) variant.applicationId.set(if (testBuild) "com.nuvio.tv.agent.test" else "com.nuvio.tv.agent")
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->

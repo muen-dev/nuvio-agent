@@ -5,6 +5,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.core.agent.AgentRuntime
+
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.layout.boundsInWindow
 import android.graphics.RectF
@@ -217,6 +219,19 @@ fun PlayerScreen(
     onOpenPartyMedia: (PartyMedia) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // Agent fork: publish real playback progress so /v1/state can verify "is it playing?".
+    LaunchedEffect(Unit) {
+        viewModel.playbackTimeline.collect { timeline ->
+            AgentRuntime.recordPlayback(
+                videoId = uiState.currentVideoId,
+                title = uiState.title,
+                positionMs = timeline.currentPosition,
+                durationMs = timeline.duration,
+                bufferedMs = timeline.bufferedPosition,
+                isLive = timeline.isLive
+            )
+        }
+    }
     // Live TV fork: seek thumbnails (off unless turned on in Settings > Playback).
     PlayerSeekThumbsHook(viewModel)
     val playerBadges = rememberPlayerBadges(viewModel, uiState)

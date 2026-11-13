@@ -50,6 +50,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
     @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
     @Inject lateinit var serverUserStateProjection: ServerUserStateProjection
+    @Inject lateinit var agentApiServer: com.nuvio.tv.core.agent.AgentApiServer
 
     companion object {
         /**
@@ -93,6 +94,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             java.util.function.Consumer { line -> com.nuvio.tv.livetv.model.LiveTvLoadReport.add(line) }
         androidTvChannelSyncService.start()
         serverUserStateProjection.start()
+        // Agent fork: control plane for addon/catalog/stream/playback commands.
+        agentApiServer.startServer()
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
@@ -103,9 +106,14 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun newImageLoader(context: android.content.Context): ImageLoader {
         val imageOkHttpClient by lazy {
+            val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memoryInfo = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memoryInfo)
+            val lowRam = memoryInfo.totalMem / (1024 * 1024) <= 2048
             val imageDispatcher = okhttp3.Dispatcher().apply {
-                maxRequests = 32
-                maxRequestsPerHost = 16
+                // On a 2 GB TV, feeding 32 parallel image requests starves the UI thread.
+                maxRequests = if (lowRam) 12 else 32
+                maxRequestsPerHost = if (lowRam) 6 else 16
             }
             OkHttpClient.Builder()
                 .dispatcher(imageDispatcher)

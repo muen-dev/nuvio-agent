@@ -63,3 +63,6 @@ AGENTS.md
 /PR.md
 docs/
 status-page/
+
+# Agent build output (sideload APK)
+dist/
