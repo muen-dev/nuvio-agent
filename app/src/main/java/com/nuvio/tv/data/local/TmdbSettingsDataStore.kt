@@ -33,6 +33,7 @@ class TmdbSettingsDataStore @Inject constructor(
         factory.get(profileId, FEATURE)
 
     private val enabledKey = booleanPreferencesKey("tmdb_enabled")
+    private val enabledUserSetKey = booleanPreferencesKey("tmdb_enabled_user_set")
     private val modernHomeEnabledKey = booleanPreferencesKey("tmdb_modern_home_enabled")
     private val enrichContinueWatchingKey = booleanPreferencesKey("tmdb_enrich_continue_watching")
     private val languageKey = stringPreferencesKey("tmdb_language")
@@ -50,7 +51,13 @@ class TmdbSettingsDataStore @Inject constructor(
     val settings: StateFlow<TmdbSettings> = profileManager.activeProfileId.flatMapLatest { pid ->
         factory.get(pid, FEATURE).data.map { prefs ->
             TmdbSettings(
-                enabled = prefs[enabledKey] ?: false,
+                // Agent build: a compiled-in TMDB key turns enrichment on unless the user
+                // has explicitly toggled it on this profile.
+                enabled = when {
+                    prefs[enabledUserSetKey] == true -> prefs[enabledKey] ?: false
+                    com.nuvio.tv.BuildConfig.TMDB_API_KEY.isNotBlank() -> true
+                    else -> prefs[enabledKey] ?: false
+                },
                 modernHomeEnabled = prefs[modernHomeEnabledKey] ?: false,
                 enrichContinueWatching = prefs[enrichContinueWatchingKey] ?: true,
                 language = prefs[languageKey] ?: "en",
@@ -69,7 +76,10 @@ class TmdbSettingsDataStore @Inject constructor(
     }.stateIn(scope, SharingStarted.Eagerly, TmdbSettings())
 
     suspend fun setEnabled(enabled: Boolean) {
-        store().edit { it[enabledKey] = enabled }
+        store().edit {
+            it[enabledKey] = enabled
+            it[enabledUserSetKey] = true
+        }
     }
 
     suspend fun setModernHomeEnabled(enabled: Boolean) {
