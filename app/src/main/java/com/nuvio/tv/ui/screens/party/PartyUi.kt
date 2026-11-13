@@ -191,7 +191,7 @@ internal fun AvatarStack(
                         text = "+$extra",
                         color = NuvioTheme.colors.TextPrimary,
                         fontSize = (size.value * 0.36f).sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }

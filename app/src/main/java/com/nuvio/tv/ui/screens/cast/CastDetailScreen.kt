@@ -443,7 +443,7 @@ private fun HeroSection(
             Text(
                 text = person.name,
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     letterSpacing = (-0.5).sp,
                     textDirection = person.name.contentTextDirection()
                 ),
@@ -548,7 +548,7 @@ private fun SectionHeader(title: String, count: Int) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             ),
             color = NuvioTheme.colors.TextPrimary
         )
@@ -697,7 +697,7 @@ private fun CastDetailSkeleton(personName: String) {
                 ) {
                     Text(
                         text = personName,
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium),
                         color = NuvioTheme.colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

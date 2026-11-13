@@ -203,7 +203,7 @@ fun AmbientSlideshow(
                 Text(
                     text = loaded.slide.title,
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

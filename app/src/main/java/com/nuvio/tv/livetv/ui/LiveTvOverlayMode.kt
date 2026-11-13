@@ -455,7 +455,7 @@ private fun OverlayModeContent(
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(16.dp)
             ) {
-                LiveText(about.name, size = osp(20f), weight = FontWeight.Bold, marquee = true, modifier = Modifier.fillMaxWidth())
+                LiveText(about.name, size = osp(20f), weight = FontWeight.Medium, marquee = true, modifier = Modifier.fillMaxWidth())
                 aboutLine(about).takeIf { it.isNotBlank() }?.let {
                     Spacer(Modifier.height(6.dp))
                     LiveText(it, size = osp(13f), color = Color.White.copy(alpha = 0.75f))
@@ -474,7 +474,7 @@ private fun OverlayModeContent(
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(16.dp)
             ) {
-                LiveText(p.title, size = osp(20f), weight = FontWeight.Bold, marquee = true, modifier = Modifier.fillMaxWidth())
+                LiveText(p.title, size = osp(20f), weight = FontWeight.Medium, marquee = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 val live = now >= p.startMs && now < p.stopMs
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -500,7 +500,7 @@ private fun OverlayModeContent(
         val first = remember { FocusRequester() }
         val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(p, ch)
         LiveDialog(onDismiss = { futurePrompt = null; activity++ }, width = 460.dp) {
-            LiveText(p.title, size = osp(20f), weight = FontWeight.Bold, maxLines = 2)
+            LiveText(p.title, size = osp(20f), weight = FontWeight.Medium, maxLines = 2)
             LiveText(
                 "${dayLabel(startOfDay(p.startMs), now)}, ${formatRange(p.startMs, p.stopMs, use24h)} · ${ch.name}",
                 color = NuvioTheme.colors.TextSecondary, size = osp(13f)
@@ -551,7 +551,7 @@ private fun OverlayModeContent(
             if (seriesList.any { it.channel.key == ch.key && it.norm == n }) "Stop recording series" else "Record series"
         }
         LiveDialog(onDismiss = { recordMenu = null; activity++ }, width = 460.dp) {
-            LiveText(p.title, size = osp(20f), weight = FontWeight.Bold, maxLines = 2)
+            LiveText(p.title, size = osp(20f), weight = FontWeight.Medium, maxLines = 2)
             LiveText(
                 "${dayLabel(startOfDay(p.startMs), now)}, ${formatRange(p.startMs, p.stopMs, use24h)} · ${ch.name}",
                 color = NuvioTheme.colors.TextSecondary, size = osp(13f)
@@ -667,7 +667,7 @@ private fun ChannelsPanel(
         restingIndex = index
     }
     Column(modifier = Modifier.width(300.dp).fillMaxHeight().background(PanelDark)) {
-        PanelHeader { LiveText(title, size = osp(17f), weight = FontWeight.SemiBold) }
+        PanelHeader { LiveText(title, size = osp(17f), weight = FontWeight.Medium) }
         LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(channels, key = { _, c -> c.key }) { i, ch ->
                 val p = programs[ch.key]?.firstOrNull { now >= it.startMs && now < it.stopMs }
@@ -789,7 +789,7 @@ private fun GroupsPanel(
                         LiveText(if (isCollapsed) "▸" else "▾", color = colors.text, size = osp(13f), modifier = Modifier.width(18.dp))
                         LiveText(
                             (playlistNames[src] ?: "Playlist").uppercase(),
-                            color = colors.text, size = osp(12f), weight = FontWeight.Bold,
+                            color = colors.text, size = osp(12f), weight = FontWeight.Medium,
                             modifier = Modifier.weight(1f), marquee = focused
                         )
                         LiveText(
@@ -835,7 +835,7 @@ private fun SchedulePreview(channel: LiveChannel, list: List<EpgProgram>, now: L
                 ChannelLogo(channel.logo, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    LiveText(channel.name, size = osp(15f), weight = FontWeight.SemiBold)
+                    LiveText(channel.name, size = osp(15f), weight = FontWeight.Medium)
                     LiveText(channel.group, color = NuvioTheme.colors.TextSecondary, size = osp(12f))
                 }
             }
@@ -878,7 +878,7 @@ private fun SchedulePanel(
                 ChannelLogo(channel.logo, 28.dp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    LiveText(channel.name, size = osp(16f), weight = FontWeight.SemiBold)
+                    LiveText(channel.name, size = osp(16f), weight = FontWeight.Medium)
                     LiveText(channel.group, color = NuvioTheme.colors.TextSecondary, size = osp(12f))
                 }
             }
@@ -893,7 +893,7 @@ private fun SchedulePanel(
                         row.label,
                         color = NuvioTheme.colors.Secondary,
                         size = osp(14f),
-                        weight = FontWeight.SemiBold,
+                        weight = FontWeight.Medium,
                         modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp)
                     )
                     is ScheduleRow.Show -> {
@@ -938,7 +938,7 @@ private fun SchedulePanel(
                                         .padding(horizontal = 5.dp, vertical = 1.dp),
                                     color = colors.text,
                                     size = osp(10f),
-                                    weight = FontWeight.Bold
+                                    weight = FontWeight.Medium
                                 )
                             }
                         }
@@ -1127,7 +1127,7 @@ private fun BackupFlyoutContent(
     ) {
         PanelHeader {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                LiveText("Backups", size = osp(17f), weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                LiveText("Backups", size = osp(17f), weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 LiveText("${channels.size}", color = NuvioTheme.colors.TextSecondary, size = osp(12f))
             }
         }
@@ -1162,7 +1162,7 @@ private fun BackupFlyoutContent(
                             LiveText(ch.name, color = colors.text, size = osp(15f), modifier = Modifier.weight(1f, fill = false), marquee = isFocused && i == restingIndex)
                             backupQuality(ch.name)?.let { q ->
                                 Spacer(Modifier.width(6.dp))
-                                LiveText(q, color = dim, size = osp(11f), weight = FontWeight.Bold)
+                                LiveText(q, color = dim, size = osp(11f), weight = FontWeight.Medium)
                             }
                         }
                         val from = playlistNames[ch.sourceId] ?: ch.sourceName

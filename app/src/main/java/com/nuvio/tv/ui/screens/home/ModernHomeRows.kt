@@ -540,12 +540,12 @@ internal fun ModernRowSection(
     ) {
         val titleMediumStyle = MaterialTheme.typography.titleMedium
         val rowTitleStyle = remember(titleMediumStyle) {
-            titleMediumStyle.copy(fontWeight = FontWeight.SemiBold)
+            titleMediumStyle.copy(fontWeight = FontWeight.Medium)
         }
         val rowTitle = row.title
         val textColor = NuvioTheme.colors.TextPrimary
         val textModifier = remember(rowTitleBottom) {
-            Modifier.padding(start = 52.dp, bottom = rowTitleBottom)
+            Modifier.padding(start = 84.dp, bottom = rowTitleBottom)
         }
         Row(modifier = textModifier, verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -654,7 +654,7 @@ internal fun ModernRowSection(
         }
 
         val density = LocalDensity.current
-        val rowStartPadding = 52.dp
+        val rowStartPadding = 84.dp
         val context = LocalContext.current
         val imageLoader = context.imageLoader
 

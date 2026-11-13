@@ -302,7 +302,7 @@ private fun ScoringAlertCard(a: SportsAlert) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             SportsBadge("${a.team.name.uppercase()} SCORE!", SportsLook.Flash, SportsLook.Ink)
             Spacer(Modifier.weight(1f))
-            ev.status?.let { LiveText(it, color = Color.White, size = 11.sp, weight = FontWeight.Black) }
+            ev.status?.let { LiveText(it, color = Color.White, size = 11.sp, weight = FontWeight.Medium) }
         }
         if (sides.size == 2) {
             val lead = sides.maxByOrNull { it.score?.toDoubleOrNull() ?: 0.0 }
@@ -342,13 +342,13 @@ fun SportsScoreTag(channelKey: String?) {
                 Modifier.background(bandColor(teamColor(s.team))).padding(horizontal = 6.dp, vertical = 1.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LiveText(s.team.abbr.ifBlank { s.team.name }, color = Color.White, size = 10.sp, weight = FontWeight.Black)
+                LiveText(s.team.abbr.ifBlank { s.team.name }, color = Color.White, size = 10.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.width(4.dp))
                 ScoreLabel(s.score.orEmpty(), dim = false, size = 11.sp)
             }
             if (i == 0) Box(Modifier.width(1.dp).height(14.dp).background(SportsLook.Divider))
         }
-        ev.status?.let { LiveText(it, color = Color.White, size = 10.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp)) }
+        ev.status?.let { LiveText(it, color = Color.White, size = 10.sp, weight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 6.dp)) }
     }
 }
 
@@ -457,12 +457,12 @@ fun SportsPosterCard(ev: SportsEvent, modifier: Modifier = Modifier) {
                     // A long score (112 – 124) steps down instead of running off the poster.
                     val size = (h.value * (if (a.length + b.length >= 6) 0.10f else 0.12f)).sp
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        LiveText(a, color = Color.White.copy(alpha = if (dimA) 0.6f else 1f), size = size, weight = FontWeight.Black, shadow = true)
-                        LiveText(" – ", color = Color.White, size = size, weight = FontWeight.Black, shadow = true)
-                        LiveText(b, color = Color.White.copy(alpha = if (dimB) 0.6f else 1f), size = size, weight = FontWeight.Black, shadow = true)
+                        LiveText(a, color = Color.White.copy(alpha = if (dimA) 0.6f else 1f), size = size, weight = FontWeight.Medium, shadow = true)
+                        LiveText(" – ", color = Color.White, size = size, weight = FontWeight.Medium, shadow = true)
+                        LiveText(b, color = Color.White.copy(alpha = if (dimB) 0.6f else 1f), size = size, weight = FontWeight.Medium, shadow = true)
                     }
                 } else {
-                    LiveText("vs", color = Color.White, size = (h.value * 0.10f).sp, weight = FontWeight.Black, maxLines = 1, shadow = true)
+                    LiveText("vs", color = Color.White, size = (h.value * 0.10f).sp, weight = FontWeight.Medium, maxLines = 1, shadow = true)
                 }
                 if (!tiny) {
                     val status = ev.status?.takeIf { it.isNotBlank() }
@@ -475,7 +475,7 @@ fun SportsPosterCard(ev: SportsEvent, modifier: Modifier = Modifier) {
                                 if (status != null) Spacer(Modifier.width(6.dp))
                             }
                             status?.let {
-                                LiveText(it, color = Color.White, size = (h.value * 0.055f).coerceAtLeast(9f).sp, weight = FontWeight.Bold, maxLines = 1, shadow = true)
+                                LiveText(it, color = Color.White, size = (h.value * 0.055f).coerceAtLeast(9f).sp, weight = FontWeight.Medium, maxLines = 1, shadow = true)
                             }
                         }
                     }

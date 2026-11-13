@@ -382,7 +382,7 @@ private fun LiveSearchCard(
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                     color = Color.White,
                     size = 10.sp,
-                    weight = FontWeight.Bold
+                    weight = FontWeight.Medium
                 )
             }
             if (live) {
@@ -521,7 +521,7 @@ private fun ChannelQuickMenu(channel: LiveChannel, viewModel: LiveTvViewModel, p
             // The Calendar's bell for the show in this result (follow the show / put the movie on the Calendar).
             val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(program, channel)
             LiveDialog(onDismiss = onDismiss, width = 440.dp) {
-                LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Bold)
+                LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Medium)
                 LiveText(channel.group, color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 Spacer(Modifier.height(14.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

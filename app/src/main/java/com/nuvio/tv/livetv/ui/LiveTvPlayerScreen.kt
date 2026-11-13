@@ -1268,7 +1268,7 @@ fun LiveTvPlayerScreen(
                     .background(Color.Black.copy(alpha = 0.7f))
                     .padding(horizontal = 22.dp, vertical = 10.dp),
                 size = 40.sp,
-                weight = FontWeight.Bold
+                weight = FontWeight.Medium
             )
         }
         upNext?.let { n ->
@@ -1282,7 +1282,7 @@ fun LiveTvPlayerScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 LiveText("Up next in $upNextSec", size = 13.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))
-                LiveText(n.title, size = 20.sp, weight = FontWeight.Bold, color = Color.White)
+                LiveText(n.title, size = 20.sp, weight = FontWeight.Medium, color = Color.White)
                 LiveText(n.episode, size = 15.sp, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(6.dp))
                 LiveText("OK to play now · Back to stop", size = 12.sp, color = Color.White.copy(alpha = 0.6f))
@@ -1346,7 +1346,7 @@ fun LiveTvPlayerScreen(
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 color = LIVE_RED,
                 size = 14.sp,
-                weight = FontWeight.Bold
+                weight = FontWeight.Medium
             )
         }
     }
@@ -1605,7 +1605,7 @@ private fun LiveTvTopInfoBar(
                 text = title,
                 color = NuvioTheme.colors.TextPrimary,
                 size = 20.sp,
-                weight = FontWeight.Bold
+                weight = FontWeight.Medium
             )
             if (program != null) {
                 val span = (program.stopMs - program.startMs).coerceAtLeast(1L)
@@ -1680,7 +1680,7 @@ private fun TrackDialog(
     // Opened already when one of the extra tracks is the one on.
     var showMore by remember { mutableStateOf(more.any { it.selected }) }
     LiveDialog(onDismiss = onDismiss, width = 480.dp) {
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         if (options.isEmpty() && !allowOff) {
             LiveText("No tracks available", color = NuvioTheme.colors.TextSecondary)
@@ -1756,7 +1756,7 @@ private fun BackupChannelsDialog(
         ?: channels.firstOrNull { it.key != playingKey }?.key ?: channels.first().key
     // A small flyout above the button (a centered panel if the button's spot isn't known yet).
     LiveDialog(onDismiss = onDismiss, width = 260.dp, anchor = anchor, minWidth = 240.dp, corner = 12.dp, pad = 10.dp) {
-        LiveText("Backups", size = 13.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+        LiveText("Backups", size = 13.sp, weight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
         Spacer(Modifier.height(6.dp))
         androidx.compose.foundation.lazy.LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 190.dp),
@@ -1775,10 +1775,10 @@ private fun BackupChannelsDialog(
                 ) { f ->
                     Column(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LiveText(ch.name, size = 12.sp, color = focusedTextColor(f), weight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+                            LiveText(ch.name, size = 12.sp, color = focusedTextColor(f), weight = FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
                             backupQuality(ch.name)?.let { q ->
                                 Spacer(Modifier.width(6.dp))
-                                LiveText(q, size = 9.sp, weight = FontWeight.Bold, color = focusedTextColor(f))
+                                LiveText(q, size = 9.sp, weight = FontWeight.Medium, color = focusedTextColor(f))
                             }
                             if (playing) {
                                 Spacer(Modifier.width(6.dp))
@@ -1809,7 +1809,7 @@ private fun ScreenSizeDialog(
 ) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 420.dp) {
-        LiveText("Screen size", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Screen size", size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             com.nuvio.tv.ui.screens.player.AspectMode.entries.forEach { mode ->
@@ -1847,7 +1847,7 @@ private fun StreamInfoDialog(
     val rows = streamInfoRows(player, channel, shape, captions)
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("Stream info", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Stream info", size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         rows.forEach { (k, value) ->
             Row(modifier = Modifier.padding(vertical = 3.dp)) {
@@ -1920,7 +1920,7 @@ private fun qualityName(height: Int): String? = when {
 private fun SleepTimerDialog(onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 380.dp) {
-        LiveText("Sleep timer", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Sleep timer", size = 20.sp, weight = FontWeight.Medium)
         LiveText("Stops playback after", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -36,7 +36,7 @@ fun NuvioTopBar(
         Text(
             text = stringResource(R.string.app_name).uppercase(),
             style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             ),
             color = NuvioTheme.colors.Primary
         )

@@ -116,7 +116,7 @@ internal fun BackupChannelMenu(
             val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(program, channel)
             val from = playlistNames[channel.sourceId] ?: channel.sourceName
             LiveDialog(onDismiss = onDismiss, width = 460.dp) {
-                LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Bold)
+                LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Medium)
                 LiveText(
                     listOfNotNull(from.takeIf { it.isNotBlank() }, channel.group.takeIf { it.isNotBlank() }, if (playing) "Watching" else null)
                         .joinToString(" · "),

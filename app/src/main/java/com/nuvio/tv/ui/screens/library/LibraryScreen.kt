@@ -343,7 +343,7 @@ fun LibraryScreen(
                     text = stringResource(R.string.library_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (showBuiltInHeader) NuvioTheme.colors.TextPrimary else Color.Transparent,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     letterSpacing = 0.5.sp
                 )
                 Text(
@@ -461,13 +461,18 @@ fun LibraryScreen(
 
             if (uiState.visibleItems.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    val selectedTypeLabel = uiState.selectedTypeTab?.let { localizedTypeLabel(it.key) }?.lowercase() ?: stringResource(R.string.library_type_items)
+                    val selectedTypeTab = uiState.selectedTypeTab
+                    val selectedTypeLabel = selectedTypeTab?.let { localizedTypeLabel(it.key) }?.lowercase() ?: stringResource(R.string.library_type_items)
                     val title = when {
                         uiState.sourceMode == LibrarySourceMode.TRAKT && !uiState.isTrackingAuthenticated -> stringResource(R.string.library_empty_trakt_not_auth_title)
                         uiState.sourceMode == LibrarySourceMode.SIMKL && !uiState.isTrackingAuthenticated -> stringResource(R.string.library_empty_simkl_not_auth_title)
                         uiState.sourceMode == LibrarySourceMode.TRAKT || uiState.sourceMode == LibrarySourceMode.MDBLIST -> stringResource(R.string.library_empty_trakt_title, selectedTypeLabel)
                         uiState.sourceMode == LibrarySourceMode.SIMKL -> stringResource(R.string.library_empty_simkl_title, selectedTypeLabel)
-                        else -> stringResource(R.string.library_empty_local_title, selectedTypeLabel)
+                        else -> if (selectedTypeTab == null || selectedTypeTab.key == LibraryTypeTab.ALL_KEY) {
+                            stringResource(R.string.library_empty_local_title_all)
+                        } else {
+                            stringResource(R.string.library_empty_local_title, selectedTypeLabel)
+                        }
                     }
                     val subtitle = when {
                         uiState.sourceMode == LibrarySourceMode.TRAKT && !uiState.isTrackingAuthenticated -> stringResource(R.string.library_empty_trakt_not_auth_subtitle)
@@ -1015,7 +1020,7 @@ private fun CloudLibraryCard(
                 text = item.name,
                 style = MaterialTheme.typography.titleSmall,
                 color = NuvioTheme.colors.TextPrimary,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
             fileLine?.let {
                 Text(
@@ -1131,7 +1136,7 @@ private fun CloudFilePickerDialog(
                             text = file.name,
                             style = MaterialTheme.typography.bodyLarge,
                             color = NuvioTheme.colors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         )
                         formatCloudSize(file.sizeBytes)?.let { size ->
                             Text(

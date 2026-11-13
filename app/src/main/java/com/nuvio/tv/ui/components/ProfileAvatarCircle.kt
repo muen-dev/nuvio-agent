@@ -75,7 +75,7 @@ fun ProfileAvatarCircle(
                 text = initial,
                 color = Color.White,
                 fontSize = fontSize,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             )
         }
     }

@@ -343,9 +343,9 @@ fun SportsScreen(
                     videoSlot = videoSlot,
                     header = {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 2.dp)) {
-                            LiveText("‹  " + (opened?.title ?: "Sports"), color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                            LiveText("‹  " + (opened?.title ?: "Sports"), color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                             Spacer(Modifier.width(10.dp))
-                            LiveText("Tables", size = 22.sp, weight = FontWeight.Black)
+                            LiveText("Tables", size = 22.sp, weight = FontWeight.Medium)
                         }
                     },
                     request = tableReq,
@@ -488,7 +488,7 @@ private fun VideoLayer(slot: Rect?, root: Rect?, player: androidx.media3.common.
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
                 LiveText("▶", color = SportsLook.Dim, size = 26.sp)
                 Spacer(Modifier.height(6.dp))
-                LiveText("Pick a game to watch here", color = Color.White, size = 14.sp, weight = FontWeight.Bold)
+                LiveText("Pick a game to watch here", color = Color.White, size = 14.sp, weight = FontWeight.Medium)
                 LiveText("Hold OK on a game, or open it and pick a channel", color = SportsLook.Dim, size = 11.sp)
             }
         }
@@ -655,7 +655,7 @@ private fun SportsHub(
             ) {
                 com.nuvio.tv.livetv.ui.LoadingSpinner()
                 Spacer(Modifier.width(8.dp))
-                LiveText("Finding channels for today's games…", color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold)
+                LiveText("Finding channels for today's games…", color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Medium)
             }
         }
         status?.let {
@@ -666,7 +666,7 @@ private fun SportsHub(
     val dayBar: @Composable (Modifier) -> Unit = { dm ->
         val lv = leagueView?.let { SportsCatalog.league(it) }
         if (lv != null) {
-            LiveText("${lv.name} · the next 7 days", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold, modifier = dm)
+            LiveText("${lv.name} · the next 7 days", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium, modifier = dm)
         } else {
             // A week back to a week ahead; opens on Yesterday and Today, and scrolls.
             val dayFmt = remember { SimpleDateFormat("EEE d", Locale.getDefault()) }
@@ -784,7 +784,7 @@ private fun SportsHub(
             videoSlot = videoSlot,
             header = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveText("Sports", size = 26.sp, weight = FontWeight.Black)
+                    LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
                     Spacer(Modifier.width(14.dp))
                     filters(Modifier.weight(1f))
                 }
@@ -833,7 +833,7 @@ private fun SportsHub(
                 videoSlot = videoSlot,
                 header = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        LiveText("Sports", size = 26.sp, weight = FontWeight.Black)
+                        LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
                         Spacer(Modifier.width(14.dp))
                         filters(Modifier.weight(1f))
                         FilterIcon("✎", "Follow Teams & Leagues", selected = false, withLabel = true) { onPick() }
@@ -866,9 +866,9 @@ private fun SportsHub(
     if (videoOn) {
         // The same top bar as every Sports page, then the list with the video window beside it.
         // Stops above the hint line at the bottom, so no game sits behind it.
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 28.dp, top = 20.dp, bottom = 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LiveText("Sports", size = 26.sp, weight = FontWeight.Black)
+                LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.width(14.dp))
                 filters(Modifier.weight(1f))
             }
@@ -887,9 +887,9 @@ private fun SportsHub(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LiveText("Sports", size = 26.sp, weight = FontWeight.Black)
+                LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.width(14.dp))
                 filters(Modifier.weight(1f))
             }
@@ -1059,8 +1059,8 @@ private fun LeaguesBar(line: String, modifier: Modifier = Modifier, onClick: () 
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LiveText(line, color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        LiveText("Choose Leagues  ›", color = Color.White, size = 13.sp, weight = FontWeight.Bold)
+        LiveText(line, color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        LiveText("Choose Leagues  ›", color = Color.White, size = 13.sp, weight = FontWeight.Medium)
     }
 }
 
@@ -1088,7 +1088,7 @@ private fun LeaguesPicker(settings: SportsSettings, followed: Set<String>, onTog
         if (hits.isEmpty()) null else s to hits
     }
     SportsDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Leagues on All Events", size = 18.sp, weight = FontWeight.Bold)
+        LiveText("Leagues on All Events", size = 18.sp, weight = FontWeight.Medium)
         LiveText("OK turns a league on or off, and opens or closes a sport. Leagues you follow always show.", color = SportsLook.Dim, size = 12.sp)
         Spacer(Modifier.height(8.dp))
         LiveTextField(
@@ -1169,23 +1169,23 @@ private fun NowPlayingPanel(
     val sport = SportsCatalog.league(ev.leagueId)?.sport ?: Sport.OTHER
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(horizontal = 11.dp, vertical = 9.dp)) {
-            LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+            LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
             if (plays.isEmpty()) LiveText(if (settings.hideScores) "Scores are hidden" else "No scoring yet", color = SportsLook.Dim, size = 10.sp)
             plays.takeLast(2).reversed().forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OneLine(listOfNotNull(p.clock, p.teamAbbr, p.text).joinToString(" · "), Color.White, 10.sp, modifier = Modifier.weight(1f))
                     if (p.awayScore != null && p.homeScore != null) {
-                        LiveText(if (sport.homeFirst) " ${p.homeScore}–${p.awayScore}" else " ${p.awayScore}–${p.homeScore}", size = 10.sp, weight = FontWeight.Black)
+                        LiveText(if (sport.homeFirst) " ${p.homeScore}–${p.awayScore}" else " ${p.awayScore}–${p.homeScore}", size = 10.sp, weight = FontWeight.Medium)
                     }
                 }
             }
         }
         Column(Modifier.width(132.dp).sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(horizontal = 11.dp, vertical = 9.dp)) {
-            LiveText("WATCHING ON", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+            LiveText("WATCHING ON", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
-            OneLine(match?.channel?.name.orEmpty(), Color.White, 11.sp, FontWeight.ExtraBold)
-            match?.quality?.let { LiveText(it, color = NuvioTheme.colors.Secondary, size = 9.sp, weight = FontWeight.Black) }
+            OneLine(match?.channel?.name.orEmpty(), Color.White, 11.sp, FontWeight.Medium)
+            match?.quality?.let { LiveText(it, color = NuvioTheme.colors.Secondary, size = 9.sp, weight = FontWeight.Medium) }
             matches[ev.id]?.firstOrNull { it.channel.key != playingKey }?.let {
                 OneLine("Also on ${it.channel.name}", SportsLook.Dim, 9.sp)
             }
@@ -1256,7 +1256,7 @@ private fun EmptyDay(chip: String, loading: Boolean, anyToday: Boolean, followsE
                 chip == CHIP_LIVE -> "Nothing on right now."
                 else -> "Nothing on this day."
             },
-            size = 17.sp, weight = FontWeight.Bold
+            size = 17.sp, weight = FontWeight.Medium
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (chip != CHIP_ALL && anyToday) SportsAction("See Everything", onClick = onShowAll)
@@ -1395,7 +1395,7 @@ private fun GamePage(
     val regionFocus = remember(ev.id) { FocusRequester() }
     val top: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-            LiveText("‹  $backLabel", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold)
+            LiveText("‹  $backLabel", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium)
             Spacer(Modifier.width(10.dp))
             LiveText(listOfNotNull(league?.name, ev.subtitle?.takeIf { sides.size == 2 }).joinToString(" · "), color = SportsLook.Dim, size = 12.sp)
         }
@@ -1575,7 +1575,7 @@ private fun GamePage(
         Column(Modifier.fillMaxWidth()) {
             if (sides.size == 2 && showScore && sides.any { it.periods.isNotEmpty() }) {
                 Column(Modifier.fillMaxWidth().sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(horizontal = 12.dp, vertical = 9.dp)) {
-                    LiveText(periodHeading(sport), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+                    LiveText(periodHeading(sport), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium)
                     Spacer(Modifier.height(4.dp))
                     PeriodTable(sides)
                 }
@@ -1594,20 +1594,20 @@ private fun GamePage(
                                 ev.state == GameState.LIVE -> "RUNNING ORDER"
                                 else -> "RESULTS"
                             },
-                            color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black
+                            color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(2.dp))
                         ev.standings.take(8).forEach { st -> StandingRow(st) }
                     }
                     plays.isNotEmpty() -> {
-                        LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+                        LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         plays.takeLast(4).reversed().forEach { p -> PlayRow(p, sport) }
                     }
                     ev.state == GameState.PRE -> {
                         LiveText(
                             SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(ev.startMs)) + " · " + startLabel(ev, use24h),
-                            size = 14.sp, weight = FontWeight.Bold
+                            size = 14.sp, weight = FontWeight.Medium
                         )
                         if (ev.broadcasts.isNotEmpty()) LiveText("On TV: " + ev.broadcasts.joinToString(", "), color = SportsLook.Dim, size = 12.sp)
                     }
@@ -1629,7 +1629,7 @@ private fun GamePage(
     val panels = gameExtrasPanels(ev, extras, settings, onTable = onTable)
     if (videoOn) {
         // Two under the channels, the third under the video and the score.
-        Row(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp)) {
+        Row(Modifier.fillMaxSize().padding(start = 84.dp, end = 28.dp, top = 20.dp)) {
             Column(Modifier.width(LIST_WIDTH).fillMaxHeight()) {
                 top()
                 Spacer(Modifier.height(4.dp))
@@ -1645,7 +1645,7 @@ private fun GamePage(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 36.dp, top = 20.dp)) {
             top()
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth()) {
@@ -1673,17 +1673,17 @@ private fun PeriodTable(sides: List<Side>) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
             Spacer(Modifier.weight(1f))
-            (1..n).forEach { LiveText(if (it > 9) "E$it" else "$it", color = SportsLook.Faint, size = 10.sp, weight = FontWeight.Bold, modifier = Modifier.width(30.dp)) }
-            LiveText("T", color = SportsLook.Faint, size = 10.sp, weight = FontWeight.Bold, modifier = Modifier.width(30.dp))
+            (1..n).forEach { LiveText(if (it > 9) "E$it" else "$it", color = SportsLook.Faint, size = 10.sp, weight = FontWeight.Medium, modifier = Modifier.width(30.dp)) }
+            LiveText("T", color = SportsLook.Faint, size = 10.sp, weight = FontWeight.Medium, modifier = Modifier.width(30.dp))
         }
         sides.forEach { s ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(SportsLook.Divider))
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(teamColor(s.team)))
                 Spacer(Modifier.width(7.dp))
-                LiveText(s.team.name, size = 12.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                LiveText(s.team.name, size = 12.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 (0 until n).forEach { i -> LiveText(s.periods.getOrNull(i) ?: "–", size = 12.sp, modifier = Modifier.width(30.dp)) }
-                LiveText(s.score.orEmpty(), size = 13.sp, weight = FontWeight.Black, modifier = Modifier.width(30.dp))
+                LiveText(s.score.orEmpty(), size = 13.sp, weight = FontWeight.Medium, modifier = Modifier.width(30.dp))
             }
         }
     }
@@ -1694,11 +1694,11 @@ private fun StandingRow(st: Standing) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(SportsLook.Divider))
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         LiveText(
-            st.pos, size = 11.sp, weight = FontWeight.Black,
+            st.pos, size = 11.sp, weight = FontWeight.Medium,
             color = if (st.pos == "1") Color(0xFFFFCE54) else Color.White, modifier = Modifier.width(28.dp)
         )
-        OneLine(st.name, Color.White, 12.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
-        st.detail?.let { LiveText(it, color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold) }
+        OneLine(st.name, Color.White, 12.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
+        st.detail?.let { LiveText(it, color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Medium) }
     }
 }
 
@@ -1706,13 +1706,13 @@ private fun StandingRow(st: Standing) {
 private fun PlayRow(p: ScoringPlay, sport: Sport) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(SportsLook.Divider))
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LiveText(p.clock, color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Bold, modifier = Modifier.width(64.dp))
-        p.teamAbbr?.let { LiveText("$it  ", size = 11.sp, weight = FontWeight.Black) }
+        LiveText(p.clock, color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Medium, modifier = Modifier.width(64.dp))
+        p.teamAbbr?.let { LiveText("$it  ", size = 11.sp, weight = FontWeight.Medium) }
         OneLine(p.text, Color.White, 11.sp, modifier = Modifier.weight(1f))
         if (p.awayScore != null && p.homeScore != null) {
             LiveText(
                 if (sport.homeFirst) "  ${p.homeScore} – ${p.awayScore}" else "  ${p.awayScore} – ${p.homeScore}",
-                size = 11.sp, weight = FontWeight.Black
+                size = 11.sp, weight = FontWeight.Medium
             )
         }
     }
@@ -1739,7 +1739,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
         }
         val first = remember { FocusRequester() }
         SportsDialog(onDismiss = onDismiss, width = 520.dp, header = { GameHeaderBands(ev, hideScores) }) {
-            LiveText("Use ${pick.name} for more games?", size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
+            LiveText("Use ${pick.name} for more games?", size = 18.sp, weight = FontWeight.Medium, maxLines = 2)
             LiveText(
                 (if (networks.isNotEmpty()) "${ev.title} is on ${networks.joinToString(", ")}. " else "") +
                     "Pick a network or a team, and their games from now on use ${pick.name} too (a team's own channel, say).",
@@ -1791,7 +1791,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
     }
     val first = remember { FocusRequester() }
     SportsDialog(onDismiss = onDismiss, width = 560.dp, header = { GameHeaderBands(ev, hideScores) }) {
-        LiveText("Fix the channel", size = 18.sp, weight = FontWeight.Bold)
+        LiveText("Fix the channel", size = 18.sp, weight = FontWeight.Medium)
         LiveText("Take wrong channels off the list, or pick the right one.", color = SportsLook.Dim, size = 12.sp, maxLines = 2)
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.heightIn(max = 260.dp).keepFocusWhileHeld(horizontal = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1831,7 +1831,7 @@ internal fun ChannelLine(channel: LiveChannel, detail: String, modifier: Modifie
     ) {
         ChannelLogo(channel.logo, 22.dp)
         Spacer(Modifier.width(10.dp))
-        LiveText(channel.name, color = Color.White, size = 14.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        LiveText(channel.name, color = Color.White, size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         LiveText(detail, color = SportsLook.Dim, size = 11.sp)
     }
 }
@@ -1858,7 +1858,7 @@ internal fun ChannelPickerDialog(
     val firstResult = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     SportsDialog(onDismiss = onDismiss, width = 640.dp) {
-        LiveText(title, size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(title, size = 18.sp, weight = FontWeight.Medium, maxLines = 2)
         Spacer(Modifier.height(10.dp))
         // ✓ on the keyboard: down to the channels found (no need to press Back first).
         LiveTextField(

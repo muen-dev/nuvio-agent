@@ -419,7 +419,7 @@ internal fun EpisodeOptionsOverlay(
                     ) {
                         Text(
                             text = episodeLabel,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                             color = NuvioTheme.colors.Primary
                         )
 

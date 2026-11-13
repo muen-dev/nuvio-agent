@@ -316,7 +316,7 @@ fun OnDemandHomeScreen(
         when {
             state.loading && rows.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             rows.isEmpty() -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                LiveText("Nothing to show yet", size = 20.sp, weight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary)
+                LiveText("Nothing to show yet", size = 20.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextPrimary)
                 Spacer(Modifier.height(6.dp))
                 LiveText(
                     "Turn on On Demand for a playlist in Settings → Live TV, or show some groups with the settings button.",
@@ -476,7 +476,7 @@ fun OnDemandHomeScreen(
     cardMenu?.let { item ->
         val first = remember { androidx.compose.ui.focus.FocusRequester() }
         com.nuvio.tv.livetv.ui.LiveDialog(onDismiss = { cardMenu = null }, width = 460.dp) {
-            com.nuvio.tv.livetv.ui.LiveText(OnDemandDatabase.displayTitle(item.name), size = 20.sp, weight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2)
+            com.nuvio.tv.livetv.ui.LiveText(OnDemandDatabase.displayTitle(item.name), size = 20.sp, weight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 2)
             androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 com.nuvio.tv.livetv.ui.MenuItem("Fix poster", Modifier.focusRequester(first)) { cardMenu = null; fixFor = item }
@@ -587,7 +587,7 @@ private fun KindTab(label: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         LiveText(
-            label, size = 15.sp, weight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            label, size = 15.sp, weight = if (selected) FontWeight.Medium else FontWeight.Medium,
             color = if (focused) colors.Background else colors.TextPrimary
         )
     }

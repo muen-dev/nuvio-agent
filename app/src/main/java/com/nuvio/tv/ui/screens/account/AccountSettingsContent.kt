@@ -223,7 +223,7 @@ private fun SyncOverviewCard(overview: SyncOverview) {
                     text = stringResource(R.string.account_total_label),
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.Secondary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.width(100.dp)
                 )
                 Row(
@@ -255,7 +255,7 @@ private fun SyncStatChip(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             color = NuvioTheme.colors.Secondary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Medium
         )
         Text(
             text = label,
@@ -300,7 +300,7 @@ private fun ProfileSyncRow(profile: ProfileSyncStats) {
                 text = profile.profileName.firstOrNull()?.uppercase() ?: "?",
                 color = Color.White,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             )
         }
 

@@ -930,7 +930,7 @@ private fun ProfileSelectionMainContent(
             text = screenTitle,
             color = NuvioTheme.colors.TextPrimary,
             fontSize = 44.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             letterSpacing = (-0.5).sp
         )
 
@@ -1112,7 +1112,7 @@ private fun ProfileCard(
         NuvioTheme.colors.TextPrimary,
         focusProgress
     )
-    val nameWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium
+    val nameWeight = if (isFocused) FontWeight.Medium else FontWeight.Medium
 
     Column(
         modifier = Modifier
@@ -1218,7 +1218,7 @@ private fun ProfileCard(
                         text = "\u2605",
                         color = Color.White,
                         fontSize = if (compact) 12.sp else 14.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -1256,7 +1256,7 @@ private fun ProfileCard(
                     text = stringResource(R.string.profile_selection_primary_badge),
                     color = Color(0xFFFFB300),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     letterSpacing = 0.8.sp
                 )
             }
@@ -1389,7 +1389,7 @@ private fun AddProfileCard(
             text = stringResource(R.string.profile_add_new),
             color = nameColor,
             fontSize = if (compact) 15.sp else 17.sp,
-            fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (isFocused) FontWeight.Medium else FontWeight.Medium,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1476,7 +1476,7 @@ private fun CreateProfileOverlay(
                     text = stringResource(R.string.profile_create_title),
                     color = Color.White,
                     fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
                     OverlayButton(
@@ -1537,7 +1537,7 @@ private fun CreateProfileOverlay(
                         ),
                         color = if (profileName.isBlank()) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1617,7 +1617,7 @@ private fun CreateProfileOverlay(
                             modifier = Modifier.fillMaxWidth(),
                             color = if (focusedAvatarName != null) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center
                         )
                     } else {
@@ -1819,7 +1819,7 @@ private fun EditProfileOverlay(
                         text = stringResource(R.string.profile_edit_header),
                         color = NuvioTheme.colors.TextSecondary,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = profile.name,
@@ -1828,7 +1828,7 @@ private fun EditProfileOverlay(
                         ),
                         color = Color.White,
                         fontSize = 30.sp,
-                        fontWeight = FontWeight.Black
+                        fontWeight = FontWeight.Medium
                     )
                 }
                 OverlayButton(
@@ -1880,7 +1880,7 @@ private fun EditProfileOverlay(
                         ),
                         color = if (profileName.isBlank()) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1959,7 +1959,7 @@ private fun EditProfileOverlay(
                                     modifier = Modifier.fillMaxWidth(),
                                     color = if (focusedAvatarName != null) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary,
                                     fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.Medium,
                                     textAlign = TextAlign.Center
                                 )
                             } else {
@@ -2277,7 +2277,7 @@ private fun ProfilePinOverlay(
                 color = NuvioTheme.colors.TextPrimary,
                 fontSize = headerFontSize.sp,
                 lineHeight = headerLineHeight.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
 
@@ -2638,7 +2638,7 @@ private fun OverlayButton(
             text = text,
             color = textColor,
             fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center

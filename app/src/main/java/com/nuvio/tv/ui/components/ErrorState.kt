@@ -90,7 +90,7 @@ private data class ErrorStatePresentation(
             boldRanges.forEach { range ->
                 addStyle(
                     style = SpanStyle(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = NuvioPrimitives.white
                     ),
                     start = range.first,

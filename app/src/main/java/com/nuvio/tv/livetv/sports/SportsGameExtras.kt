@@ -139,7 +139,7 @@ internal fun ExtrasRow(panels: List<ExtrasPanel>, modifier: Modifier) {
 
 @Composable
 private fun PanelTitle(text: String) {
-    LiveText(text, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+    LiveText(text, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium)
     Spacer(Modifier.height(5.dp))
 }
 
@@ -153,14 +153,14 @@ private fun FormPanel(x: GameExtras) {
         PanelTitle("FORM · LAST FIVE")
         x.form.forEach { f ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveText(f.team, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold, modifier = Modifier.width(92.dp))
+                LiveText(f.team, color = Color.White, size = 12.sp, weight = FontWeight.Medium, modifier = Modifier.width(92.dp))
                 f.results.forEach { r ->
                     Box(
                         Modifier.padding(end = 4.dp).size(18.dp).clip(RoundedCornerShape(4.dp)).background(
                             when (r) { "W" -> Color(0xFF2E9E5B); "L" -> Color(0xFFC0392B); else -> Color(0xFF5A5F6E) }
                         ),
                         contentAlignment = Alignment.Center
-                    ) { LiveText(r, color = Color.White, size = 9.sp, weight = FontWeight.Black) }
+                    ) { LiveText(r, color = Color.White, size = 9.sp, weight = FontWeight.Medium) }
                 }
             }
         }
@@ -171,7 +171,7 @@ private fun FormPanel(x: GameExtras) {
         x.meetings.forEach { m ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 LiveText(m.dateMs?.let { synchronized(meetingDate) { meetingDate.format(Date(it)) } } ?: "", color = SportsLook.Dim, size = 11.sp, modifier = Modifier.width(70.dp))
-                LiveText(m.text, color = Color.White, size = 11.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                LiveText(m.text, color = Color.White, size = 11.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -191,7 +191,7 @@ private fun InfoPanel(ev: SportsEvent, x: GameExtras, us: Boolean, showOdds: Boo
             x.attendance?.let { "Attendance: %,d".format(it) }
         )
         lines.forEachIndexed { i, l ->
-            LiveText(l, color = if (i == 0) Color.White else Color(0xFFC9CCD6), size = 12.sp, weight = if (i == 0) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+            LiveText(l, color = if (i == 0) Color.White else Color(0xFFC9CCD6), size = 12.sp, weight = if (i == 0) FontWeight.Medium else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.height(2.dp))
         }
     }
@@ -215,27 +215,27 @@ private fun ChanceBar(ev: SportsEvent, x: GameExtras, awayColor: Color, homeColo
     Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(5.dp))) {
         parts.forEach { (p, c, _) ->
             Box(Modifier.weight(p.toFloat()).fillMaxHeight().background(c), contentAlignment = Alignment.Center) {
-                if (p >= 12) LiveText("${Math.round(p)}%", color = Color.White, size = 9.sp, weight = FontWeight.Black)
+                if (p >= 12) LiveText("${Math.round(p)}%", color = Color.White, size = 9.sp, weight = FontWeight.Medium)
             }
         }
     }
     Spacer(Modifier.height(3.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        parts.forEach { (_, _, label) -> LiveText(label.uppercase(Locale.ROOT), color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Black) }
+        parts.forEach { (_, _, label) -> LiveText(label.uppercase(Locale.ROOT), color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Medium) }
     }
 }
 
 @Composable
 private fun TablePanel(x: GameExtras, opens: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LiveText((x.tableTitle ?: "TABLE").uppercase(Locale.ROOT), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, modifier = Modifier.weight(1f))
-        if (opens) LiveText("OK · FULL TABLE ›", color = NuvioTheme.colors.Secondary, size = 9.sp, weight = FontWeight.Black)
+        LiveText((x.tableTitle ?: "TABLE").uppercase(Locale.ROOT), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        if (opens) LiveText("OK · FULL TABLE ›", color = NuvioTheme.colors.Secondary, size = 9.sp, weight = FontWeight.Medium)
     }
     Spacer(Modifier.height(5.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Spacer(Modifier.width(22.dp))
         Spacer(Modifier.weight(1f))
-        x.tableHead.forEach { LiveText(it, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, modifier = Modifier.width(34.dp)) }
+        x.tableHead.forEach { LiveText(it, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.width(34.dp)) }
     }
     x.table.forEach { r ->
         Row(
@@ -245,7 +245,7 @@ private fun TablePanel(x: GameExtras, opens: Boolean) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             val ink = if (r.mine) Color.White else Color(0xFFC9CCD6)
-            val w = if (r.mine) FontWeight.ExtraBold else FontWeight.Normal
+            val w = if (r.mine) FontWeight.Medium else FontWeight.Normal
             LiveText(r.pos, color = SportsLook.Dim, size = 11.sp, modifier = Modifier.width(22.dp))
             LiveText(r.team, color = ink, size = 11.sp, weight = w, modifier = Modifier.weight(1f), maxLines = 1)
             listOf(r.a, r.b, r.c).forEach { LiveText(it, color = ink, size = 11.sp, weight = w, modifier = Modifier.width(34.dp)) }
@@ -266,10 +266,10 @@ private fun StatsPanel(x: GameExtras, sides: List<Side>, awayColor: Color, homeC
         val (lc, rc) = if (homeFirst) homeColor to awayColor else awayColor to homeColor
         Column(Modifier.padding(vertical = 3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                LiveText(lv, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
-                LiveText(s.label, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 6.dp), maxLines = 1,
+                LiveText(lv, color = Color.White, size = 12.sp, weight = FontWeight.Medium)
+                LiveText(s.label, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(horizontal = 6.dp), maxLines = 1,
                     align = androidx.compose.ui.text.style.TextAlign.Center)
-                LiveText(rv, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
+                LiveText(rv, color = Color.White, size = 12.sp, weight = FontWeight.Medium)
             }
             Spacer(Modifier.height(2.dp))
             val total = (ln ?: 0.0) + (rn ?: 0.0)
@@ -287,11 +287,11 @@ private fun LeadersPanel(x: GameExtras, ev: SportsEvent, awayColor: Color, homeC
     PanelTitle("TOP PERFORMERS")
     x.performers.forEach { p ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            LiveText(p.category, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, modifier = Modifier.width(76.dp), maxLines = 1)
+            LiveText(p.category, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.width(76.dp), maxLines = 1)
             Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(if (p.teamId == ev.home?.team?.id) homeColor else awayColor))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                LiveText(p.name, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold, maxLines = 1)
+                LiveText(p.name, color = Color.White, size = 12.sp, weight = FontWeight.Medium, maxLines = 1)
                 LiveText(p.line, color = Color(0xFFC9CCD6), size = 10.sp, maxLines = 1)
             }
         }
@@ -304,7 +304,7 @@ private fun LineupsPanel(x: GameExtras) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         x.lineups.forEach { l ->
             Column(Modifier.weight(1f)) {
-                LiveText(listOfNotNull(l.team, l.formation).joinToString(" · "), color = Color.White, size = 11.sp, weight = FontWeight.ExtraBold, maxLines = 1)
+                LiveText(listOfNotNull(l.team, l.formation).joinToString(" · "), color = Color.White, size = 11.sp, weight = FontWeight.Medium, maxLines = 1)
                 Spacer(Modifier.height(3.dp))
                 l.players.take(11).forEach { LiveText(it, color = Color(0xFFC9CCD6), size = 10.sp, maxLines = 1) }
             }
@@ -320,7 +320,7 @@ private fun ChancePanel(ev: SportsEvent, x: GameExtras, awayColor: Color, homeCo
     if (home != null && away != null) {
         val homeAhead = home >= away
         val name = (if (homeAhead) ev.home else ev.away)?.team?.name ?: ""
-        LiveText("$name ${Math.round(maxOf(home, away))}%", color = Color.White, size = 16.sp, weight = FontWeight.Black)
+        LiveText("$name ${Math.round(maxOf(home, away))}%", color = Color.White, size = 16.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
     }
     if (x.winHistory.size >= 2) {
@@ -339,8 +339,8 @@ private fun ChancePanel(ev: SportsEvent, x: GameExtras, awayColor: Color, homeCo
         }
         Spacer(Modifier.height(3.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            LiveText("START", color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Black)
-            LiveText(if (ev.state == GameState.LIVE) "NOW" else "END", color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Black)
+            LiveText("START", color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Medium)
+            LiveText(if (ev.state == GameState.LIVE) "NOW" else "END", color = SportsLook.Dim, size = 8.sp, weight = FontWeight.Medium)
         }
     } else if (home != null && away != null) {
         ChanceBar(ev, x, awayColor, homeColor)

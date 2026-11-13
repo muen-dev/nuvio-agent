@@ -52,8 +52,8 @@ fun CloudSyncHost() {
 
     when (prompt) {
         CloudPrompt.BackUp -> LiveDialog(onDismiss = { sync.answerBackUp(false) }, width = 520.dp) {
-            LiveText("Setup Sync", color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.SemiBold)
-            LiveText("Keep your Live TV setup on all your devices?", size = 22.sp, weight = FontWeight.Bold, maxLines = 3)
+            LiveText("Setup Sync", color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.Medium)
+            LiveText("Keep your Live TV setup on all your devices?", size = 22.sp, weight = FontWeight.Medium, maxLines = 3)
             Spacer(Modifier.height(6.dp))
             LiveText(
                 "Your playlists (including their logins), guides, favorites, Sports and Calendar choices and Live TV settings are saved, so every TV you sign in on has the same setup. A phone keeps its own look and layout. You can change what's included, or turn it off, any time in Settings → Live TV → Setup Sync.",
@@ -66,8 +66,8 @@ fun CloudSyncHost() {
             }
         }
         CloudPrompt.Choose -> LiveDialog(onDismiss = { sync.answerChoose(CloudChoice.Later) }, width = 520.dp) {
-            LiveText("Setup Sync", color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.SemiBold)
-            LiveText("You have a saved Live TV setup", size = 22.sp, weight = FontWeight.Bold, maxLines = 3)
+            LiveText("Setup Sync", color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.Medium)
+            LiveText("You have a saved Live TV setup", size = 22.sp, weight = FontWeight.Medium, maxLines = 3)
             Spacer(Modifier.height(6.dp))
             LiveText(
                 "This TV has its own setup too. Combine keeps the playlists and guides from both. Use the saved setup replaces what is on this TV.",

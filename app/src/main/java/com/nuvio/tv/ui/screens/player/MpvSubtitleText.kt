@@ -43,7 +43,7 @@ private fun String.toAnnotatedEvent(): AnnotatedString = buildAnnotatedString {
         withStyle(
             SpanStyle(
                 fontStyle = if (italic) FontStyle.Italic else null,
-                fontWeight = if (bold) FontWeight.Bold else null,
+                fontWeight = if (bold) FontWeight.Medium else null,
                 textDecoration = if (underline) TextDecoration.Underline else null
             )
         ) { append(plain) }

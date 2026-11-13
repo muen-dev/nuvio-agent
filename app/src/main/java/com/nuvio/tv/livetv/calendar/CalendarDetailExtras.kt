@@ -280,7 +280,7 @@ private fun GuideChip(text: String, onFocused: () -> Unit, onClick: () -> Unit, 
         Box(Modifier.size(9.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE53935)))
         Spacer(Modifier.width(7.dp))
         androidx.tv.material3.Text(
-            text, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            text, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
             color = if (focused) Color(0xFF111111) else Color.White, maxLines = 1
         )
     }

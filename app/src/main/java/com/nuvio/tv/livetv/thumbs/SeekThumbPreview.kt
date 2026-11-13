@@ -93,7 +93,7 @@ fun SeekThumbAbove(
                     timeLabel,
                     color = Color.White,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().height(18.dp)
                 )

@@ -199,7 +199,7 @@ private fun SortButton(label: String, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         com.nuvio.tv.livetv.ui.LiveText(
-            "Sort: $label", size = 14.sp, weight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            "Sort: $label", size = 14.sp, weight = androidx.compose.ui.text.font.FontWeight.Medium,
             color = if (focused) colors.Background else colors.TextPrimary
         )
     }

@@ -396,10 +396,10 @@ fun CalendarScreen(
                 )
             } else {
                 Spacer(Modifier.height(24.dp))
-                Row(Modifier.padding(start = 64.dp, end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 84.dp, end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                     LiveText(
                         when (tab) { CalTab.FOLLOWING -> "Following"; CalTab.HIDDEN -> "Hidden shows"; else -> "Calendar" },
-                        size = 28.sp, weight = FontWeight.ExtraBold
+                        size = 28.sp, weight = FontWeight.Medium
                     )
                     Spacer(Modifier.width(14.dp))
                     LiveText(
@@ -416,7 +416,7 @@ fun CalendarScreen(
             }
             // ---------------------------------------------------------------- where you are: tabs, view, refresh
             Row(
-                Modifier.padding(start = 56.dp, end = 32.dp, bottom = 2.dp),
+                Modifier.padding(start = 84.dp, end = 32.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -455,7 +455,7 @@ fun CalendarScreen(
             // ---------------------------------------------------------------- what you see: filters (quieter)
             if (tab == CalTab.UPCOMING || tab == CalTab.RECENT || tab == CalTab.AIRING) {
                 Row(
-                    Modifier.padding(start = 64.dp, end = 32.dp, bottom = 8.dp),
+                    Modifier.padding(start = 84.dp, end = 32.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -582,7 +582,7 @@ fun CalendarScreen(
                     CalTab.HIDDEN -> {
                         if (hidden.isEmpty()) EmptyNote("No hidden shows.")
                         else LazyColumn(
-                            Modifier.padding(start = 64.dp, end = 40.dp),
+                            Modifier.padding(start = 84.dp, end = 40.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             contentPadding = PaddingValues(bottom = 30.dp)
                         ) {
@@ -592,7 +592,7 @@ fun CalendarScreen(
                                     modifier = Modifier.fillMaxWidth().then(if (h == list.first()) Modifier.focusRequester(firstItem).homeMark() else Modifier),
                                     onClick = { viewModel.unhide(h); focusAfterRemoving(null) }
                                 ) { focused ->
-                                    LiveText(h.name.ifBlank { h.id }, size = 17.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused), modifier = Modifier.weight(1f))
+                                    LiveText(h.name.ifBlank { h.id }, size = 17.sp, weight = FontWeight.Medium, color = focusedTextColor(focused), modifier = Modifier.weight(1f))
                                     LiveText("OK: show it on the Calendar again", size = 12.sp, color = focusedTextColor(focused).copy(alpha = 0.7f))
                                 }
                             }
@@ -814,11 +814,11 @@ private fun Hero(
     loading: Boolean
 ) {
     Column(
-        Modifier.fillMaxWidth().height(HERO_H.dp).padding(start = 64.dp, top = 26.dp, end = 40.dp),
+        Modifier.fillMaxWidth().height(HERO_H.dp).padding(start = 84.dp, top = 26.dp, end = 40.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (e == null) {
-            LiveText("Calendar", size = 30.sp, weight = FontWeight.ExtraBold)
+            LiveText("Calendar", size = 30.sp, weight = FontWeight.Medium)
             LiveText(if (loading) "Looking up your shows…" else "Nothing to show here yet", size = 15.sp, color = NuvioTheme.colors.TextSecondary)
             return@Column
         }
@@ -834,7 +834,7 @@ private fun Hero(
             if (e.watched) LiveTag("✓ WATCHED", Color.White.copy(alpha = 0.16f), Color.White)
             LiveBadges(st)
         }
-        LiveText(e.title.uppercase(), size = 28.sp, weight = FontWeight.ExtraBold, shadow = true, modifier = Modifier.width(560.dp))
+        LiveText(e.title.uppercase(), size = 28.sp, weight = FontWeight.Medium, shadow = true, modifier = Modifier.width(560.dp))
         val line = if (plain) e.note.orEmpty() else when (e.kind) {
             CalendarKind.GAME -> listOfNotNull(e.league, e.score).joinToString(" · ")
             CalendarKind.MOVIE -> e.note ?: if (CalendarTag.AT_HOME in e.tags) "Out to watch at home" else ""
@@ -844,7 +844,7 @@ private fun Hero(
                 if (e.spoiler) "title hidden: you're not there yet" else e.episodeTitle
             ).joinToString(" · ")
         }
-        if (line.isNotBlank()) LiveText(line, size = 16.sp, weight = FontWeight.SemiBold, shadow = true, modifier = Modifier.width(560.dp))
+        if (line.isNotBlank()) LiveText(line, size = 16.sp, weight = FontWeight.Medium, shadow = true, modifier = Modifier.width(560.dp))
         val whenText = dayWord(e.day, today) + when {
             airMs != null && !e.streaming -> " " + formatClock(airMs, use24h)
             e.streaming && e.kind == CalendarKind.EPISODE -> " · streaming"
@@ -948,16 +948,16 @@ private fun DayRows(
     ) {
         itemsIndexed(rows, key = { _, r -> r.day.toString() + if (r.games) "g" else "s" }) { rowIndex, r ->
             Column {
-                Row(Modifier.padding(start = 64.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.padding(start = 84.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
                     if (r.firstOfDay) {
-                        LiveText(dayWord(r.day, today), size = 17.sp, weight = FontWeight.Bold)
+                        LiveText(dayWord(r.day, today), size = 17.sp, weight = FontWeight.Medium)
                         Spacer(Modifier.width(8.dp))
                         LiveText(r.day.format(DateTimeFormatter.ofPattern("EEE MMM d")), size = 13.sp, color = NuvioTheme.colors.TextSecondary)
                         Spacer(Modifier.width(8.dp))
                     }
                     LiveText(
                         if (r.games) "Games · ${r.list.size}" else "· ${r.list.size}",
-                        size = 13.sp, weight = if (r.games) FontWeight.SemiBold else FontWeight.Normal, color = NuvioTheme.colors.TextSecondary
+                        size = 13.sp, weight = if (r.games) FontWeight.Medium else FontWeight.Normal, color = NuvioTheme.colors.TextSecondary
                     )
                 }
                 val rowKey = r.day.toString() + if (r.games) "g" else "s"
@@ -1054,7 +1054,7 @@ private fun WideCard(
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.Bottom) {
                     LiveText(
                         if (e.kind == CalendarKind.GAME) e.score?.let { "${e.title}  ·  $it" } ?: e.title else e.title.uppercase(),
-                        size = 13.sp, weight = FontWeight.ExtraBold, color = Color.White, shadow = true,
+                        size = 13.sp, weight = FontWeight.Medium, color = Color.White, shadow = true,
                         modifier = Modifier.weight(1f), marquee = focused
                     )
                     (e.guide?.channelName ?: e.network)?.let {
@@ -1151,18 +1151,18 @@ private fun GameArt(e: CalendarEntry, big: Boolean, modifier: Modifier, standalo
                     val base = if (big) 40f else if (compact) 13f else 19f
                     // A long score (112 – 124) steps down instead of squeezing the logos.
                     val factor = if (text.length >= 9) 0.78f else if (text.length >= 7) 0.9f else 1f
-                    LiveText(text, size = (base * factor).sp, weight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, shadow = true)
+                    LiveText(text, size = (base * factor).sp, weight = FontWeight.Medium, color = Color.White, maxLines = 1, shadow = true)
                 }
                 standalone -> LiveText(
                     e.airMs?.let { formatClock(it, false) } ?: "vs",
-                    size = if (big) 34.sp else if (compact) 12.sp else 16.sp, weight = FontWeight.ExtraBold,
+                    size = if (big) 34.sp else if (compact) 12.sp else 16.sp, weight = FontWeight.Medium,
                     color = Color.White, maxLines = 1, shadow = true
                 )
-                else -> LiveText("vs", size = if (compact) 11.sp else 14.sp, weight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f), shadow = true)
+                else -> LiveText("vs", size = if (compact) 11.sp else 14.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.9f), shadow = true)
             }
             when {
                 e.live && standalone -> LiveTag("LIVE", LIVE_RED, Color.White)
-                finished && !compact -> LiveText("FINAL", size = if (big) 14.sp else 10.sp, weight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), shadow = true)
+                finished && !compact -> LiveText("FINAL", size = if (big) 14.sp else 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.85f), shadow = true)
                 else -> Unit
             }
         }
@@ -1190,14 +1190,14 @@ private fun GameHubCard(e: CalendarEntry, use24h: Boolean, live: Boolean, st: Ca
         val nameSize = if (bandH >= 30.dp) 13.sp else 11.sp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(22.dp).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveText(e.league ?: "", color = Color(0xFFB4B9C6), size = 9.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                LiveText(e.league ?: "", color = Color(0xFFB4B9C6), size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 if (st != CalendarLiveStatus()) { LiveBadges(st, compact = true); Spacer(Modifier.width(4.dp)) }
                 when {
-                    live -> LiveText("● LIVE", modifier = Modifier.clip(shape).background(SportsLook.Live).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Black)
-                    finished -> LiveText("FINAL", modifier = Modifier.clip(shape).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Black)
+                    live -> LiveText("● LIVE", modifier = Modifier.clip(shape).background(SportsLook.Live).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Medium)
+                    finished -> LiveText("FINAL", modifier = Modifier.clip(shape).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Medium)
                     e.day == LocalDate.now() -> {
                         val ring = NuvioTheme.colors.Secondary
-                        LiveText("TODAY", modifier = Modifier.clip(shape).background(ring.copy(alpha = 0.16f)).border(1.dp, ring.copy(alpha = 0.6f), shape).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Black)
+                        LiveText("TODAY", modifier = Modifier.clip(shape).background(ring.copy(alpha = 0.16f)).border(1.dp, ring.copy(alpha = 0.6f), shape).padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, size = 8.sp, weight = FontWeight.Medium)
                     }
                     else -> Unit
                 }
@@ -1218,24 +1218,24 @@ private fun GameHubCard(e: CalendarEntry, use24h: Boolean, live: Boolean, st: Ca
                             com.nuvio.tv.livetv.sports.SportsLogoImage(t.logo, logo, t.name, Modifier.fillMaxSize())
                         } else {
                             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(50)).background(t?.color?.let { Color(it).copy(alpha = 1f) } ?: Color(0xFF3A4150)), contentAlignment = Alignment.Center) {
-                                LiveText((t?.abbr ?: t?.name?.take(3)?.uppercase()).orEmpty(), size = 8.sp, weight = FontWeight.ExtraBold, color = Color.White)
+                                LiveText((t?.abbr ?: t?.name?.take(3)?.uppercase()).orEmpty(), size = 8.sp, weight = FontWeight.Medium, color = Color.White)
                             }
                         }
                     }
                     Spacer(Modifier.width(8.dp))
                     LiveText(
                         t?.name ?: t?.abbr ?: "", modifier = Modifier.weight(1f),
-                        color = if (dim) Color.White.copy(alpha = 0.75f) else Color.White, size = nameSize, weight = FontWeight.ExtraBold
+                        color = if (dim) Color.White.copy(alpha = 0.75f) else Color.White, size = nameSize, weight = FontWeight.Medium
                     )
-                    if (hasScore) LiveText(t?.score.orEmpty(), color = if (dim) Color.White.copy(alpha = 0.5f) else Color.White, size = if (bandH >= 30.dp) 20.sp else 14.sp, weight = FontWeight.Black)
+                    if (hasScore) LiveText(t?.score.orEmpty(), color = if (dim) Color.White.copy(alpha = 0.5f) else Color.White, size = if (bandH >= 30.dp) 20.sp else 14.sp, weight = FontWeight.Medium)
                 }
             }
             Row(Modifier.fillMaxWidth().weight(1f).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveText(if (live) "On now" else cardTime(e, use24h), color = Color.White, size = 9.sp, weight = FontWeight.Black, modifier = Modifier.weight(1f))
+                LiveText(if (live) "On now" else cardTime(e, use24h), color = Color.White, size = 9.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 (e.guide?.channelName ?: e.network)?.let {
                     LiveText(
                         it, modifier = Modifier.widthIn(max = 72.dp).clip(shape).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 5.dp, vertical = 1.dp),
-                        color = Color.White, size = 8.sp, weight = FontWeight.Black
+                        color = Color.White, size = 8.sp, weight = FontWeight.Medium
                     )
                 }
             }
@@ -1261,7 +1261,7 @@ private fun TeamMark(t: CalendarTeam?, size: Dp, big: Boolean, compact: Boolean,
                 ) {
                     LiveText(
                         t?.abbr ?: t?.name?.take(3)?.uppercase() ?: "",
-                        size = if (big) 30.sp else if (compact) 9.sp else 13.sp, weight = FontWeight.ExtraBold, color = Color.White
+                        size = if (big) 30.sp else if (compact) 9.sp else 13.sp, weight = FontWeight.Medium, color = Color.White
                     )
                 }
             }
@@ -1269,7 +1269,7 @@ private fun TeamMark(t: CalendarTeam?, size: Dp, big: Boolean, compact: Boolean,
         if (!compact) {
             LiveText(
                 (if (big) t?.name else t?.abbr ?: t?.name) ?: "",
-                size = if (big) 16.sp else 12.sp, weight = FontWeight.Bold, color = theme.TextPrimary, shadow = true
+                size = if (big) 16.sp else 12.sp, weight = FontWeight.Medium, color = theme.TextPrimary, shadow = true
             )
         }
     }
@@ -1314,11 +1314,11 @@ private fun WeekView(
         runCatching { firstFocus.requestFocus() }
     }
     var focusedEntry by remember { mutableStateOf(restored) }
-    Column(Modifier.fillMaxSize().padding(start = 64.dp, end = 32.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 32.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LiveText(
                 start.format(DateTimeFormatter.ofPattern("MMM d")) + " – " + start.plusDays(6).format(DateTimeFormatter.ofPattern("MMM d")),
-                size = 20.sp, weight = FontWeight.ExtraBold
+                size = 20.sp, weight = FontWeight.Medium
             )
             Spacer(Modifier.width(10.dp))
             LiveText(
@@ -1349,12 +1349,12 @@ private fun WeekView(
                 ) {
                     Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.Bottom) {
                         LiveText(
-                            day.format(DateTimeFormatter.ofPattern("EEE")).uppercase(), size = 12.sp, weight = FontWeight.Bold,
+                            day.format(DateTimeFormatter.ofPattern("EEE")).uppercase(), size = 12.sp, weight = FontWeight.Medium,
                             color = if (isToday) NuvioTheme.colors.Secondary else NuvioTheme.colors.TextSecondary
                         )
                         Spacer(Modifier.width(5.dp))
                         LiveText(
-                            day.dayOfMonth.toString(), size = 16.sp, weight = FontWeight.ExtraBold,
+                            day.dayOfMonth.toString(), size = 16.sp, weight = FontWeight.Medium,
                             color = if (day.isBefore(today)) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary
                         )
                     }
@@ -1414,7 +1414,7 @@ private fun DetailBar(e: CalendarEntry?, st: CalendarLiveStatus?, use24h: Boolea
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveText(e.title, size = 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                LiveText(e.title, size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                 if (onNow) LiveTag("LIVE", LIVE_RED, Color.White)
                 else e.tags.firstOrNull()?.let { TagChip(it) }
                 if (st != null && st != CalendarLiveStatus()) LiveBadges(st, compact = true)
@@ -1482,7 +1482,7 @@ private fun MiniCard(
             }
         }
         LiveText(
-            if (game) e.teams.joinToString(" vs ") { it.abbr ?: it.name } else e.title, size = 13.sp, weight = FontWeight.Bold,
+            if (game) e.teams.joinToString(" vs ") { it.abbr ?: it.name } else e.title, size = 13.sp, weight = FontWeight.Medium,
             color = NuvioTheme.colors.TextPrimary, marquee = focused
         )
         LiveText(
@@ -1541,8 +1541,8 @@ private fun MonthView(
     val stripW = (maxWidth - 64.dp - 6.dp - stripGap * 4) / 5
     Column(Modifier.fillMaxSize()) {
         // The highlighted day, big: its releases as cards.
-        Row(Modifier.padding(start = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-            LiveText(selected.format(DateTimeFormatter.ofPattern("EEEE, MMM d")), size = 22.sp, weight = FontWeight.ExtraBold)
+        Row(Modifier.padding(start = 84.dp), verticalAlignment = Alignment.CenterVertically) {
+            LiveText(selected.format(DateTimeFormatter.ofPattern("EEEE, MMM d")), size = 22.sp, weight = FontWeight.Medium)
             Spacer(Modifier.width(10.dp))
             LiveText(
                 (if (list.isEmpty()) "Nothing out" else "${list.size} on this day") + " · " + dayWord(selected, today).lowercase(),
@@ -1550,13 +1550,13 @@ private fun MonthView(
             )
             Spacer(Modifier.weight(1f))
             Pill("‹", false) { shown = shown.minusMonths(1) }
-            LiveText(shown.format(DateTimeFormatter.ofPattern("MMMM yyyy")), size = 15.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
+            LiveText(shown.format(DateTimeFormatter.ofPattern("MMMM yyyy")), size = 15.sp, weight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp))
             Pill("›", false) { shown = shown.plusMonths(1) }
         }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.height(stripW / 2f + 34.dp)) {
             if (list.isEmpty()) {
-                LiveText("Highlight a day with a picture to see what's out", size = 14.sp, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(start = 64.dp, top = 30.dp))
+                LiveText("Highlight a day with a picture to see what's out", size = 14.sp, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(start = 84.dp, top = 30.dp))
             } else {
                 // Coming back to a card in the strip: scrolled across to it.
                 val stripState = remember(selected) {
@@ -1579,16 +1579,16 @@ private fun MonthView(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().padding(start = 64.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 84.dp)) {
             listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT").forEach {
-                LiveText(it, size = 10.sp, weight = FontWeight.Bold, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                LiveText(it, size = 10.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.weight(1f).padding(start = 4.dp))
             }
         }
         Spacer(Modifier.height(3.dp))
         val firstDay = shown.atDay(1)
         val start = firstDay.minusDays((firstDay.dayOfWeek.value % 7).toLong())
         val weeks = ((ChronoUnit.DAYS.between(start, shown.atEndOfMonth()) / 7) + 1).toInt()
-        Column(Modifier.weight(1f).padding(start = 64.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).padding(start = 84.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (w in 0 until weeks) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (d in 0 until 7) {
@@ -1651,7 +1651,7 @@ private fun DayCell(
         }
         LiveText(
             if (day.dayOfMonth == 1) day.format(DateTimeFormatter.ofPattern("MMM d")) else day.dayOfMonth.toString(),
-            size = 12.sp, weight = if (today || focused) FontWeight.ExtraBold else FontWeight.SemiBold, color = Color.White, shadow = true,
+            size = 12.sp, weight = if (today || focused) FontWeight.Medium else FontWeight.Medium, color = Color.White, shadow = true,
             modifier = Modifier.align(Alignment.TopStart).padding(5.dp)
         )
         // Games that day besides a show: your team's logo in the corner.
@@ -1676,7 +1676,7 @@ private fun DayCell(
 @Composable
 private fun BoxScope.CellCaption(title: String, count: Int) {
     Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        LiveText(title, size = 10.sp, weight = FontWeight.Bold, color = Color.White, shadow = true, modifier = Modifier.weight(1f))
+        LiveText(title, size = 10.sp, weight = FontWeight.Medium, color = Color.White, shadow = true, modifier = Modifier.weight(1f))
         if (count > 1) LiveTag("+${count - 1}", Color.Black.copy(alpha = 0.78f), Color.White)
     }
 }
@@ -1713,7 +1713,7 @@ private fun PosterCard(
                 .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick, onLongClick = onLongClick)
         ) {
             if (poster != null) coil3.compose.AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else LiveText(title, size = 13.sp, weight = FontWeight.Bold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
+            else LiveText(title, size = 13.sp, weight = FontWeight.Medium, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 corner?.let { LiveTag(it, Color.Black.copy(alpha = 0.78f), Color.White) }
                 Spacer(Modifier.weight(1f))
@@ -1726,7 +1726,7 @@ private fun PosterCard(
                 tag?.let { TagChip(it) }
             }
         }
-        LiveText(title, size = 12.sp, weight = FontWeight.Bold, color = NuvioTheme.colors.TextPrimary, marquee = focused)
+        LiveText(title, size = 12.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextPrimary, marquee = focused)
         LiveText(caption, size = 11.sp, color = NuvioTheme.colors.TextSecondary)
     }
 }
@@ -1839,7 +1839,7 @@ private fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier,
             .padding(horizontal = if (quiet) 11.dp else 13.dp, vertical = if (quiet) 4.dp else 6.dp)
     ) {
         LiveText(
-            text, size = 12.sp, weight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            text, size = 12.sp, weight = if (selected) FontWeight.Medium else FontWeight.Medium,
             color = if (selected && !quiet) theme.OnSecondary else if (selected) theme.TextPrimary else colors.text
         )
     }
@@ -1863,7 +1863,7 @@ private fun TabPill(text: String, selected: Boolean, modifier: Modifier = Modifi
     ) {
         Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
             LiveText(
-                text, size = 15.sp, weight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                text, size = 15.sp, weight = if (selected) FontWeight.Medium else FontWeight.Medium,
                 color = if (selected || focused) theme.TextPrimary else theme.TextSecondary
             )
             Spacer(Modifier.height(3.dp))
@@ -1925,7 +1925,7 @@ private fun Segmented(
                     .padding(horizontal = 11.dp, vertical = 4.dp)
             ) {
                 LiveText(
-                    label, size = 12.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    label, size = 12.sp, weight = if (on) FontWeight.Medium else FontWeight.Medium,
                     color = if (on) theme.OnSecondary else colors.text
                 )
             }
@@ -1981,7 +1981,7 @@ private fun EmptyNote(text: String, headline: String? = null, action: String? = 
             Modifier.clip(RoundedCornerShape(12.dp)).background(theme.BackgroundElevated).padding(horizontal = 20.dp, vertical = 16.dp).width(620.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (headline != null) LiveText(headline, size = 18.sp, weight = FontWeight.SemiBold)
+            if (headline != null) LiveText(headline, size = 18.sp, weight = FontWeight.Medium)
             LiveText(text, size = 15.sp, color = theme.TextSecondary, maxLines = 4)
             if (action != null) {
                 Spacer(Modifier.height(6.dp))
@@ -1996,7 +1996,7 @@ private fun EmptyNote(text: String, headline: String? = null, action: String? = 
                         .onFocusChanged { focused = it.isFocused }
                         .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onAction)
                         .padding(horizontal = 16.dp, vertical = 7.dp)
-                ) { LiveText(action, size = 13.sp, weight = FontWeight.SemiBold, color = theme.OnSecondary) }
+                ) { LiveText(action, size = 13.sp, weight = FontWeight.Medium, color = theme.OnSecondary) }
             }
         }
     }

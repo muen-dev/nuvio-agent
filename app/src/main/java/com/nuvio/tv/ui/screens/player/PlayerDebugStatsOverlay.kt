@@ -140,8 +140,8 @@ internal fun PlayerDebugStatsOverlay(
                     color = Color(0xFF8A8A8A)
                 )
                 val (color, fontWeight) = when (stat.severity) {
-                    DebugStatSeverity.DANGER -> Color(0xFFF44336) to FontWeight.Bold
-                    DebugStatSeverity.WARNING -> Color(0xFFFFB300) to FontWeight.Bold
+                    DebugStatSeverity.DANGER -> Color(0xFFF44336) to FontWeight.Medium
+                    DebugStatSeverity.WARNING -> Color(0xFFFFB300) to FontWeight.Medium
                     DebugStatSeverity.NORMAL -> Color(0xFFF0F0F0) to FontWeight.Normal
                 }
                 Text(

@@ -90,6 +90,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -1887,7 +1888,7 @@ private fun LegacySidebarScaffold(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             textAlign = TextAlign.Start,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
@@ -1969,6 +1970,11 @@ private fun LegacySidebarScaffold(
                                 .fillMaxWidth()
                         ) {
                             val room = maxHeight - 8.dp
+                            // macOS-style nav: centre the page cluster between the profile and
+                            // the pinned Settings row when every page fits.
+                            val mainMenuItems = drawerItems.filter { !it.pinnedBottom }
+                            val menuTopPad = ((room - 46.dp * mainMenuItems.size) / 2)
+                                .coerceAtLeast(0.dp)
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1979,11 +1985,12 @@ private fun LegacySidebarScaffold(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .padding(top = menuTopPad)
                                         .shrinkToFit(fitMenu, room, 0f),
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     horizontalAlignment = Alignment.Start
                                 ) {
-                                    drawerItems.filter { !it.pinnedBottom }.forEach { renderItem(it) }
+                                    mainMenuItems.forEach { renderItem(it) }
                                 }
                             }
                         }
@@ -2063,6 +2070,7 @@ private fun LegacySidebarScaffold(
         ) {
             CompositionLocalProvider(
                 LocalSidebarExpanded provides (drawerState.currentValue == DrawerValue.Open),
+                LocalRootContentInset provides rootContentInset,
                 LocalContentFocusRequester provides contentFocusRequester,
                 LocalOpenSidebar provides {
                     pendingSidebarFocusRequest = true
@@ -2097,7 +2105,6 @@ private fun LegacySidebarButton(
     val backgroundColor by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.FocusBackground
-            expanded && selected -> NuvioTheme.colors.Secondary
             else -> Color.Transparent
         },
         label = "legacySidebarItemBackground"
@@ -2105,7 +2112,7 @@ private fun LegacySidebarButton(
     val contentColor by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.TextPrimary
-            expanded && selected -> NuvioTheme.colors.OnSecondary
+            expanded && selected -> NuvioTheme.colors.TextPrimary
             else -> NuvioTheme.colors.TextSecondary
         },
         label = "legacySidebarItemContent"
@@ -2166,10 +2173,20 @@ private fun LegacySidebarButton(
                     this.selected = selected
                 }
         ) {
+        if (expanded && selected) {
+            // macOS-style active pill: a white rounded tile behind the icon.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = 6.dp)
+                    .size(36.dp)
+                    .background(Color(0xFFF2F4F6), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            )
+        }
         DrawerItemIcon(
             iconRes = iconRes,
             icon = icon,
-            tint = iconTint,
+            tint = if (expanded && selected) Color(0xFF0B0C0E) else iconTint,
             brush = selectedCollapsedIconBrush,
             modifier = Modifier
                 .size(NuvioComponents.tokens.sidebar.iconSize)
@@ -2534,6 +2551,9 @@ private fun ModernSidebarScaffold(
         ) {
             CompositionLocalProvider(
                 LocalSidebarExpanded provides isSidebarExpanded,
+                // Floating pill sidebar: root screens keep their catalogue padding and
+                // add this offset, exactly as with the legacy sidebar.
+                LocalRootContentInset provides NuvioLayout.tokens.sidebarContentOffset,
                 LocalContentFocusRequester provides contentFocusRequester,
                 LocalOpenSidebar provides {
                     isSidebarExpanded = true

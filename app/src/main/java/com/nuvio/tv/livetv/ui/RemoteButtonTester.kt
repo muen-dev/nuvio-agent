@@ -92,7 +92,7 @@ fun RemoteButtonTester(onClose: () -> Unit) {
                 .padding(40.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LiveText(stringResource(R.string.iptv_settings_support_remote_title), size = 22.sp, weight = FontWeight.Bold, color = Color.White)
+                LiveText(stringResource(R.string.iptv_settings_support_remote_title), size = 22.sp, weight = FontWeight.Medium, color = Color.White)
                 LiveText(
                     stringResource(R.string.iptv_settings_support_remote_instructions),
                     size = 13.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 3

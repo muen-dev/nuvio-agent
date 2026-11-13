@@ -71,7 +71,7 @@ fun EssentialAddonSetupScreen(
         ) {
             Text(
                 text = stringResource(R.string.essential_addon_setup_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                 color = NuvioTheme.colors.TextPrimary,
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -99,7 +99,7 @@ fun EssentialAddonSetupScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.addon_install_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                             color = NuvioTheme.colors.TextPrimary,
                         )
                         BasicTextField(
@@ -187,7 +187,7 @@ fun EssentialAddonSetupScreen(
                         )
                         Text(
                             text = stringResource(R.string.addon_manage_from_phone_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                             color = NuvioTheme.colors.TextPrimary,
                         )
                         Text(

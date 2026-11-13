@@ -300,7 +300,7 @@ private fun JoinContent(
                         Text(
                             text = stringResource(R.string.party_join_title),
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             color = NuvioTheme.colors.TextPrimary,
                         )
                         Text(
@@ -432,7 +432,7 @@ private fun MediaTitle(media: PartyMedia, centered: Boolean = false) {
             Text(
                 text = media.title,
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = NuvioTheme.colors.TextPrimary,
                 textAlign = textAlign,
                 maxLines = 2,
@@ -468,7 +468,7 @@ private fun JoinedContent(party: ActiveParty) {
         Text(
             text = stringResource(R.string.party_joined_title),
             style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = NuvioTheme.colors.TextPrimary,
         )
         MediaTitle(

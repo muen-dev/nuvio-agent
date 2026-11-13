@@ -193,7 +193,7 @@ private fun CatalogOrderCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${item.catalogName} - ${item.typeLabel.toDisplayTypeLabel()}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = if (item.isDisabled) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))

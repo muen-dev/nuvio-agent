@@ -207,7 +207,7 @@ fun PosterListPickerDialog(
                     Text(
                         text = tab.localizedMembershipTitle(),
                         modifier = Modifier.weight(1f),
-                        fontWeight = if (selected) FontWeight.SemiBold else null,
+                        fontWeight = if (selected) FontWeight.Medium else null,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

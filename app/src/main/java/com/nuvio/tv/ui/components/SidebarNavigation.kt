@@ -87,7 +87,7 @@ fun SidebarNavigation(
     ) {
         Text(
             text = stringResource(R.string.app_name).uppercase(),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             color = NuvioTheme.colors.Primary
         )
 

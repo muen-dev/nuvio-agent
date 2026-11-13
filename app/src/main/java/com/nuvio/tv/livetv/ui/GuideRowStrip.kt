@@ -85,7 +85,7 @@ internal fun GuideRowStrip(
             title = base.copy(fontSize = titleSize, fontWeight = FontWeight.Normal),
             italic = base.copy(fontSize = titleSize, fontStyle = FontStyle.Italic),
             small = base.copy(fontSize = smallSize),
-            tag = base.copy(fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            tag = base.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)
         )
     }
     Canvas(Modifier.fillMaxSize()) {

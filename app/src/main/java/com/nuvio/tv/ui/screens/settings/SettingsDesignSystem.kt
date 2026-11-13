@@ -228,7 +228,13 @@ internal fun SettingsStandaloneScaffold(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = NuvioTheme.spacing.xxl, vertical = NuvioTheme.spacing.xl)
+            // Clear the navigation rail: settings content sits under a 72dp rail otherwise.
+            .padding(
+                start = NuvioTheme.spacing.xxl + 24.dp,
+                end = NuvioTheme.spacing.xxl,
+                top = NuvioTheme.spacing.xl,
+                bottom = NuvioTheme.spacing.xl
+            )
     ) {
         SettingsWorkspaceSurface(
             modifier = Modifier
@@ -480,20 +486,13 @@ internal fun SettingsRailButton(
                         focused = isFocused,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium
+                            fontWeight = FontWeight.Medium
                         ),
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                     )
                 }
 
-                if (!zen) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = NuvioTheme.colors.TextTertiary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+
             }
         }
     }
@@ -593,7 +592,7 @@ internal fun SettingsTopBarTab(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = if (showSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium
+                    fontWeight = FontWeight.Medium
                 ),
                 color = contentColor,
                 maxLines = 1,
@@ -618,7 +617,7 @@ internal fun SettingsDetailHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
@@ -635,7 +634,7 @@ internal fun SettingsDetailHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
@@ -1318,4 +1317,17 @@ private fun SettingsTogglePill(
                 .background(knobColor)
         )
     }
+}
+
+/** Small caps group label at the top of a rail section (macOS settings style). */
+@Composable
+internal fun SettingsRailGroupHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        color = NuvioTheme.colors.TextTertiary,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp)
+    )
 }

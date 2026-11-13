@@ -315,7 +315,7 @@ internal fun LiveTvPlayerPanel(
                                     Spacer(Modifier.width(8.dp))
                                 }
                                 if (showNumber) {
-                                    LiveText("${channel.number}", size = 13.sp, weight = FontWeight.Bold, color = colors.TextPrimary)
+                                    LiveText("${channel.number}", size = 13.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
                                     Spacer(Modifier.width(6.dp))
                                 }
                                 LiveText(channel.name, size = 13.sp, color = colors.TextSecondary, maxLines = 1, modifier = Modifier.widthIn(max = 320.dp))
@@ -325,7 +325,7 @@ internal fun LiveTvPlayerPanel(
                             if (groupName != null) {
                                 LiveText(
                                     groupName,
-                                    size = 10.sp, weight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f), maxLines = 1,
+                                    size = 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.9f), maxLines = 1,
                                     modifier = Modifier.widthIn(max = 200.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -345,7 +345,7 @@ internal fun LiveTvPlayerPanel(
                         }
                         Spacer(Modifier.height(4.dp))
                     }
-                    LiveText(title, size = 20.sp, weight = FontWeight.ExtraBold, maxLines = 1, marquee = true, color = colors.TextPrimary)
+                    LiveText(title, size = 20.sp, weight = FontWeight.Medium, maxLines = 1, marquee = true, color = colors.TextPrimary)
                     val line = listOfNotNull(meta.takeIf { it.isNotBlank() }, desc).joinToString("  ·  ")
                     if (on(BarPart.DESCRIPTION) && (line.isNotEmpty() || browsing)) {
                         Spacer(Modifier.height(2.dp))
@@ -420,14 +420,14 @@ internal fun LiveTvPlayerPanel(
                     Box(Modifier.width(1.dp).height(60.dp).background(Color.White.copy(alpha = 0.10f)))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.widthIn(min = 70.dp, max = if (showNext) 190.dp else 110.dp)) {
-                        if (showClock) LiveText(clock, size = 19.sp, weight = FontWeight.ExtraBold, color = colors.TextPrimary)
+                        if (showClock) LiveText(clock, size = 19.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
                         if (showNext) {
                             if (showClock) Spacer(Modifier.height(4.dp))
                             LiveText(
                                 "UP NEXT" + (nextTime?.let { " · " + it.substringBefore(" –") } ?: ""),
-                                size = 10.sp, weight = FontWeight.Bold, color = colors.TextTertiary
+                                size = 10.sp, weight = FontWeight.Medium, color = colors.TextTertiary
                             )
-                            LiveText(nextTitle!!, size = 13.sp, weight = FontWeight.Bold, color = colors.TextPrimary, maxLines = 2)
+                            LiveText(nextTitle!!, size = 13.sp, weight = FontWeight.Medium, color = colors.TextPrimary, maxLines = 2)
                         }
                     }
                 }
@@ -453,7 +453,7 @@ internal fun LiveTvPlayerPanel(
 private fun GlassChip(text: String) {
     LiveText(
         text,
-        size = 10.sp, weight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f),
+        size = 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.9f),
         modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp)
     )
 }
@@ -473,7 +473,7 @@ private fun MultiviewButton(focused: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(Icons.Default.GridView, contentDescription = null, tint = foreground, modifier = Modifier.size(15.dp))
-        LiveText("Multiview", size = 11.sp, weight = FontWeight.Bold, color = foreground)
+        LiveText("Multiview", size = 11.sp, weight = FontWeight.Medium, color = foreground)
     }
 }
 
@@ -596,7 +596,7 @@ private fun RowTab(tab: PanelRowTab, count: Int, lists: Int, index: Int, backgro
         Spacer(Modifier.width(5.dp))
         Icon(rowIcon(tab.kind), contentDescription = null, tint = colors.TextSecondary, modifier = Modifier.size(11.dp))
         Spacer(Modifier.width(5.dp))
-        LiveText(tab.title, size = 11.sp, weight = FontWeight.SemiBold, color = colors.TextPrimary, modifier = Modifier.widthIn(max = 260.dp))
+        LiveText(tab.title, size = 11.sp, weight = FontWeight.Medium, color = colors.TextPrimary, modifier = Modifier.widthIn(max = 260.dp))
         LiveText(
             "  ·  " + if (count == 1) "1 channel" else "$count channels",
             size = 11.sp, color = colors.TextTertiary
@@ -631,7 +631,7 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
         if (lists.size == 1) {
             Icon(rowIcon(selected.kind), contentDescription = null, tint = colors.TextSecondary, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
-            LiveText(selected.title, size = 12.sp, weight = FontWeight.Bold, color = colors.TextPrimary, modifier = Modifier.weight(1f))
+            LiveText(selected.title, size = 12.sp, weight = FontWeight.Medium, color = colors.TextPrimary, modifier = Modifier.weight(1f))
         } else {
             androidx.compose.foundation.lazy.LazyRow(
                 state = state,
@@ -665,7 +665,7 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
                             Spacer(Modifier.width(5.dp))
                             // A long name is cut short; highlighted, it scrolls.
                             LiveText(
-                                t.title, size = 11.sp, weight = FontWeight.SemiBold, color = fg,
+                                t.title, size = 11.sp, weight = FontWeight.Medium, color = fg,
                                 marquee = focused, modifier = Modifier.widthIn(max = 170.dp)
                             )
                         }
@@ -682,7 +682,7 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
         )
         keys.forEach { (k, what) ->
             LiveText(
-                k, size = 9.sp, weight = FontWeight.Bold, color = colors.TextSecondary,
+                k, size = 9.sp, weight = FontWeight.Medium, color = colors.TextSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -721,7 +721,7 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
             RecentTile(focused = f, width = 64.dp) {
                 Icon(Icons.Default.GridView, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("TV Guide", size = 10.sp, weight = FontWeight.SemiBold, color = fg)
+                LiveText("TV Guide", size = 10.sp, weight = FontWeight.Medium, color = fg)
             }
         }
         if (recent.isEmpty()) item(key = "empty") {
@@ -739,15 +739,15 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
                     focused = f, width = 112.dp, progress = r.progress, dim = watching && !f,
                     corner = if (showNumber || watching) {
                         {
-                            if (showNumber) LiveText("${r.channel.number}", size = 9.sp, weight = FontWeight.Bold, color = fgDim)
+                            if (showNumber) LiveText("${r.channel.number}", size = 9.sp, weight = FontWeight.Medium, color = fgDim)
                             Spacer(Modifier.weight(1f))
-                            if (watching) LiveText("WATCHING", size = 8.sp, weight = FontWeight.Bold, color = if (f) fg else LIVE_RED)
+                            if (watching) LiveText("WATCHING", size = 8.sp, weight = FontWeight.Medium, color = if (f) fg else LIVE_RED)
                         }
                     } else null
                 ) {
                     if (!r.channel.logo.isNullOrBlank()) ChannelLogo(r.channel.logo, 20.dp)
                     // No logo: the name (cut short; highlighted, it scrolls).
-                    else LiveText(r.channel.name, size = 12.sp, weight = FontWeight.Bold, color = fg, marquee = f)
+                    else LiveText(r.channel.name, size = 12.sp, weight = FontWeight.Medium, color = fg, marquee = f)
                     Spacer(Modifier.height(3.dp))
                     LiveText(r.title ?: r.channel.name, size = 10.sp, color = fgDim, marquee = f)
                 }
@@ -759,7 +759,7 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
             RecentTile(focused = f, width = 64.dp) {
                 Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("Clear", size = 10.sp, weight = FontWeight.SemiBold, color = fg)
+                LiveText("Clear", size = 10.sp, weight = FontWeight.Medium, color = fg)
             }
         }
     }

@@ -157,7 +157,7 @@ internal fun RegionButton(choice: String, modifier: Modifier = Modifier, onClick
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 4.dp),
         color = Color.White,
-        size = 11.sp, weight = FontWeight.ExtraBold
+        size = 11.sp, weight = FontWeight.Medium
     )
 }
 
@@ -173,7 +173,7 @@ internal fun RegionDialog(
     val selected = remember { FocusRequester() }
     fun count(n: Int) = if (n == 1) "1 channel" else "$n channels"
     SportsDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("Channels from", color = Color.White, size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Channels from", color = Color.White, size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             "Shows only that region's channels for every game (handy for commentary in your language). " +
                 "Reminders and Watch now use them first too. The others are one click away.",

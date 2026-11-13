@@ -128,7 +128,7 @@ private fun CodeSlot(
                     Text(
                         text = value.toString(),
                         style = textStyle,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = NuvioTheme.colors.TextPrimary,
                     )
                 } else if (active) {
@@ -215,7 +215,7 @@ internal fun CodeKeypad(
                             Text(
                                 text = character.toString(),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                             )
                         }
                     }
@@ -245,7 +245,7 @@ internal fun CodeKeypad(
                 Text(
                     text = stringResource(R.string.party_join_action),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         }

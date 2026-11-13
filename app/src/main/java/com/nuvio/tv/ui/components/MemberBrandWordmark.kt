@@ -133,7 +133,7 @@ private fun LocalMemberSuffix(
             style = TextStyle(
                 brush = gradientBrush,
                 fontSize = (height.value * MemberWordmarkHeightRatio).sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             ),
             modifier = Modifier
                 .offset(y = height * MemberWordmarkVerticalOffsetRatio)

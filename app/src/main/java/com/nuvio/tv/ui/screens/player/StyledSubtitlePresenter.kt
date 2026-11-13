@@ -91,10 +91,10 @@ private fun CharSequence.toSubtitleAnnotatedString(): AnnotatedString {
         spanned.getSpans(0, spanned.length, Any::class.java).forEach { span ->
             val spanStyle = when {
                 span is UnderlineSpan -> SpanStyle(textDecoration = TextDecoration.Underline)
-                span is StyleSpan && span.style == Typeface.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
+                span is StyleSpan && span.style == Typeface.BOLD -> SpanStyle(fontWeight = FontWeight.Medium)
                 span is StyleSpan && span.style == Typeface.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
                 span is StyleSpan && span.style == Typeface.BOLD_ITALIC ->
-                    SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
+                    SpanStyle(fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic)
                 else -> null
             } ?: return@forEach
             addStyle(spanStyle, spanned.getSpanStart(span), spanned.getSpanEnd(span))

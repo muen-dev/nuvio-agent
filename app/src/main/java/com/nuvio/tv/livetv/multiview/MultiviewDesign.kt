@@ -111,7 +111,7 @@ internal fun MultiviewChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
-        LiveText(text, color = color, size = 12.sp, weight = if (selected) FontWeight.Bold else FontWeight.Medium)
+        LiveText(text, color = color, size = 12.sp, weight = if (selected) FontWeight.Medium else FontWeight.Medium)
     }
 }
 
@@ -186,7 +186,7 @@ internal fun MultiviewPane(
         if (empty) {
             LiveText("P${pane.id + 1}", Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(5.dp))
                 .background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 6.dp, vertical = 2.dp),
-                color = NuvioTheme.colors.TextSecondary, size = 9.sp, weight = FontWeight.ExtraBold)
+                color = NuvioTheme.colors.TextSecondary, size = 9.sp, weight = FontWeight.Medium)
         }
         if (empty || pane.isBuffering || pane.error != null) {
             Column(
@@ -204,12 +204,12 @@ internal fun MultiviewPane(
                     pane.error != null -> "Stream unavailable"
                     pane.isBuffering -> "Loading…"
                     else -> "Add a channel"
-                }, size = 14.sp, weight = FontWeight.Bold)
+                }, size = 14.sp, weight = FontWeight.Medium)
                 if (empty) LiveText(emptyHint, color = NuvioTheme.colors.TextSecondary, size = 11.sp)
                 pane.error?.let { reason ->
                     LiveText(reason, color = NuvioTheme.colors.TextSecondary, size = 11.sp, maxLines = 3)
                     LiveText(errorHint ?: "OK to replace or retry this pane", color = NuvioTheme.colors.TextPrimary,
-                        size = 11.sp, weight = FontWeight.SemiBold, maxLines = 2)
+                        size = 11.sp, weight = FontWeight.Medium, maxLines = 2)
                 }
             }
         }
@@ -221,7 +221,7 @@ internal fun MultiviewPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Default.VolumeUp, contentDescription = null, tint = NuvioTheme.colors.OnSecondary, modifier = Modifier.size(11.dp))
-                LiveText("SOUND", color = NuvioTheme.colors.OnSecondary, size = 9.sp, weight = FontWeight.Black)
+                LiveText("SOUND", color = NuvioTheme.colors.OnSecondary, size = 9.sp, weight = FontWeight.Medium)
             }
         }
         if (pane.channelKey != null) {
@@ -234,7 +234,7 @@ internal fun MultiviewPane(
                 SportsBadge("P${pane.id + 1}", MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)
                 if (logo != null) ChannelLogo(logo, 16.dp)
                 Column {
-                    LiveText(pane.channelName ?: "Channel", size = 11.sp, weight = FontWeight.ExtraBold)
+                    LiveText(pane.channelName ?: "Channel", size = 11.sp, weight = FontWeight.Medium)
                     show?.let { LiveText(it.title, size = 9.sp, color = NuvioTheme.colors.TextSecondary) }
                 }
             }
@@ -272,7 +272,7 @@ internal fun MultiviewLayoutButton(label: String, layout: MultiviewLayout, modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MultiviewLayoutIcon(layout, Modifier.width(26.dp).height(16.dp))
-        LiveText(label, size = 12.sp, weight = FontWeight.Bold)
+        LiveText(label, size = 12.sp, weight = FontWeight.Medium)
         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = NuvioTheme.colors.TextSecondary, modifier = Modifier.size(14.dp))
     }
 }

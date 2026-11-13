@@ -147,13 +147,13 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
     LaunchedEffect(Unit) { delay(150); runCatching { firstSport.requestFocus() } }
 
     Box(Modifier.fillMaxSize().background(colors.Background)) {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 44.dp, top = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 44.dp, top = 26.dp)) {
             // A way back that's on screen (Back works too): "‹ Sports" on the left, Done on the right.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SportsAction("‹  Sports", onClick = onClose)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    LiveText("Follow Teams & Leagues", size = 26.sp, weight = FontWeight.Black)
+                    LiveText("Follow Teams & Leagues", size = 26.sp, weight = FontWeight.Medium)
                     LiveText(
                         "Teams: their games, reminders and scoring alerts. Leagues: their schedule on My Sports.",
                         color = colors.TextSecondary, size = 13.sp
@@ -194,7 +194,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                         if (leagueResults.isNotEmpty()) {
                             LiveText(
                                 "${leagueResults.size} " + (if (leagueResults.size == 1) "league" else "leagues") + " match \"${query.trim()}\"",
-                                color = colors.TextSecondary, size = 12.sp, weight = FontWeight.Bold
+                                color = colors.TextSecondary, size = 12.sp, weight = FontWeight.Medium
                             )
                             Spacer(Modifier.height(4.dp))
                             val resultRow = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -219,7 +219,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                         }
                         LiveText(
                             if (results == null) "Searching teams…" else "${results.size} teams match \"${query.trim()}\"",
-                            color = colors.TextSecondary, size = 12.sp, weight = FontWeight.Bold
+                            color = colors.TextSecondary, size = 12.sp, weight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(8.dp))
                         if (results != null && results.isEmpty() && leagueResults.isEmpty()) {
@@ -377,7 +377,7 @@ private fun FollowingBar(follows: SportsFollows, viewModel: SportsViewModel, fir
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiveText("FOLLOWING · ${entries.size}", color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
+            LiveText("FOLLOWING · ${entries.size}", color = colors.TextTertiary, size = 10.sp, weight = FontWeight.Medium)
             Spacer(Modifier.width(10.dp))
             if (entries.isEmpty()) {
                 LiveText("Nothing yet: pick a team below.", color = colors.TextSecondary, size = 12.sp)
@@ -415,7 +415,7 @@ private fun FollowPill(label: String, badge: (@Composable () -> Unit)?, modifier
         verticalAlignment = Alignment.CenterVertically
     ) {
         badge?.let { it(); Spacer(Modifier.width(6.dp)) }
-        LiveText(if (focused) "$label  ✕" else label, color = Color.White, size = 12.sp, weight = FontWeight.Bold)
+        LiveText(if (focused) "$label  ✕" else label, color = Color.White, size = 12.sp, weight = FontWeight.Medium)
     }
 }
 
@@ -450,7 +450,7 @@ private fun SportRow(sport: Sport, selected: Boolean, count: Int, modifier: Modi
             contentAlignment = Alignment.Center
         ) { LiveText(sport.icon, size = 14.sp) }
         Spacer(Modifier.width(10.dp))
-        LiveText(sport.label, color = Color.White, size = 13.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        LiveText(sport.label, color = Color.White, size = 13.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         if (count > 0) SportsBadge("$count", accent, NuvioTheme.colors.OnSecondary)
     }
 }
@@ -482,7 +482,7 @@ private fun LeagueCard(
         LeagueMark(league, 30.dp)
         Spacer(Modifier.width(10.dp))
         Column {
-            LiveText(league.name + if (followed) " ★" else "", color = Color.White, size = 13.sp, weight = FontWeight.ExtraBold)
+            LiveText(league.name + if (followed) " ★" else "", color = Color.White, size = 13.sp, weight = FontWeight.Medium)
             LiveText(
                 listOfNotNull(
                     if (teamsFollowed > 0) "$teamsFollowed followed" else null,
@@ -521,7 +521,7 @@ private fun TeamGrid(
     ) {
         groups.forEach { (letter, list) ->
             if (teams.size > 24) item(key = "h$letter", span = { GridItemSpan(maxLineSpan) }) {
-                LiveText(letter.toString(), color = NuvioTheme.colors.TextTertiary, size = 11.sp, weight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
+                LiveText(letter.toString(), color = NuvioTheme.colors.TextTertiary, size = 11.sp, weight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
             }
             items(list, key = { it.key }) { t ->
                 TeamTile(t, follows.followsTeam(t.leagueId, t.id), showLeague, Modifier.focusUp(if (t.key in topRow) upTarget else null)) {
@@ -550,7 +550,7 @@ private fun TeamTile(team: TeamInfo, followed: Boolean, showLeague: Boolean, mod
             TeamLogo(team, 36.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                LiveText(team.name, color = Color.White, size = 13.sp, weight = FontWeight.ExtraBold)
+                LiveText(team.name, color = Color.White, size = 13.sp, weight = FontWeight.Medium)
                 LiveText(
                     listOfNotNull(
                         if (showLeague) SportsCatalog.league(team.leagueId)?.short else null,
@@ -562,7 +562,7 @@ private fun TeamTile(team: TeamInfo, followed: Boolean, showLeague: Boolean, mod
             }
             if (followed) {
                 Box(Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFF5C400)), contentAlignment = Alignment.Center) {
-                    LiveText("★", color = Color.Black, size = 10.sp, weight = FontWeight.Black)
+                    LiveText("★", color = Color.Black, size = 10.sp, weight = FontWeight.Medium)
                 }
             }
         }
@@ -570,7 +570,7 @@ private fun TeamTile(team: TeamInfo, followed: Boolean, showLeague: Boolean, mod
             LiveText(
                 if (followed) "FOLLOWING · OK TO UNFOLLOW" else "OK TO FOLLOW",
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White).padding(vertical = 1.dp),
-                color = SportsLook.Ink, size = 8.sp, weight = FontWeight.Black,
+                color = SportsLook.Ink, size = 8.sp, weight = FontWeight.Medium,
                 align = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
@@ -605,7 +605,7 @@ private fun ArrangeDialog(follows: SportsFollows, viewModel: SportsViewModel, on
     }
     LaunchedEffect(Unit) { delay(90); keys.firstOrNull()?.let { runCatching { req("down#$it").requestFocus() } } }
     SportsDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Arrange My Sports", size = 18.sp, weight = FontWeight.Bold)
+        LiveText("Arrange My Sports", size = 18.sp, weight = FontWeight.Medium)
         LiveText(
             "The order of the rows on My Sports. Live & Upcoming always comes first.",
             color = SportsLook.Dim, size = 12.sp, maxLines = 2
@@ -623,10 +623,10 @@ private fun ArrangeDialog(follows: SportsFollows, viewModel: SportsViewModel, on
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LiveText("${i + 1}", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Black, modifier = Modifier.width(26.dp))
+                    LiveText("${i + 1}", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium, modifier = Modifier.width(26.dp))
                     ArrangeMark(k, follows)
                     Spacer(Modifier.width(10.dp))
-                    LiveText(arrangeName(k, follows), size = 14.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    LiveText(arrangeName(k, follows), size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     SportsAction(
                         "▲", modifier = Modifier.focusRequester(req("up#$k")),
                         onClick = { if (i > 0) { refocus = "up#$k"; viewModel.repo.moveRow(k, -1) } }

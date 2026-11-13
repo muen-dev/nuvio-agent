@@ -195,7 +195,7 @@ internal fun MyTeamsRows(
     }
 
     // Stops above the hint line at the bottom, so it never sits over a row.
-    Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = 24.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 28.dp, top = 20.dp, bottom = 24.dp)) {
         header()
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().height(168.dp)) {
@@ -232,7 +232,7 @@ internal fun MyTeamsRows(
                             sport != null -> "Nothing coming up in ${sport.label} yet."
                             else -> "Nothing coming up yet."
                         },
-                        size = 18.sp, weight = FontWeight.Bold
+                        size = 18.sp, weight = FontWeight.Medium
                     )
                     Spacer(Modifier.height(10.dp))
                     SportsAction("✎  Follow Teams & Leagues", modifier = Modifier.focusRequester(heroReq), onClick = onPick)
@@ -321,9 +321,9 @@ private fun RowHeader(row: SportsRow, follows: SportsFollows, place: String? = n
             SportsRow.Kind.WORD -> LiveText("★", color = Color(0xFFF5C400), size = 14.sp)
         }
         Spacer(Modifier.width(9.dp))
-        LiveText(row.title, size = 15.sp, weight = FontWeight.Black)
+        LiveText(row.title, size = 15.sp, weight = FontWeight.Medium)
         // Just to read (not a stop): where the team stands, from its league's table.
-        place?.let { LiveText("  ·  $it", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold) }
+        place?.let { LiveText("  ·  $it", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Medium) }
         Spacer(Modifier.weight(1f))
         val ahead = row.events.count { it.state != GameState.POST }
         LiveText(
@@ -332,7 +332,7 @@ private fun RowHeader(row: SportsRow, follows: SportsFollows, place: String? = n
                 SportsRow.Kind.LEAGUE -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
                 else -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
             },
-            color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold
+            color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Medium
         )
     }
 }
@@ -381,7 +381,7 @@ internal fun RowCard(
         Row(Modifier.fillMaxWidth().height(24.dp).padding(start = 8.dp, end = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             EventMark(ev, league, 14.dp)
             Spacer(Modifier.width(6.dp))
-            OneLine(listOfNotNull(league?.name, round).joinToString(" · "), Color(0xFFB4B9C6), 9.sp, FontWeight.SemiBold, Modifier.weight(1f))
+            OneLine(listOfNotNull(league?.name, round).joinToString(" · "), Color(0xFFB4B9C6), 9.sp, FontWeight.Medium, Modifier.weight(1f))
             CornerBadge(ev, now, playing)
         }
         if (sides.size == 2) {
@@ -407,13 +407,13 @@ internal fun RowCard(
                 contentAlignment = Alignment.CenterStart
             ) {
                 Column {
-                    look.label?.let { LiveText(it, color = if (premium) Color(0xFFFFCE54) else Color.White.copy(alpha = 0.7f), size = 7.sp, weight = FontWeight.Black) }
-                    LiveText(look.headline, color = look.text, size = 15.sp, weight = FontWeight.Black, maxLines = 1, marquee = focused)
+                    look.label?.let { LiveText(it, color = if (premium) Color(0xFFFFCE54) else Color.White.copy(alpha = 0.7f), size = 7.sp, weight = FontWeight.Medium) }
+                    LiveText(look.headline, color = look.text, size = 15.sp, weight = FontWeight.Medium, maxLines = 1, marquee = focused)
                 }
             }
         }
         Row(Modifier.fillMaxWidth().weight(1f).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            LiveText(whenLabel(ev, now, use24h, hideScores), color = Color.White, size = 9.sp, weight = FontWeight.Black)
+            LiveText(whenLabel(ev, now, use24h, hideScores), color = Color.White, size = 9.sp, weight = FontWeight.Medium)
             Box(Modifier.weight(1f)) {
                 (place ?: ev.note)?.let { OneLine(" · $it", SportsLook.Dim, 9.sp) }
             }
@@ -421,7 +421,7 @@ internal fun RowCard(
                 LiveText(
                     it,
                     modifier = Modifier.widthIn(max = 72.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 5.dp, vertical = 1.dp),
-                    color = Color.White, size = 8.sp, weight = FontWeight.Black, maxLines = 1
+                    color = Color.White, size = 8.sp, weight = FontWeight.Medium, maxLines = 1
                 )
             }
         }
@@ -452,7 +452,7 @@ private fun OutlineBadge(text: String, color: Color) {
     LiveText(
         text,
         modifier = Modifier.clip(shape).background(color.copy(alpha = 0.16f)).border(1.dp, color.copy(alpha = 0.6f), shape).padding(horizontal = 5.dp, vertical = 1.dp),
-        color = Color.White, size = 8.sp, weight = FontWeight.Black
+        color = Color.White, size = 8.sp, weight = FontWeight.Medium
     )
 }
 
@@ -532,7 +532,7 @@ private fun HeroCard(
                 LiveText(
                     label,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (ev.state == GameState.LIVE) SportsLook.Live else Color.Black.copy(alpha = 0.4f)).padding(horizontal = 8.dp, vertical = 2.dp),
-                    color = Color.White, size = 10.sp, weight = FontWeight.Black
+                    color = Color.White, size = 10.sp, weight = FontWeight.Medium
                 )
                 if (reminded) LiveText("  🔔", size = 11.sp)
                 Spacer(Modifier.weight(1f))
@@ -547,34 +547,34 @@ private fun HeroCard(
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         TeamLogo(sides[0].team, 50.dp)
                         Spacer(Modifier.width(10.dp))
-                        LiveText(sides[0].team.name, color = Color.White, size = 19.sp, weight = FontWeight.Black, maxLines = 1)
+                        LiveText(sides[0].team.name, color = Color.White, size = 19.sp, weight = FontWeight.Medium, maxLines = 1)
                     }
                     Box(
                         Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         if (showScore) ScoreLabel("${sides[0].score} – ${sides[1].score}", false, 24.sp)
-                        else LiveText(if (sport.homeFirst) "VS" else "AT", color = Color.White, size = 14.sp, weight = FontWeight.Black)
+                        else LiveText(if (sport.homeFirst) "VS" else "AT", color = Color.White, size = 14.sp, weight = FontWeight.Medium)
                     }
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-                        LiveText(sides[1].team.name, color = Color.White, size = 19.sp, weight = FontWeight.Black, maxLines = 1)
+                        LiveText(sides[1].team.name, color = Color.White, size = 19.sp, weight = FontWeight.Medium, maxLines = 1)
                         Spacer(Modifier.width(10.dp))
                         TeamLogo(sides[1].team, 50.dp)
                     }
                 }
             } else if (look != null) {
-                look.label?.let { LiveText(it, color = if (look.premium) Color(0xFFFFCE54) else Color.White.copy(alpha = 0.75f), size = 10.sp, weight = FontWeight.Black) }
-                LiveText(look.headline, color = look.text, size = 30.sp, weight = FontWeight.Black, maxLines = 1, marquee = focused)
+                look.label?.let { LiveText(it, color = if (look.premium) Color(0xFFFFCE54) else Color.White.copy(alpha = 0.75f), size = 10.sp, weight = FontWeight.Medium) }
+                LiveText(look.headline, color = look.text, size = 30.sp, weight = FontWeight.Medium, maxLines = 1, marquee = focused)
             }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OneLine(
                     listOfNotNull(league?.name, round, whenLabel(ev, now, use24h, hideScores), place, channel).joinToString("  ·  "),
-                    Color.White, 12.sp, FontWeight.SemiBold, Modifier.weight(1f)
+                    Color.White, 12.sp, FontWeight.Medium, Modifier.weight(1f)
                 )
                 if (count > 1) {
                     Spacer(Modifier.width(10.dp))
-                    if (focused) LiveText("◀ ▶  ", color = Color.White.copy(alpha = 0.7f), size = 10.sp, weight = FontWeight.Bold)
+                    if (focused) LiveText("◀ ▶  ", color = Color.White.copy(alpha = 0.7f), size = 10.sp, weight = FontWeight.Medium)
                     repeat(count) { i ->
                         Box(
                             Modifier.padding(horizontal = 2.dp).size(if (i == index) 8.dp else 6.dp).clip(RoundedCornerShape(4.dp))
@@ -615,7 +615,7 @@ internal fun LeagueChip(league: League, selected: Boolean, modifier: Modifier = 
             LeagueMark(league, 18.dp)
         }
         Spacer(Modifier.width(6.dp))
-        LiveText(league.short.takeIf { it.length <= 8 } ?: league.name, color = if (selected) SportsLook.Ink else Color.White, size = 12.sp, weight = FontWeight.ExtraBold, maxLines = 1)
+        LiveText(league.short.takeIf { it.length <= 8 } ?: league.name, color = if (selected) SportsLook.Ink else Color.White, size = 12.sp, weight = FontWeight.Medium, maxLines = 1)
     }
 }
 

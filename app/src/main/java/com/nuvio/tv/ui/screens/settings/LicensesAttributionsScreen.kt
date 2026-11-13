@@ -227,7 +227,7 @@ private fun AttributionSection(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             color = NuvioTheme.colors.TextSecondary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Medium
         )
         content()
     }
@@ -279,7 +279,7 @@ private fun AttributionDetailRow(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = NuvioTheme.colors.TextPrimary,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

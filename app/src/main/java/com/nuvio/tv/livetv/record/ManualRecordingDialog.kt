@@ -102,7 +102,7 @@ internal fun ManualRecordingDialog(
 
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("Schedule a Recording", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Schedule a Recording", size = 20.sp, weight = FontWeight.Medium)
         LiveText("◀ ▶ change the highlighted setting", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -219,7 +219,7 @@ private fun ValueRow(
         LiveText(label, color = focusedTextColor(f).copy(alpha = 0.75f), size = 15.sp, modifier = Modifier.width(120.dp))
         LiveText(
             (if (onChange != null && f) "◀  " else "") + value + (if (onChange != null && f) "  ▶" else ""),
-            color = focusedTextColor(f), size = 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
+            color = focusedTextColor(f), size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f)
         )
     }
 }
@@ -236,7 +236,7 @@ internal fun ManualRecordingChannelPicker(
 ) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("New Recording", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("New Recording", size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             "Your favorites and recent channels. For any other channel, long-press it in the guide and choose Schedule a Recording.",
             color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 3

@@ -69,7 +69,7 @@ fun SyncCodeGenerateScreen(
                 text = stringResource(R.string.sync_generate_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = NuvioTheme.colors.TextPrimary,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
 
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
@@ -105,7 +105,7 @@ fun SyncCodeGenerateScreen(
                         text = uiState.generatedSyncCode ?: "",
                         style = MaterialTheme.typography.titleLarge.copy(
                             letterSpacing = 1.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Medium
                         ),
                         color = NuvioTheme.colors.Secondary,
                         textAlign = TextAlign.Center,

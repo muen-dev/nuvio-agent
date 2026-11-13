@@ -186,7 +186,7 @@ internal fun ManageVodGroupsPanel(
                         }
                     }
             ) {
-                LiveText("Manage VOD Groups", size = 22.sp, weight = FontWeight.Bold, color = colors.TextPrimary)
+                LiveText("Manage VOD Groups", size = 22.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
                 Spacer(Modifier.height(6.dp))
                 LiveText(
                     "Show, hide, sort, rename and reorder the groups on this page.",
@@ -364,7 +364,7 @@ private fun PanelButton(label: String, primary: Boolean, focused: Boolean, onCli
             .border(if (primary || focused) 0.dp else 1.dp, Color.White.copy(alpha = 0.15f), shape),
         contentAlignment = Alignment.Center
     ) {
-        LiveText(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (focused) colors.Background else colors.TextPrimary)
+        LiveText(label, size = 15.sp, weight = FontWeight.Medium, color = if (focused) colors.Background else colors.TextPrimary)
     }
 }
 
@@ -388,7 +388,7 @@ private fun SortChip(label: String, custom: Boolean, focused: Boolean, onClick: 
         contentAlignment = Alignment.Center
     ) {
         LiveText(
-            label, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1,
+            label, size = 12.sp, weight = FontWeight.Medium, maxLines = 1,
             color = when {
                 focused -> colors.Background
                 custom -> colors.TextPrimary

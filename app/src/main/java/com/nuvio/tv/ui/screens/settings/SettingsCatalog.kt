@@ -49,3 +49,13 @@ internal fun visibleSettingsCategories(
 
 internal fun List<SettingsCategory>.startsNewGroup(index: Int): Boolean =
     index > 0 && this[index - 1].group != this[index].group
+
+/** macOS-style rail group label. */
+internal fun SettingsRailGroup.railLabel(): String = when (this) {
+    SettingsRailGroup.YOU -> "You"
+    SettingsRailGroup.LOOK -> "Look"
+    SettingsRailGroup.WATCH -> "Media"
+    SettingsRailGroup.EXTRAS -> "Extras"
+    SettingsRailGroup.SERVICES -> "Services"
+    SettingsRailGroup.SYSTEM -> "System"
+}

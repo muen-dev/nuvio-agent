@@ -101,7 +101,7 @@ internal fun ProviderDetailDialog(
                 if (!img.isNullOrBlank()) AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Column(modifier = Modifier.weight(1f)) {
-                LiveText(OnDemandDatabase.displayTitle(item.name), size = 22.sp, weight = FontWeight.Bold, maxLines = 2)
+                LiveText(OnDemandDatabase.displayTitle(item.name), size = 22.sp, weight = FontWeight.Medium, maxLines = 2)
                 val meta = listOfNotNull(
                     item.year?.toString() ?: info?.releaseDate?.take(4),
                     info?.genre,
@@ -188,6 +188,6 @@ private fun DialogPill(label: String, selected: Boolean, icon: Boolean = false, 
             Icon(Icons.Default.Search, contentDescription = null, tint = colors.text, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
         }
-        LiveText(label, color = colors.text, size = 14.sp, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        LiveText(label, color = colors.text, size = 14.sp, weight = if (selected) FontWeight.Medium else FontWeight.Normal)
     }
 }

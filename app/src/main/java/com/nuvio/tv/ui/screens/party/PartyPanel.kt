@@ -167,7 +167,7 @@ private fun StartContent(
         Text(
             text = stringResource(R.string.party_start_title),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = NuvioTheme.colors.TextPrimary,
         )
         Text(
@@ -387,7 +387,7 @@ fun PartyStatusPill(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), blurRadius = 12f),
                         ),
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

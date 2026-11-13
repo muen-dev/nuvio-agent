@@ -78,7 +78,7 @@ internal fun SidebarLabel(
         Text(
             text = text,
             color = color,
-            style = style.copy(fontSize = SidebarLabelSizes.shared(maxSize)),
+            style = style.copy(fontSize = SidebarLabelSizes.shared(maxSize), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

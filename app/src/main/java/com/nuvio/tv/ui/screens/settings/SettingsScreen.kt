@@ -159,7 +159,7 @@ private sealed interface ExperienceModeLoadState {
 }
 
 @Composable
-private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec = when (category) {
+internal fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec = when (category) {
     SettingsCategory.ACCOUNT -> SettingsSectionSpec(category, stringResource(R.string.settings_account), Icons.Default.Person, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PROFILES -> SettingsSectionSpec(category, stringResource(R.string.settings_profiles), Icons.Default.People, destination = SettingsSectionDestination.Inline)
     SettingsCategory.WATCH_PARTY -> SettingsSectionSpec(category, stringResource(R.string.party_title), Icons.Rounded.Groups, destination = SettingsSectionDestination.Inline)
@@ -183,8 +183,9 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
 }
 
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     showBuiltInHeader: Boolean = true,
+    initialCategory: SettingsCategory? = null,
     onNavigateToLiveTv: () -> Unit = {},
     onNavigateToSportsTeams: () -> Unit = {},
     onNavigateToAddons: () -> Unit = {},
@@ -233,7 +234,9 @@ fun SettingsScreen(
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
     var selectedCategory by rememberSaveable {
         mutableStateOf(
-            visibleSections.firstOrNull()?.category ?: SettingsCategory.APPEARANCE
+            initialCategory
+                ?: visibleSections.firstOrNull()?.category
+                ?: SettingsCategory.APPEARANCE
         )
     }
     val railFocusRequesters = remember(visibleSections) {
@@ -432,7 +435,8 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             .padding(
-                start = NuvioTheme.spacing.xxl,
+                // Clear the navigation rail.
+                start = NuvioTheme.spacing.xxl + 24.dp,
                 end = NuvioTheme.spacing.xxl,
                 top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
                 bottom = NuvioTheme.spacing.xl
@@ -752,7 +756,7 @@ fun SettingsScreen(
                                     false
                                 }
                             },
-                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
                         itemsIndexed(
                             items = visibleSections,
@@ -760,7 +764,7 @@ fun SettingsScreen(
                         ) { index, section ->
                             Column {
                                 if (visibleCategories.startsNewGroup(index)) {
-                                    SettingsRailDivider()
+                                    SettingsRailGroupHeader(visibleCategories[index].group.railLabel())
                                 }
                                 SettingsRailButton(
                                     onFocused = {

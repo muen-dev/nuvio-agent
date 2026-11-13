@@ -317,10 +317,10 @@ fun RecordingsScreen(
                 .fillMaxSize()
                 // While a folder is open on top, nothing underneath can take the highlight.
                 .then(if (openShow != null) Modifier.focusProperties { canFocus = false } else Modifier)
-                .padding(start = 56.dp, end = 48.dp, top = 32.dp)
+                .padding(start = 84.dp, end = 48.dp, top = 32.dp)
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
-                LiveText("Recordings", size = 30.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                LiveText("Recordings", size = 30.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 LiveText(
                     "${sizeLabel(viewModel.freeBytes())} free",
                     size = 15.sp,
@@ -341,7 +341,7 @@ fun RecordingsScreen(
             if (recordings.isEmpty() && schedules.isEmpty() && seriesRules.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        LiveText("No recordings yet", size = 20.sp, weight = FontWeight.SemiBold)
+                        LiveText("No recordings yet", size = 20.sp, weight = FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
                         LiveText(
                             "In the Live TV guide, long-press a show and choose Record or Record series. While watching, open the menu and choose Record this show. For a channel with no listings, use + New Recording.",
@@ -494,7 +494,7 @@ fun RecordingsScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                LiveText("Moving recordings" + if (m.count > 1) " (${m.index} of ${m.count})" else "", size = 14.sp, weight = FontWeight.Bold)
+                LiveText("Moving recordings" + if (m.count > 1) " (${m.index} of ${m.count})" else "", size = 14.sp, weight = FontWeight.Medium)
                 LiveText(m.title, size = 13.sp, color = colors.TextSecondary)
                 ProgressLine(if (m.totalBytes > 0) m.doneBytes.toFloat() / m.totalBytes else 0f, colors.Secondary, Modifier.fillMaxWidth())
                 LiveText(sizeLabel(m.doneBytes) + " of " + sizeLabel(m.totalBytes), size = 12.sp, color = colors.TextTertiary)
@@ -628,7 +628,7 @@ internal fun SectionTitle(text: String, color: Color = NuvioTheme.colors.TextSec
     LiveText(
         text.uppercase(),
         size = 13.sp,
-        weight = FontWeight.Bold,
+        weight = FontWeight.Medium,
         color = color,
         modifier = Modifier.padding(bottom = 10.dp)
     )
@@ -700,7 +700,7 @@ internal fun ArtThumb(
                 LiveText(
                     title,
                     size = if (compact) 13.sp else 17.sp,
-                    weight = FontWeight.Bold,
+                    weight = FontWeight.Medium,
                     color = Color.White,
                     maxLines = 2,
                     modifier = Modifier
@@ -726,7 +726,7 @@ internal fun ArtThumb(
                 LiveText(
                     title,
                     size = if (compact) 13.sp else 15.sp,
-                    weight = FontWeight.SemiBold,
+                    weight = FontWeight.Medium,
                     color = NuvioTheme.colors.TextSecondary,
                     maxLines = 2,
                     align = androidx.compose.ui.text.style.TextAlign.Center
@@ -745,7 +745,7 @@ private fun RecTag() {
             .background(LIVE_RED)
             .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
-        LiveText("REC", size = 12.sp, weight = FontWeight.Bold, color = Color.White)
+        LiveText("REC", size = 12.sp, weight = FontWeight.Medium, color = Color.White)
     }
 }
 
@@ -799,7 +799,7 @@ private fun RecordingNowCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RecTag()
                 Spacer(Modifier.width(10.dp))
-                LiveText(rec.title, size = 20.sp, weight = FontWeight.Bold, marquee = watchFocused || stopFocused, modifier = Modifier.weight(1f, fill = false))
+                LiveText(rec.title, size = 20.sp, weight = FontWeight.Medium, marquee = watchFocused || stopFocused, modifier = Modifier.weight(1f, fill = false))
             }
             val status = when {
                 rec.durationSec <= 0 -> "Starting…" + (rec.problem?.let { " ($it)" } ?: "")
@@ -858,7 +858,7 @@ internal fun PillButton(
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center
     ) {
-        LiveText(label, size = 16.sp, weight = FontWeight.SemiBold, color = fg)
+        LiveText(label, size = 16.sp, weight = FontWeight.Medium, color = fg)
     }
 }
 
@@ -891,7 +891,7 @@ private fun InfoCard(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        LiveText(title, size = 17.sp, weight = FontWeight.SemiBold, marquee = focused)
+        LiveText(title, size = 17.sp, weight = FontWeight.Medium, marquee = focused)
         LiveText(line, size = 14.sp, color = colors.TextSecondary)
         note?.let { LiveText(it, size = 12.sp, color = colors.TextTertiary) }
     }
@@ -945,13 +945,13 @@ internal fun RecordedCard(
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50))
                         .background(colors.Secondary).padding(horizontal = 8.dp, vertical = 2.dp)
-                ) { LiveText("✓", size = 13.sp, weight = FontWeight.Bold, color = colors.Background) }
+                ) { LiveText("✓", size = 13.sp, weight = FontWeight.Medium, color = colors.Background) }
             }
         }
         LiveText(
             rec.title + (rec.episode?.let { " · $it" } ?: ""),
             size = 15.sp,
-            weight = FontWeight.SemiBold,
+            weight = FontWeight.Medium,
             color = if (focused) colors.TextPrimary else colors.TextPrimary.copy(alpha = 0.9f),
             marquee = focused
         )
@@ -979,7 +979,7 @@ internal fun RecordingActionDialog(
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
     // The same dark glass menu as the guide's.
     com.nuvio.tv.livetv.ui.LiveDialog(onDismiss = onDismiss, width = 480.dp) {
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium, maxLines = 2)
         if (!detail.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
             LiveText(detail, size = 13.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 6)
@@ -1027,7 +1027,7 @@ private fun RecordingInfoDialog(rec: LiveTvRecording, savedOn: String, playlist:
         rec.problem?.let { add("Note" to it) }
     }
     com.nuvio.tv.livetv.ui.LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText(rec.title, size = 20.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(rec.title, size = 20.sp, weight = FontWeight.Medium, maxLines = 2)
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             rows.forEach { (k, v) ->

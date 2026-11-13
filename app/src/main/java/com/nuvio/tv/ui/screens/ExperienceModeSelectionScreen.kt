@@ -93,7 +93,7 @@ fun ExperienceModeSelectionScreen(
         ) {
             Text(
                 text = stringResource(R.string.experience_mode_choose_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium),
                 color = NuvioTheme.colors.TextPrimary
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
@@ -177,7 +177,7 @@ private fun ExperienceModeCard(
                 Spacer(modifier = Modifier.height(18.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
                     color = NuvioTheme.colors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))

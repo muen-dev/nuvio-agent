@@ -14,22 +14,22 @@ import com.nuvio.tv.domain.model.AppFont
 val DMSansFamily = FontFamily(
     Font(R.font.dm_sans_variable, FontWeight.Normal),
     Font(R.font.dm_sans_variable, FontWeight.Medium),
-    Font(R.font.dm_sans_variable, FontWeight.SemiBold),
-    Font(R.font.dm_sans_variable, FontWeight.Bold)
+    Font(R.font.dm_sans_variable, FontWeight.Medium),
+    Font(R.font.dm_sans_variable, FontWeight.Medium)
 )
 
 val InterFamily = FontFamily(
     Font(R.font.inter_variable, FontWeight.Normal),
     Font(R.font.inter_variable, FontWeight.Medium),
-    Font(R.font.inter_variable, FontWeight.SemiBold),
-    Font(R.font.inter_variable, FontWeight.Bold)
+    Font(R.font.inter_variable, FontWeight.Medium),
+    Font(R.font.inter_variable, FontWeight.Medium)
 )
 
 val OpenSansFamily = FontFamily(
     Font(R.font.opensans_variable, FontWeight.Normal),
     Font(R.font.opensans_variable, FontWeight.Medium),
-    Font(R.font.opensans_variable, FontWeight.SemiBold),
-    Font(R.font.opensans_variable, FontWeight.Bold)
+    Font(R.font.opensans_variable, FontWeight.Medium),
+    Font(R.font.opensans_variable, FontWeight.Medium)
 )
 
 fun getFontFamily(appFont: AppFont): FontFamily = when (appFont) {
@@ -59,28 +59,28 @@ data class NuvioTextStyleTokens(
 fun buildNuvioTypography(fontFamily: FontFamily): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = fontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 48.sp,
         lineHeight = 56.sp,
         letterSpacing = (-0.5).sp
     ),
     displayMedium = TextStyle(
         fontFamily = fontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 36.sp,
         lineHeight = 44.sp,
         letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
         fontFamily = fontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 28.sp,
         lineHeight = 36.sp,
         letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
         fontFamily = fontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = 0.sp
@@ -164,13 +164,13 @@ fun buildNuvioTextStyles(typography: Typography): NuvioTextStyleTokens = NuvioTe
     bodyCompact = typography.bodyMedium,
     metadata = typography.labelMedium,
     badge = typography.labelSmall.copy(
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         letterSpacing = 0.8.sp
     ),
-    button = typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-    tab = typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    button = typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+    tab = typography.titleSmall.copy(fontWeight = FontWeight.Medium),
     nav = typography.titleMedium,
-    playerControl = typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+    playerControl = typography.titleLarge.copy(fontWeight = FontWeight.Medium)
 )
 
 @OptIn(ExperimentalTvMaterial3Api::class)

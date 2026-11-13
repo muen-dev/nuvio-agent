@@ -130,7 +130,7 @@ private fun PinStrip(ev: SportsEvent) {
                 ) {
                     LiveText(
                         s.team.abbr.ifBlank { s.team.name },
-                        color = Color.White, size = 11.sp, weight = FontWeight.Black, maxLines = 1,
+                        color = Color.White, size = 11.sp, weight = FontWeight.Medium, maxLines = 1,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -142,7 +142,7 @@ private fun PinStrip(ev: SportsEvent) {
         if (!status.isNullOrBlank()) {
             LiveText(
                 status,
-                color = Color.White, size = 10.sp, weight = FontWeight.Bold, maxLines = 1,
+                color = Color.White, size = 10.sp, weight = FontWeight.Medium, maxLines = 1,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
             )
         }

@@ -1151,7 +1151,7 @@ private fun LiveTvGuideScreenBody(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 56.dp)
+                    .padding(start = 80.dp)
             ) {
                 // As wide as the longest group name needs, up to the full width (190dp) and never
                 // below a small minimum. Based on every group, so it doesn't move while browsing.
@@ -1163,7 +1163,7 @@ private fun LiveTvGuideScreenBody(
                     val longest = ui.groups.map { it.title }.plus("Search").maxOfOrNull { t ->
                         groupsTextMeasurer.measure(
                             text = t,
-                            style = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = FontWeight.SemiBold),
+                            style = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = FontWeight.Medium),
                             maxLines = 1
                         ).size.width
                     } ?: 0
@@ -1307,7 +1307,7 @@ private fun LiveTvGuideScreenBody(
                                 if (epgUnassignedOnly) "Unassigned channels" else guideDayLabel(windowStart, now),
                                 color = NuvioTheme.colors.TextPrimary,
                                 size = (13f * guideScale(settings)).sp,
-                                weight = FontWeight.Bold
+                                weight = FontWeight.Medium
                             )
                         }
                         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -1338,7 +1338,7 @@ private fun LiveTvGuideScreenBody(
                                     .padding(horizontal = 10.dp, vertical = 3.dp),
                                 color = NuvioTheme.colors.TextPrimary,
                                 size = (14f * guideScale(settings)).sp,
-                                weight = FontWeight.Bold
+                                weight = FontWeight.Medium
                             )
                             if (showMidnight) {
                                 val dayName = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(midnight))
@@ -1866,7 +1866,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Manage group visibility", size = 15.sp, weight = FontWeight.Bold)
+                LiveText("Manage group visibility", size = 15.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 LiveText("OK: show or hide group", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 VisibilityBulkActions(
@@ -1909,7 +1909,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Reorder groups", size = 15.sp, weight = FontWeight.Bold)
+                LiveText("Reorder groups", size = 15.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 val hint: @Composable (String) -> Unit = { LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 13.sp) }
                 when {
@@ -1941,7 +1941,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Reorder channels", size = 15.sp, weight = FontWeight.Bold)
+                LiveText("Reorder channels", size = 15.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 if (reorderKey != null) {
                     LiveText("Up / Down: move the channel", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
@@ -1962,7 +1962,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Pick favorites", size = 15.sp, weight = FontWeight.Bold)
+                LiveText("Pick favorites", size = 15.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 LiveText("${favoritesChannels.count { it.key in pendingFavorites }} of ${favoritesChannels.size} picked", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText("OK: add or remove ★", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
@@ -1979,7 +1979,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Manage visibility", size = 15.sp, weight = FontWeight.Bold)
+                LiveText("Manage visibility", size = 15.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 LiveText("OK: show or hide channel", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 VisibilityBulkActions(
@@ -2409,7 +2409,7 @@ private fun LiveTvGuideScreenBody(
                     .background(NuvioTheme.colors.BackgroundElevated)
                     .padding(horizontal = 22.dp, vertical = 10.dp)
             ) {
-                LiveText(numberBuffer, size = 34.sp, weight = FontWeight.Bold)
+                LiveText(numberBuffer, size = 34.sp, weight = FontWeight.Medium)
             }
         }
     
@@ -2492,10 +2492,10 @@ private fun GuideHeader(
     if (!settings.showProgramDetails && !showPreview) {
         Row(
             // Info panel and preview both off: just a slim bar with the clock.
-            modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 80.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiveText("Live TV", size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            LiveText("Live TV", size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
             status?.let { LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 13.sp) }
             Spacer(Modifier.width(16.dp))
             GuideMultiviewButton(onOpen = onMultiview, onDown = onGearDown)
@@ -2509,7 +2509,7 @@ private fun GuideHeader(
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LiveText(formatClock(now, settings.use24HourClock), size = 16.sp, weight = FontWeight.SemiBold)
+                LiveText(formatClock(now, settings.use24HourClock), size = 16.sp, weight = FontWeight.Medium)
             }
         }
         return
@@ -2520,7 +2520,7 @@ private fun GuideHeader(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (small) 116.dp else 176.dp)
-            .padding(start = 56.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
+            .padding(start = 80.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(if (small) 16.dp else 20.dp))
             .padding(horizontal = 18.dp, vertical = if (small) 8.dp else 14.dp),
@@ -2598,7 +2598,7 @@ private fun GuideHeader(
                         text = p?.title?.let { titleMarks(it).title } ?: channel.name,
                         modifier = Modifier.fillMaxWidth(),
                         size = if (small) 22.sp else 28.sp,
-                        weight = FontWeight.ExtraBold,
+                        weight = FontWeight.Medium,
                         maxLines = 1,
                         marquee = true
                     )
@@ -2817,7 +2817,7 @@ private fun GuideRow(
                     modifier = Modifier.weight(1f),
                     color = cell.text,
                     size = gsp(14f),
-                    weight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                    weight = if (isPlaying) FontWeight.Medium else FontWeight.Normal,
                     // The row you're on scrolls a long name (also when the name itself has the highlight).
                     marquee = focusColumn != null || nameFocused || moving
                 )
@@ -2834,7 +2834,7 @@ private fun GuideRow(
                         .padding(horizontal = 3.dp),
                     color = if (channelFocused) cell.text else NuvioTheme.colors.TextSecondary,
                     size = gsp(9f),
-                    weight = FontWeight.Bold
+                    weight = FontWeight.Medium
                 )
                 Spacer(Modifier.width(4.dp))
             }
@@ -2917,7 +2917,7 @@ private fun GuideRow(
                         color = if (emptyRowFocused) emptyColors.text else NuvioTheme.colors.TextTertiary,
                         fontSize = gsp(14f),
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                        fontWeight = if (emptyRowFocused) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (emptyRowFocused) FontWeight.Medium else FontWeight.Normal,
                         maxLines = 1
                     )
                 }
@@ -3161,14 +3161,14 @@ private fun EmptyGuideMessage(title: String, body: String?, action: String?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        LiveText(title, size = 22.sp, weight = FontWeight.SemiBold)
+        LiveText(title, size = 22.sp, weight = FontWeight.Medium)
         body?.let {
             Spacer(Modifier.height(8.dp))
             LiveText(it, color = NuvioTheme.colors.TextSecondary, maxLines = 3)
         }
         if (action != null) {
             Spacer(Modifier.height(18.dp))
-            LiveText(action, color = NuvioTheme.colors.Secondary, weight = FontWeight.SemiBold)
+            LiveText(action, color = NuvioTheme.colors.Secondary, weight = FontWeight.Medium)
         }
     }
 }
@@ -3522,7 +3522,7 @@ private fun PlaylistHeader(
             name.uppercase(),
             color = colors.text,
             size = gsp(12f),
-            weight = FontWeight.Bold,
+            weight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
             marquee = focused
         )
@@ -3618,7 +3618,7 @@ private fun GroupItem(
             modifier = Modifier.weight(1f),
             color = colors.text,
             size = gsp(14f),
-            weight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            weight = if (selected) FontWeight.Medium else FontWeight.Normal,
             marquee = focused
         )
         if (visible != null) {
@@ -3635,7 +3635,7 @@ private fun GroupItem(
         } else if (group.locked) {
             Icon(Icons.Default.Lock, contentDescription = "Locked", tint = focusedSecondaryTextColor(focused), modifier = Modifier.size(gdp(14f)))
         } else if (moving) {
-            LiveText("⇅", color = colors.text, size = gsp(16f), weight = FontWeight.Bold)
+            LiveText("⇅", color = colors.text, size = gsp(16f), weight = FontWeight.Medium)
         } else if (showCount && group.id != ChannelGroup.SEARCH) {
             LiveText(group.count.toString(), color = focusedSecondaryTextColor(focused), size = gsp(12f))
         }
@@ -3702,7 +3702,7 @@ private fun ChannelContextMenu(
     // The Calendar's bell: follow this show, or put this movie's airing on the Calendar.
     val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(program ?: streamProgram, ch)
     LiveDialog(onDismiss = onDismiss, width = 460.dp) {
-        LiveText("${ch.number}  ${ch.name}", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("${ch.number}  ${ch.name}", size = 20.sp, weight = FontWeight.Medium)
         LiveText(ch.group, color = NuvioTheme.colors.TextSecondary, size = 13.sp)
         Spacer(Modifier.height(14.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -3956,7 +3956,7 @@ private fun EpgSidePanel(
             )
     ) {
         // Header
-        LiveText("Assign EPG", modifier = Modifier.padding(start = 12.dp), size = 24.sp, weight = FontWeight.ExtraBold)
+        LiveText("Assign EPG", modifier = Modifier.padding(start = 12.dp), size = 24.sp, weight = FontWeight.Medium)
         val filterName = sources.firstOrNull { it.sourceId == sourceFilter }?.name
         // What the channel uses now: your pick, or the automatic match (handy when a channel shows
         // the wrong listings, e.g. a guide's "Programming" placeholder).
@@ -4222,7 +4222,7 @@ private fun EpgPanelRow(row: EpgRow, selected: Boolean, style: LiveMenuStyle, mo
                 row.entry.displayName,
                 color = colors.text,
                 size = 15.sp,
-                weight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                weight = if (selected) FontWeight.Medium else FontWeight.Medium,
                 marquee = focused
             )
             LiveText(row.source.label, color = focusedSecondaryTextColor(focused), size = 12.sp)
@@ -4342,7 +4342,7 @@ internal fun GroupPickerDialog(
 ) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 460.dp) {
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(14.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item { MenuItem("+ New group", Modifier.focusRequester(first), onNewGroup) }
@@ -4356,7 +4356,7 @@ internal fun GroupPickerDialog(
 private fun ActionMenuDialog(title: String, actions: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 420.dp) {
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             actions.forEachIndexed { i, (label, action) ->
@@ -4385,7 +4385,7 @@ internal fun MenuHeader(title: String, first: Boolean = false) {
     LiveText(
         title.uppercase(),
         size = 11.sp,
-        weight = FontWeight.Bold,
+        weight = FontWeight.Medium,
         color = NuvioTheme.colors.TextTertiary,
         modifier = Modifier.padding(start = 14.dp, top = if (first) 0.dp else 12.dp, bottom = 2.dp)
     )
@@ -4420,7 +4420,7 @@ private fun ProgramInfoDialog(
     val p = rememberShowDetails(target.channel.key, block?.program)
     val infoBell = com.nuvio.tv.livetv.calendar.rememberLiveBell(p, target.channel)
     LiveDialog(onDismiss = onDismiss, width = 640.dp) {
-        LiveText(p?.title ?: target.channel.name, size = 24.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(p?.title ?: target.channel.name, size = 24.sp, weight = FontWeight.Medium, maxLines = 2)
         Spacer(Modifier.height(6.dp))
         if (block != null) {
             val meta = listOfNotNull(
@@ -4510,7 +4510,7 @@ internal fun TextInputDialog(
     var text by remember { mutableStateOf(initial) }
     val fieldFocus = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss) {
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(12.dp))
         LiveTextField(value = text, onValueChange = { text = it }, hint = hint, focusRequester = fieldFocus, numeric = numeric, onDone = { onConfirm(text) })
         Spacer(Modifier.height(16.dp))
@@ -4786,7 +4786,7 @@ private fun LogoSidePanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
             Column(Modifier.weight(1f)) {
-                LiveText("Change Logo", size = 24.sp, weight = FontWeight.ExtraBold)
+                LiveText("Change Logo", size = 24.sp, weight = FontWeight.Medium)
                 val sub = listOfNotNull(
                     channel.name,
                     if (picked) "Using your pick" else "Using its own logo",
@@ -4875,7 +4875,7 @@ private fun LogoSidePanel(
                     }
                     item(key = "h$heading") {
                         LiveText(heading, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
-                            color = NuvioTheme.colors.TextSecondary, size = 12.sp, weight = FontWeight.Bold)
+                            color = NuvioTheme.colors.TextSecondary, size = 12.sp, weight = FontWeight.Medium)
                     }
                 }
                 item(key = "l" + choice.url) {
@@ -4938,7 +4938,7 @@ private fun LogoSourcesDialog(off: Set<String>, onToggle: (String) -> Unit, onDi
     )
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("Logo Sources", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Logo Sources", size = 20.sp, weight = FontWeight.Medium)
         LiveText("Where Change Logo looks. Turn off the ones you don't want in the list.", color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 2)
         Spacer(Modifier.height(10.dp))
         sources.forEachIndexed { i, (key, label) ->
@@ -4948,7 +4948,7 @@ private fun LogoSourcesDialog(off: Set<String>, onToggle: (String) -> Unit, onDi
                 onClick = { onToggle(key) }
             ) { f ->
                 LiveText(label, color = focusedTextColor(f), size = 16.sp, modifier = Modifier.weight(1f))
-                LiveText(if (on) "On" else "Off", color = if (on) NuvioTheme.colors.Secondary else focusedSecondaryTextColor(f), size = 15.sp, weight = FontWeight.Bold)
+                LiveText(if (on) "On" else "Off", color = if (on) NuvioTheme.colors.Secondary else focusedSecondaryTextColor(f), size = 15.sp, weight = FontWeight.Medium)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -4992,7 +4992,7 @@ private fun LogoChoiceRow(choice: com.nuvio.tv.livetv.data.LogoChoice, inUse: Bo
         ) { ChannelLogo(choice.url, 40.dp) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            LiveText(choice.name, color = colors.text, size = 15.sp, weight = FontWeight.SemiBold, marquee = focused)
+            LiveText(choice.name, color = colors.text, size = 15.sp, weight = FontWeight.Medium, marquee = focused)
             LiveText(choice.from, color = focusedSecondaryTextColor(focused), size = 12.sp)
         }
         if (inUse) {
@@ -5028,7 +5028,7 @@ private fun LogoFromPhoneDialog(channelName: String, onDismiss: () -> Unit, onUr
         handle?.url?.let { runCatching { com.nuvio.tv.core.qr.QrCodeGenerator.generate(it, 360) }.getOrNull() }
     }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Logo from your phone", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Logo from your phone", size = 20.sp, weight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         if (noNetwork) {
             LiveText("Connect this TV to Wi-Fi to send a logo from your phone.", color = NuvioTheme.colors.TextSecondary, size = 14.sp, maxLines = 3)

@@ -227,7 +227,7 @@ private fun MemberRow(
                     Text(
                         text = stringResource(R.string.party_host),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = NuvioTheme.colors.Secondary,
                     )
                 }

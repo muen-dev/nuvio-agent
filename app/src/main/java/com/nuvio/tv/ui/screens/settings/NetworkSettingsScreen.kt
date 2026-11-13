@@ -704,7 +704,7 @@ fun AdvancedSettingsContent(
                             if (bitrateMbps != null) {
                                 Text(
                                     text = stringResource(R.string.stream_test_video_bitrate, "%.1f Mbps".format(bitrateMbps)),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                     color = NuvioTheme.colors.TextPrimary
                                 )
                             }
@@ -904,7 +904,7 @@ private fun NetworkMetricCard(
                 value != null -> value.keepLtr()
                 else -> "–"
             },
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
             color = if (value != null && !loading) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary
         )
     }
@@ -932,7 +932,7 @@ private fun StreamTestResultRow(
                 speed != null -> "%.1f Mbps".format(speed).keepLtr()
                 else -> "---"
             },
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = if (speed != null && !isRunning) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary
         )
     }

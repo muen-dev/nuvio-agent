@@ -370,7 +370,7 @@ fun AddonManagerScreen(
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
                                 text = stringResource(R.string.addon_install_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                                 color = NuvioTheme.colors.TextPrimary,
                             )
                             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
@@ -760,7 +760,7 @@ private fun ManageFromPhoneCard(
                 Column {
                     Text(
                         text = stringResource(R.string.addon_manage_from_phone_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                         color = NuvioTheme.colors.TextPrimary,
                     )
                     Text(
@@ -826,7 +826,7 @@ private fun CatalogOrderEntryCard(
                 Column {
                     Text(
                         text = stringResource(R.string.addon_reorder_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                         color = NuvioTheme.colors.TextPrimary,
                     )
                     Text(
@@ -892,7 +892,7 @@ private fun CollectionsEntryCard(
                 Column {
                     Text(
                         text = stringResource(R.string.collections_card_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                         color = NuvioTheme.colors.TextPrimary,
                     )
                     Text(
@@ -958,7 +958,7 @@ private fun RefreshAddonsEntryCard(
                 Column {
                     Text(
                         text = stringResource(R.string.addon_refresh_action),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                         color = NuvioTheme.colors.TextPrimary,
                     )
                     Text(
@@ -1458,7 +1458,7 @@ private fun AddonCardContent(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = addon.displayName,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textDirection = TextDirection.Content),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, textDirection = TextDirection.Content),
                     color = NuvioTheme.colors.TextPrimary,
                 )
                 Row(

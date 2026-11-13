@@ -336,7 +336,7 @@ private fun LiveTvHomeRowContent(
                 if (titleStyle != null) {
                     androidx.tv.material3.Text(text = title, style = titleStyle, color = NuvioTheme.colors.TextPrimary)
                 } else {
-                    LiveText(title, size = 16.sp, weight = FontWeight.SemiBold)
+                    LiveText(title, size = 16.sp, weight = FontWeight.Medium)
                 }
             }
             LazyRow(
@@ -436,7 +436,7 @@ private fun HomeCard(
                 }
                 LiveText(
                     p?.title ?: entry.channel.name,
-                    color = colors.text, size = 13.sp, weight = FontWeight.SemiBold, marquee = focused
+                    color = colors.text, size = 13.sp, weight = FontWeight.Medium, marquee = focused
                 )
             }
             if (!compact) {

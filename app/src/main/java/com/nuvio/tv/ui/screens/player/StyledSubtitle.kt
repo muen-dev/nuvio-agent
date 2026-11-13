@@ -95,7 +95,7 @@ internal fun StyledSubtitleText(
             style = TextStyle(
                 fontFamily = fontFamily,
                 fontSize = with(density) { textSizePx.toSp() },
-                fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (style.bold) FontWeight.Medium else FontWeight.Normal,
                 textAlign = TextAlign.Center,
                 textDirection = TextDirection.ContentOrLtr
             ),

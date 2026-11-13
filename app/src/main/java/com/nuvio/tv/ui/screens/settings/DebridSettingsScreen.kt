@@ -1436,7 +1436,7 @@ private fun DebridDeviceAuthCodes(
             text = userCode,
             style = MaterialTheme.typography.headlineSmall,
             color = NuvioTheme.colors.TextPrimary,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
         Text(

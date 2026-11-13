@@ -55,7 +55,7 @@ fun TorrentOverlay(
                     text = "P2P",
                     color = Color(0xFF4CAF50),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "↓ ${formatSpeed(downloadSpeed)}",

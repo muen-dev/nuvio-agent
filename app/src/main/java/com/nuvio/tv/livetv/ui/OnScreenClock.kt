@@ -58,7 +58,7 @@ internal fun BoxScope.OnScreenClock(settings: LiveTvSettings, visible: Boolean) 
     LiveText(
         formatClock(now, settings.use24HourClock),
         size = size,
-        weight = FontWeight.SemiBold,
+        weight = FontWeight.Medium,
         modifier = Modifier
             .align(alignment)
             .padding(horizontal = 36.dp, vertical = 28.dp)

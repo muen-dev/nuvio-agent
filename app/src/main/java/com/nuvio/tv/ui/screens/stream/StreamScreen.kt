@@ -922,7 +922,7 @@ private fun RightStreamSection(
                     ) {
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                             color = NuvioTheme.colors.TextPrimary
                         )
                     }

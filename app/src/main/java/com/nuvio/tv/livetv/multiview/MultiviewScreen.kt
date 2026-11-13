@@ -440,7 +440,7 @@ fun MultiviewScreen(
         ) {
             Column(Modifier.padding(end = 4.dp)) {
                 LiveText(if (startOnSports) "SPORTS" else "LIVE TV", size = 9.sp, color = NuvioTheme.colors.TextSecondary)
-                LiveText("Multiview", size = 13.sp, weight = FontWeight.ExtraBold)
+                LiveText("Multiview", size = 13.sp, weight = FontWeight.Medium)
             }
             MultiviewLayoutButton(multiviewLayoutTitle(state.layout), state.layout) { layoutOpen = true }
             MultiviewBarDivider()

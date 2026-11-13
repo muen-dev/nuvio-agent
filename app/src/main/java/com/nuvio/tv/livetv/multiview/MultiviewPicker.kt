@@ -410,7 +410,7 @@ internal fun MultiviewChannelPicker(
             ) {
                 Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 4.dp)) {
                     LiveText("Pane ${paneId + 1}", size = 10.sp, color = NuvioTheme.colors.TextSecondary)
-                    LiveText(title, size = 17.sp, weight = FontWeight.SemiBold)
+                    LiveText(title, size = 17.sp, weight = FontWeight.Medium)
                 }
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
@@ -603,11 +603,11 @@ internal fun MultiviewChannelPicker(
                             if (gameAt.isEmpty()) {
                                 Column(Modifier.padding(18.dp)) {
                                     if (loadingGames) {
-                                        LiveText("Loading games…", size = 15.sp, weight = FontWeight.SemiBold)
+                                        LiveText("Loading games…", size = 15.sp, weight = FontWeight.Medium)
                                         LiveText("Fetching today's games and finding their channels. The first time can take a moment.",
                                             size = 12.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 4)
                                     } else {
-                                        LiveText("No live games available", size = 15.sp, weight = FontWeight.SemiBold)
+                                        LiveText("No live games available", size = 15.sp, weight = FontWeight.Medium)
                                         LiveText("Your Sports games appear here when they are live or about to start.",
                                             size = 12.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 3)
                                     }
@@ -620,7 +620,7 @@ internal fun MultiviewChannelPicker(
                                     when (item) {
                                         is PanelItem.Title -> LiveText(
                                             item.text, Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 3.dp),
-                                            size = 12.sp, weight = FontWeight.SemiBold, color = NuvioTheme.colors.TextSecondary
+                                            size = 12.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextSecondary
                                         )
                                         is PanelItem.Game -> StripGameCard(
                                             game = item.game,
@@ -709,7 +709,7 @@ private fun PickerHeadRow(name: String, count: Int, collapsed: Boolean, selected
             tint = NuvioTheme.colors.TextSecondary, modifier = Modifier.size(18.dp)
         )
         LiveText(name, Modifier.weight(1f), color = NuvioTheme.colors.TextSecondary, size = 12.sp,
-            weight = FontWeight.SemiBold, marquee = selected && active)
+            weight = FontWeight.Medium, marquee = selected && active)
         LiveText(count.toString(), color = NuvioTheme.colors.TextSecondary, size = 11.sp)
     }
 }
@@ -724,7 +724,7 @@ private fun PickerOptionRow(title: String, subtitle: String, selected: Boolean, 
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        LiveText(title, color = colors.text, size = 15.sp, weight = FontWeight.SemiBold)
+        LiveText(title, color = colors.text, size = 15.sp, weight = FontWeight.Medium)
         LiveText(subtitle, color = NuvioTheme.colors.TextSecondary, size = 11.sp)
     }
 }
@@ -749,7 +749,7 @@ private fun PickerStreamRow(
     ) {
         ChannelLogo(match.channel.logo, 30.dp)
         Column(Modifier.weight(1f)) {
-            LiveText(match.channel.name, color = colors.text, size = 14.sp, weight = FontWeight.SemiBold, marquee = selected && active)
+            LiveText(match.channel.name, color = colors.text, size = 14.sp, weight = FontWeight.Medium, marquee = selected && active)
             LiveText(
                 listOfNotNull(match.quality?.takeIf { it.isNotBlank() }, match.channel.sourceName.takeIf { it.isNotBlank() }).joinToString(" · "),
                 color = NuvioTheme.colors.TextSecondary, size = 11.sp
@@ -821,7 +821,7 @@ private fun PickerGroupRow(title: String, count: Int, isOpen: Boolean, selected:
             contentDescription = null, tint = colors.text, modifier = Modifier.size(16.dp)
         )
         LiveText(title, Modifier.weight(1f), color = colors.text, size = 15.sp,
-            weight = if (isOpen) FontWeight.Bold else FontWeight.Normal, marquee = selected && active)
+            weight = if (isOpen) FontWeight.Medium else FontWeight.Normal, marquee = selected && active)
         LiveText(count.toString(), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
     }
 }
@@ -870,7 +870,7 @@ internal fun MultiviewLayoutPicker(
             ) {
                 Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 6.dp)) {
                     LiveText("MULTIVIEW", size = 10.sp, color = NuvioTheme.colors.TextSecondary)
-                    LiveText("Layout", size = 17.sp, weight = FontWeight.SemiBold)
+                    LiveText("Layout", size = 17.sp, weight = FontWeight.Medium)
                 }
                 Box(
                     Modifier.weight(1f).fillMaxWidth()
@@ -909,7 +909,7 @@ internal fun MultiviewLayoutPicker(
                             ) {
                                 MultiviewLayoutIcon(choice.layout, Modifier.width(48.dp).height(28.dp), color = colors.text.copy(alpha = 0.85f))
                                 Column(Modifier.weight(1f)) {
-                                    LiveText(choice.title, color = colors.text, size = 15.sp, weight = FontWeight.SemiBold)
+                                    LiveText(choice.title, color = colors.text, size = 15.sp, weight = FontWeight.Medium)
                                     LiveText(choice.subtitle, color = NuvioTheme.colors.TextSecondary, size = 11.sp)
                                 }
                                 if (choice.layout == current) SportsBadge("CURRENT", MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)

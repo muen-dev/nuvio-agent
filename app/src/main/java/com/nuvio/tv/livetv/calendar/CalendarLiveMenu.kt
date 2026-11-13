@@ -181,8 +181,8 @@ internal fun CalendarMenu(
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     LiveDialog(onDismiss = onDismiss, width = 560.dp) {
-        kicker?.let { LiveText(it, size = 11.sp, weight = FontWeight.Bold, color = NuvioTheme.colors.TextSecondary) }
-        LiveText(title, size = 21.sp, weight = FontWeight.Bold, maxLines = 2)
+        kicker?.let { LiveText(it, size = 11.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextSecondary) }
+        LiveText(title, size = 21.sp, weight = FontWeight.Medium, maxLines = 2)
         subtitle?.let { LiveText(it, size = 13.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 2) }
         if (status != null && status != CalendarLiveStatus()) {
             Spacer(Modifier.height(6.dp))
@@ -196,7 +196,7 @@ internal fun CalendarMenu(
                     onClick = a.onClick
                 ) { focused ->
                     Column {
-                        LiveText(a.text, size = 15.sp, weight = if (focused) FontWeight.SemiBold else FontWeight.Medium, color = focusedTextColor(focused))
+                        LiveText(a.text, size = 15.sp, weight = if (focused) FontWeight.Medium else FontWeight.Medium, color = focusedTextColor(focused))
                         a.hint?.let { LiveText(it, size = 12.sp, color = focusedTextColor(focused).copy(alpha = 0.65f), maxLines = 2) }
                     }
                 }
@@ -235,8 +235,8 @@ internal fun ChannelPicker(
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     LiveDialog(onDismiss = onDismiss, width = 600.dp) {
-        LiveText(if (record) "RECORD · CHOOSE THE CHANNEL" else "WATCH · CHOOSE THE CHANNEL", size = 11.sp, weight = FontWeight.Bold, color = NuvioTheme.colors.TextSecondary)
-        LiveText(entry.title, size = 21.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(if (record) "RECORD · CHOOSE THE CHANNEL" else "WATCH · CHOOSE THE CHANNEL", size = 11.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextSecondary)
+        LiveText(entry.title, size = 21.sp, weight = FontWeight.Medium, maxLines = 2)
         LiveText(
             listOfNotNull(
                 entry.episodeCode,
@@ -252,7 +252,7 @@ internal fun ChannelPicker(
             if (savedRow) item {
                 LiveFocusRow(modifier = Modifier.fillMaxWidth().focusRequester(first), onClick = { onForget?.invoke() }) { focused ->
                     Column(Modifier.weight(1f)) {
-                        LiveText(savedText, size = 13.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused), maxLines = 2)
+                        LiveText(savedText, size = 13.sp, weight = FontWeight.Medium, color = focusedTextColor(focused), maxLines = 2)
                         LiveText("OK: forget it (the Calendar picks the channel itself again)", size = 11.sp, color = focusedTextColor(focused).copy(alpha = 0.65f))
                     }
                 }
@@ -274,7 +274,7 @@ internal fun ChannelPicker(
                         com.nuvio.tv.livetv.ui.ChannelLogo(h.channelLogo, 28.dp)
                     }
                     Column(Modifier.weight(1f)) {
-                        LiveText(h.channelName, size = 15.sp, weight = FontWeight.Bold, color = focusedTextColor(focused).copy(alpha = if (h.later && !focused) 0.65f else 1f))
+                        LiveText(h.channelName, size = 15.sp, weight = FontWeight.Medium, color = focusedTextColor(focused).copy(alpha = if (h.later && !focused) 0.65f else 1f))
                         LiveText(
                             listOfNotNull(
                                 h.group ?: h.playlist,
@@ -312,7 +312,7 @@ internal fun ChannelPicker(
             if (onSearchAll != null) item {
                 LiveFocusRow(modifier = Modifier.fillMaxWidth().then(if (options.isEmpty() && !savedRow) Modifier.focusRequester(first) else Modifier), onClick = onSearchAll) { focused ->
                     Column {
-                        LiveText("Search all my channels…", size = 15.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused))
+                        LiveText("Search all my channels…", size = 15.sp, weight = FontWeight.Medium, color = focusedTextColor(focused))
                         LiveText("For a channel that wasn't found: it's used for this show from now on", size = 11.sp, color = focusedTextColor(focused).copy(alpha = 0.65f))
                     }
                 }
@@ -363,8 +363,8 @@ internal fun ShowChannelPicker(
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { delay(80); runCatching { if (initial.isBlank()) field.requestFocus() else firstResult.requestFocus() } }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("THE CHANNEL FOR THIS SHOW", size = 11.sp, weight = FontWeight.Bold, color = NuvioTheme.colors.TextSecondary)
-        LiveText(title, size = 20.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText("THE CHANNEL FOR THIS SHOW", size = 11.sp, weight = FontWeight.Medium, color = NuvioTheme.colors.TextSecondary)
+        LiveText(title, size = 20.sp, weight = FontWeight.Medium, maxLines = 2)
         LiveText("Its episodes are watched and recorded on the channel you pick, whatever your guide calls them.",
             size = 12.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 2)
         Spacer(Modifier.height(10.dp))
@@ -379,7 +379,7 @@ internal fun ShowChannelPicker(
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
             if (hasPick) item {
                 LiveFocusRow(modifier = Modifier.fillMaxWidth(), onClick = { onPick(null) }) { focused ->
-                    LiveText("Use the guide's channels again", size = 15.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused))
+                    LiveText("Use the guide's channels again", size = 15.sp, weight = FontWeight.Medium, color = focusedTextColor(focused))
                 }
             }
             if (q.trim().length >= 2 && list.isEmpty()) item {
@@ -394,7 +394,7 @@ internal fun ShowChannelPicker(
                         com.nuvio.tv.livetv.ui.ChannelLogo(ch.logo, 26.dp)
                     }
                     Column(Modifier.weight(1f)) {
-                        LiveText(ch.name, size = 15.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused))
+                        LiveText(ch.name, size = 15.sp, weight = FontWeight.Medium, color = focusedTextColor(focused))
                         LiveText(ch.sourceName, size = 11.sp, color = focusedTextColor(focused).copy(alpha = 0.65f))
                     }
                 }
@@ -574,7 +574,7 @@ fun CalendarSavedChannelsDialog(onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(list.size) { delay(80); runCatching { first.requestFocus() } }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Saved Channels", size = 21.sp, weight = FontWeight.Bold)
+        LiveText("Saved Channels", size = 21.sp, weight = FontWeight.Medium)
         LiveText("Channels you told the Calendar to use, for a network or for one show. OK forgets one: the Calendar picks the channel itself again.",
             size = 12.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 3)
         Spacer(Modifier.height(10.dp))
@@ -589,7 +589,7 @@ fun CalendarSavedChannelsDialog(onDismiss: () -> Unit) {
                         onClick = { scope.launch { repo.forgetSaved(c.pickKey) } }
                     ) { focused ->
                         Column(Modifier.weight(1f)) {
-                            LiveText(if (c.forShow) c.label else "${c.label} (network)", size = 15.sp, weight = FontWeight.SemiBold, color = focusedTextColor(focused))
+                            LiveText(if (c.forShow) c.label else "${c.label} (network)", size = 15.sp, weight = FontWeight.Medium, color = focusedTextColor(focused))
                             LiveText(c.channel, size = 12.sp, color = focusedTextColor(focused).copy(alpha = 0.7f))
                         }
                         LiveText(if (focused) "OK: forget" else "", size = 11.sp, color = focusedTextColor(focused).copy(alpha = 0.7f))

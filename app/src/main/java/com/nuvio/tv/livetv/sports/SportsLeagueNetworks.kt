@@ -199,7 +199,7 @@ internal fun LeagueNetworksPage(
     chooseFrom?.let { list ->
         val first = remember { FocusRequester() }
         SportsDialog(onDismiss = { chooseFrom = null }, width = 460.dp) {
-            LiveText("Choose a channel for…", size = 18.sp, weight = FontWeight.Bold)
+            LiveText("Choose a channel for…", size = 18.sp, weight = FontWeight.Medium)
             Spacer(Modifier.height(8.dp))
             list.forEachIndexed { i, net ->
                 SportsMenuRow(net.name, if (i == 0) Modifier.focusRequester(first) else Modifier) { chooseFrom = null; pickFor = net }
@@ -236,7 +236,7 @@ internal fun LeagueNetworksPage(
     // The Sports top bar, the same on every Sports page.
     val topBar: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LiveText("Sports", size = 26.sp, weight = FontWeight.Black)
+            LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
             Spacer(Modifier.width(14.dp))
             filters(Modifier.weight(1f))
         }
@@ -294,7 +294,7 @@ internal fun LeagueNetworksPage(
     // The top bar across the page (like My Sports), then the list with the video window beside it.
     Box(Modifier.fillMaxSize()) {
         if (videoOn) {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = 26.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 28.dp, top = 20.dp, bottom = 26.dp)) {
                 topBar()
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.width(470.dp).fillMaxHeight()) {
@@ -309,7 +309,7 @@ internal fun LeagueNetworksPage(
                         videoSlot(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                         Spacer(Modifier.height(10.dp))
                         playingTile?.let { t ->
-                            LiveText(t.network.name, color = Color.White, size = 16.sp, weight = FontWeight.ExtraBold, maxLines = 1)
+                            LiveText(t.network.name, color = Color.White, size = 16.sp, weight = FontWeight.Medium, maxLines = 1)
                             val key = playingKey
                             val p = key?.let { guide[it]?.first }
                             if (p != null) LiveText(p.title, color = SportsLook.Dim, size = 12.sp, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
@@ -318,7 +318,7 @@ internal fun LeagueNetworksPage(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
                 topBar()
                 LiveText(
                     "Each league's own channel, found in your playlists by name.",
@@ -371,13 +371,13 @@ private fun NetworkCard(
                 ChannelLogo(logo, 40.dp)
             } else {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(9.dp)).background(Color(color)), contentAlignment = Alignment.Center) {
-                    LiveText(mark, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
+                    LiveText(mark, color = Color.White, size = 12.sp, weight = FontWeight.Medium)
                 }
             }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveText(name, color = Color.White, size = 14.sp, weight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    LiveText(name, color = Color.White, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (others > 0) {
                         Spacer(Modifier.width(8.dp))
                         LiveText("+$others more", color = SportsLook.Dim, size = 11.sp, maxLines = 1)
@@ -411,7 +411,7 @@ private fun NetworkMenu(
     when (mode) {
         "copies" -> {
             SportsDialog(onDismiss = { mode = "menu" }, width = 560.dp) {
-                LiveText("Other copies of ${net.name}", size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
+                LiveText("Other copies of ${net.name}", size = 18.sp, weight = FontWeight.Medium, maxLines = 2)
                 LiveText("OK uses that copy.", color = SportsLook.Dim, size = 12.sp)
                 Spacer(Modifier.height(8.dp))
                 val list = listOf(lead) + tile.others
@@ -445,7 +445,7 @@ private fun NetworkMenu(
         )
         else -> {
             SportsDialog(onDismiss = onDismiss, width = 460.dp) {
-                LiveText(net.name, size = 18.sp, weight = FontWeight.Bold, maxLines = 1)
+                LiveText(net.name, size = 18.sp, weight = FontWeight.Medium, maxLines = 1)
                 LiveText(listOf(lead.name, lead.group).filter { it.isNotBlank() }.joinToString(" · "), color = SportsLook.Dim, size = 12.sp, maxLines = 1)
                 Spacer(Modifier.height(8.dp))
                 SportsMenuRow("Watch full screen", Modifier.focusRequester(first)) { onDismiss(); onWatchFull(lead) }

@@ -73,7 +73,7 @@ fun LoadReportDialog(onDismiss: () -> Unit) {
         handle?.url?.let { runCatching { com.nuvio.tv.core.qr.QrCodeGenerator.generate(it, 360) }.getOrNull() }
     }
     LiveDialog(onDismiss = onDismiss, width = 860.dp) {
-        LiveText(reportTitle, size = 20.sp, weight = FontWeight.Bold)
+        LiveText(reportTitle, size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             stringResource(R.string.iptv_settings_support_report_subtitle),
             color = NuvioTheme.colors.TextSecondary, size = 13.sp
@@ -129,7 +129,7 @@ fun LoadReportDialog(onDismiss: () -> Unit) {
                 }
             }
             Column(Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                LiveText(stringResource(R.string.iptv_settings_support_report_send), size = 13.sp, weight = FontWeight.Bold)
+                LiveText(stringResource(R.string.iptv_settings_support_report_send), size = 13.sp, weight = FontWeight.Medium)
                 if (noNetwork) {
                     LiveText(stringResource(R.string.iptv_settings_support_report_no_network), size = 11.sp, color = NuvioTheme.colors.TextSecondary)
                 } else {

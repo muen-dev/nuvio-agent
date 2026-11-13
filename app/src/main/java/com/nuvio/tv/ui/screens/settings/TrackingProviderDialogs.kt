@@ -348,7 +348,7 @@ internal fun TrackingDeviceAuthContent(
             ) {
                 Text(
                     text = userCode,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
                     color = NuvioTheme.colors.TextPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -508,7 +508,7 @@ internal fun ConnectedTrackingAccountContent(
             text = connectedLabel,
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         )
         Text(
             text = connectedDescription,
@@ -595,7 +595,7 @@ private fun SimklSyncInfoContent(
         text = stringResource(R.string.simkl_sync_info_title),
         style = MaterialTheme.typography.titleLarge,
         color = Color.White,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.Medium
     )
     Text(
         text = stringResource(

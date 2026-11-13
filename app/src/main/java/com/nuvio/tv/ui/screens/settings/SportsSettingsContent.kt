@@ -298,7 +298,7 @@ fun SportsSettingsContent(
         "clear" -> {
             val first = remember { FocusRequester() }
             LiveDialog(onDismiss = close, width = 480.dp) {
-                LiveText("Forget your channel fixes?", size = 20.sp, weight = FontWeight.Bold)
+                LiveText("Forget your channel fixes?", size = 20.sp, weight = FontWeight.Medium)
                 LiveText(
                     "Sports goes back to finding channels by itself. Your teams and settings stay.",
                     color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 3
@@ -317,7 +317,7 @@ private fun LeaguesDialog(s: SportsSettings, onToggle: (League) -> Unit, onDismi
     val first = remember { FocusRequester() }
     val leagues = remember(s.region) { SportsCatalog.ordered(s) }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Leagues on the Sports page", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Leagues on the Sports page", size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             "OK turns one on or off. Leagues you follow a team in always show.",
             color = NuvioTheme.colors.TextSecondary, size = 13.sp
@@ -330,7 +330,7 @@ private fun LeaguesDialog(s: SportsSettings, onToggle: (League) -> Unit, onDismi
                     modifier = (if (l == leagues.first()) Modifier.focusRequester(first) else Modifier).fillMaxWidth(),
                     onClick = { onToggle(l) }
                 ) { focused ->
-                    LiveText(if (on) "✓" else " ", color = focusedTextColor(focused), size = 16.sp, weight = FontWeight.Bold)
+                    LiveText(if (on) "✓" else " ", color = focusedTextColor(focused), size = 16.sp, weight = FontWeight.Medium)
                     LiveText("${l.sport.icon}  ${l.name}", color = focusedTextColor(focused), size = 15.sp, modifier = Modifier.weight(1f))
                     LiveText(
                         if (l.guideOnly) "From your guide" else l.sport.label,
@@ -359,7 +359,7 @@ private fun GroupsDialog(viewModel: SportsViewModel, chosen: Set<String>, onTogg
             .map { it.key to it.value }
     }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Preferred channel groups", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Preferred channel groups", size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             "OK ticks a group. Its channels go to the top of each game's list, above channels from elsewhere. Channels you picked with Fix Channel still come first.",
             color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 3
@@ -373,7 +373,7 @@ private fun GroupsDialog(viewModel: SportsViewModel, chosen: Set<String>, onTogg
                     modifier = (if (g == groups.first().first) Modifier.focusRequester(first) else Modifier).fillMaxWidth(),
                     onClick = { onToggle(g) }
                 ) { focused ->
-                    LiveText(if (on) "✓" else " ", color = focusedTextColor(focused), size = 16.sp, weight = FontWeight.Bold)
+                    LiveText(if (on) "✓" else " ", color = focusedTextColor(focused), size = 16.sp, weight = FontWeight.Medium)
                     LiveText(g, color = focusedTextColor(focused), size = 15.sp, modifier = Modifier.weight(1f))
                     LiveText("$n", color = if (focused) focusedTextColor(true) else NuvioTheme.colors.TextSecondary, size = 12.sp)
                 }
@@ -392,7 +392,7 @@ private fun LinksDialog(s: SportsSettings, viewModel: SportsViewModel, onForgetA
     // Where focus goes after a removal (the row that took its place), or -1 on opening.
     var focusAt by remember { mutableStateOf(-1) }
     LiveDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Your channel links", size = 20.sp, weight = FontWeight.Bold)
+        LiveText("Your channel links", size = 20.sp, weight = FontWeight.Medium)
         LiveText(
             "OK removes a link. Its games go back to finding their channel by themselves.",
             color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 2
@@ -406,7 +406,7 @@ private fun LinksDialog(s: SportsSettings, viewModel: SportsViewModel, onForgetA
             links.forEachIndexed { i, l ->
                 if (i == 0 || links[i - 1].kind != l.kind) item(key = "h:" + l.kind.name) {
                     LiveText(
-                        l.kind.heading.uppercase(), color = NuvioTheme.colors.TextSecondary, size = 11.sp, weight = FontWeight.Bold,
+                        l.kind.heading.uppercase(), color = NuvioTheme.colors.TextSecondary, size = 11.sp, weight = FontWeight.Medium,
                         modifier = Modifier.padding(top = if (i == 0) 0.dp else 10.dp, bottom = 4.dp)
                     )
                 }

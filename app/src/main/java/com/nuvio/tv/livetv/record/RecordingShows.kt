@@ -157,20 +157,20 @@ internal fun RecordedFolderCard(
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50))
                             .background(colors.Secondary).padding(horizontal = 9.dp, vertical = 2.dp)
-                    ) { LiveText("$fresh new", size = 12.sp, weight = FontWeight.Bold, color = colors.Background) }
+                    ) { LiveText("$fresh new", size = 12.sp, weight = FontWeight.Medium, color = colors.Background) }
                 }
                 Box(
                     Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(6.dp))
                         .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f)).padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    LiveText("${show.episodes.size} episodes", size = 12.sp, weight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                    LiveText("${show.episodes.size} episodes", size = 12.sp, weight = FontWeight.Medium, color = androidx.compose.ui.graphics.Color.White)
                 }
             }
         }
         LiveText(
             show.title,
             size = 15.sp,
-            weight = FontWeight.SemiBold,
+            weight = FontWeight.Medium,
             color = if (focused) colors.TextPrimary else colors.TextPrimary.copy(alpha = 0.9f),
             marquee = focused
         )
@@ -238,7 +238,7 @@ internal fun RecordedShowPage(
     Box(Modifier.fillMaxSize().guideBackdrop(backdrop)) {
         com.nuvio.tv.livetv.ui.ThemeGlow(Modifier.fillMaxWidth().height(260.dp))
         Row(
-            Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 32.dp),
+            Modifier.fillMaxSize().padding(start = 84.dp, end = 48.dp, top = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(40.dp)
         ) {
             // Scrolls when every button is there (Mark All as Watched and Move All to…), so none
@@ -254,7 +254,7 @@ internal fun RecordedShowPage(
             ) {
                 LiveText("Recordings  ›  ${show.title}", size = 14.sp, color = colors.TextSecondary)
                 ArtThumb(art[newestOf(show).id], newestOf(show).channelLogo, show.title, Modifier.fillMaxWidth(0.85f).aspectRatio(16f / 9f))
-                LiveText(show.title, size = 28.sp, weight = FontWeight.Bold, maxLines = 2)
+                LiveText(show.title, size = 28.sp, weight = FontWeight.Medium, maxLines = 2)
                 LiveText(
                     "${show.episodes.size} episodes · $watchedCount watched" + (if (freshCount > 0) " · $freshCount new" else "") +
                         "\n" + listOfNotNull(
@@ -355,7 +355,7 @@ private fun EpisodeRow(
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(50))
                         .background(colors.Secondary).padding(horizontal = 6.dp, vertical = 1.dp)
-                ) { LiveText("✓", size = 12.sp, weight = FontWeight.Bold, color = colors.Background) }
+                ) { LiveText("✓", size = 12.sp, weight = FontWeight.Medium, color = colors.Background) }
             }
         }
         Spacer(Modifier.width(16.dp))
@@ -363,7 +363,7 @@ private fun EpisodeRow(
             LiveText(
                 episodeLabel(rec),
                 size = 17.sp,
-                weight = FontWeight.SemiBold,
+                weight = FontWeight.Medium,
                 color = if (state.watched) colors.TextSecondary else colors.TextPrimary,
                 marquee = focused
             )
@@ -381,10 +381,10 @@ private fun EpisodeRow(
         Spacer(Modifier.width(12.dp))
         when {
             state.watched -> LiveText("Watched", size = 13.sp, color = colors.TextTertiary)
-            minutesLeft != null -> LiveText("$minutesLeft min left", size = 13.sp, weight = FontWeight.SemiBold)
+            minutesLeft != null -> LiveText("$minutesLeft min left", size = 13.sp, weight = FontWeight.Medium)
             else -> Box(
                 Modifier.clip(RoundedCornerShape(50)).background(colors.Secondary).padding(horizontal = 10.dp, vertical = 2.dp)
-            ) { LiveText("NEW", size = 12.sp, weight = FontWeight.Bold, color = colors.Background) }
+            ) { LiveText("NEW", size = 12.sp, weight = FontWeight.Medium, color = colors.Background) }
         }
     }
 }

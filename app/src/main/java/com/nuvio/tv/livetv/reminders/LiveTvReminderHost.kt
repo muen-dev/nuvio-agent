@@ -100,9 +100,9 @@ fun LiveTvReminderHost(navController: NavController) {
         val now = System.currentTimeMillis()
         LiveText(
             if (now < r.startMs) "Starting in a minute" else "Starting now",
-            color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.SemiBold
+            color = NuvioTheme.colors.Secondary, size = 13.sp, weight = FontWeight.Medium
         )
-        LiveText(r.title, size = 22.sp, weight = FontWeight.Bold, maxLines = 2)
+        LiveText(r.title, size = 22.sp, weight = FontWeight.Medium, maxLines = 2)
         LiveText(
             "${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(r.startMs))} · ${r.channelName}",
             color = NuvioTheme.colors.TextSecondary, size = 14.sp

@@ -67,7 +67,7 @@ internal fun GuideGearPanel(
     fun toggle(modifier: Modifier, title: String, note: String?, on: Boolean, action: () -> Unit) {
         GearRow(modifier, onClick = action) { focused ->
             Column(Modifier.weight(1f)) {
-                LiveText(title, size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
+                LiveText(title, size = 13.sp, weight = if (focused) FontWeight.Medium else FontWeight.Medium, color = gearText(focused))
                 note?.let { LiveText(it, size = 10.sp, color = gearText(focused, dim = true), maxLines = 1) }
             }
             Switch(on, focused)
@@ -84,7 +84,7 @@ internal fun GuideGearPanel(
                 .padding(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
-                LiveText("Guide display", size = 14.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                LiveText("Guide display", size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 LiveText("The guide changes as you go", size = 11.sp, color = Color.White.copy(alpha = 0.55f))
             }
             Spacer(Modifier.height(6.dp))
@@ -98,7 +98,7 @@ internal fun GuideGearPanel(
                 toggle(modifier, title, note, key !in hidden) { flip(key) }
             @Composable
             fun heading(text: String) = LiveText(
-                text.uppercase(), size = 10.sp, weight = FontWeight.Bold, color = Color.White.copy(alpha = 0.5f),
+                text.uppercase(), size = 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 2.dp)
             )
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
@@ -152,7 +152,7 @@ internal fun GuideGearPanel(
                         onChange { it.copy(guideInfoBackground = when (it.guideInfoBackground) { "standard" -> "darker"; "darker" -> "solid"; else -> "standard" }) }
                     }) { focused ->
                         Column(Modifier.weight(1f)) {
-                            LiveText("Guide darkness", size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
+                            LiveText("Guide darkness", size = 13.sp, weight = if (focused) FontWeight.Medium else FontWeight.Medium, color = gearText(focused))
                         }
                         LiveText(
                             when (settings.guideInfoBackground) { "darker" -> "Standard"; "solid" -> "Darkest"; else -> "Lightest" },
@@ -164,7 +164,7 @@ internal fun GuideGearPanel(
                     onChange { it.copy(guideBackdrop = GuideBackdrops.next(it.guideBackdrop)) }
                 }) { focused ->
                     Column(Modifier.weight(1f)) {
-                        LiveText("Background color", size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
+                        LiveText("Background color", size = 13.sp, weight = if (focused) FontWeight.Medium else FontWeight.Medium, color = gearText(focused))
                         LiveText("Behind the guide and Sports", size = 10.sp, color = gearText(focused, dim = true))
                     }
                     LiveText(

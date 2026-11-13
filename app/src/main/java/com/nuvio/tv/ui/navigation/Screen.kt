@@ -143,6 +143,10 @@ sealed class Screen(val route: String) {
     data object Discover : Screen("discover")
     data object Library : Screen("library")
     data object Settings : Screen("settings")
+    /** A settings category opened from the settings hub. */
+    data object SettingsCategory : Screen("settings/{category}") {
+        fun createRoute(category: String): String = "settings/$category"
+    }
     data object LiveTv : Screen("live_tv")
     data object LiveTvPlayer : Screen("live_tv_player")
     data object LiveTvMultiview : Screen("live_tv_multiview")

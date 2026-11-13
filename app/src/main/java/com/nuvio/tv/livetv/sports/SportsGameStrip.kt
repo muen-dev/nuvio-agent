@@ -334,13 +334,13 @@ internal fun SportsGameStrip(
             if (streamsOpen) {
                 Column(Modifier.widthIn(max = 180.dp)) {
                     LiveText(streamGame?.event?.title ?: "Streams", size = 9.sp, color = NuvioTheme.colors.TextSecondary)
-                    LiveText("Other streams", size = 13.sp, weight = FontWeight.Bold)
+                    LiveText("Other streams", size = 13.sp, weight = FontWeight.Medium)
                 }
             } else {
                 Column(Modifier.widthIn(max = 180.dp)) {
                     LiveText(if (activeRow != null) "Sports · ${rowIndex + 1}/${rows.size}" else "Sports",
                         size = 9.sp, color = NuvioTheme.colors.TextSecondary)
-                    LiveText(activeRow?.title ?: "Live games", size = 13.sp, weight = FontWeight.Bold)
+                    LiveText(activeRow?.title ?: "Live games", size = 13.sp, weight = FontWeight.Medium)
                 }
             }
             Spacer(Modifier.width(5.dp))
@@ -393,7 +393,7 @@ internal fun SportsGameStrip(
         if (streamsOpen) {
             if (streamGame == null || streams.isEmpty()) {
                 Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center) {
-                    LiveText("No streams available", size = 16.sp, weight = FontWeight.SemiBold)
+                    LiveText("No streams available", size = 16.sp, weight = FontWeight.Medium)
                     LiveText(if (streamGame == null) "Choose a game for this pane first."
                         else "No matched streams remain for ${streamGame.event.title}.",
                         size = 12.sp, color = NuvioTheme.colors.TextSecondary)
@@ -447,7 +447,7 @@ internal fun SportsGameStrip(
             }
         } else if (rowGames.isEmpty()) {
             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center) {
-                LiveText("No live games available", size = 16.sp, weight = FontWeight.SemiBold)
+                LiveText("No live games available", size = 16.sp, weight = FontWeight.Medium)
                 LiveText("Your Sports games appear here when they are live or about to start.",
                     size = 12.sp, color = NuvioTheme.colors.TextSecondary)
             }
@@ -570,7 +570,7 @@ private fun StripButton(control: StripControl, onClick: () -> Unit, modifier: Mo
             .padding(horizontal = 11.dp, vertical = 5.dp),
         color = if (control.enabled) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
         size = 12.sp,
-        weight = if (control.selected) FontWeight.Bold else FontWeight.Medium,
+        weight = if (control.selected) FontWeight.Medium else FontWeight.Medium,
     )
 }
 
@@ -605,7 +605,7 @@ private fun StripStreamCard(
             if (playing) SportsBadge("PLAYING", accent, NuvioTheme.colors.OnSecondary)
             else if (best) SportsBadge("BEST MATCH", MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)
         }
-        LiveText(match.channel.name, size = 13.sp, maxLines = 2, weight = FontWeight.ExtraBold)
+        LiveText(match.channel.name, size = 13.sp, maxLines = 2, weight = FontWeight.Medium)
         Row(
             Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -675,7 +675,7 @@ internal fun StripGameCard(
         ) {
             EventMark(event, league, 17.dp)
             LiveText(league?.short ?: sport.label, Modifier.weight(1f),
-                color = Color.White.copy(alpha = 0.78f), size = 10.sp, weight = FontWeight.SemiBold)
+                color = Color.White.copy(alpha = 0.78f), size = 10.sp, weight = FontWeight.Medium)
             SportsBadge(
                 if (assignedPanes.isNotEmpty()) assignedPanes.joinToString(" · ") { "P${it + 1}" }
                 else if (event.state == GameState.LIVE) "LIVE" else "SOON",
@@ -697,7 +697,7 @@ internal fun StripGameCard(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 LiveText(channel?.channel?.name ?: "No matched channel", Modifier.weight(1f, fill = false), size = 11.sp,
                     color = if (available) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                    weight = FontWeight.SemiBold)
+                    weight = FontWeight.Medium)
                 if (otherStreams > 0) SportsBadge(if (otherStreams == 1) "+1 stream" else "+$otherStreams streams",
                     MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)
             }
