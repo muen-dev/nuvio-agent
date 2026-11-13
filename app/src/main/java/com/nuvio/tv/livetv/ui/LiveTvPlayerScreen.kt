@@ -1581,7 +1581,7 @@ private fun LiveTvTopInfoBar(
     Row(
         modifier = modifier
             .widthIn(max = 760.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(com.nuvio.tv.ui.theme.NuvioRadii.tokens.xl))
             .background(Color.Black.copy(alpha = 0.72f))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
