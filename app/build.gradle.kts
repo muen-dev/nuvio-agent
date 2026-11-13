@@ -179,14 +179,21 @@ android {
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"homelessbrian\"")
         buildConfigField("String", "GITHUB_REPO", "\"NuvioPlusIPTV\"")
+
+        // Agent control plane: bearer token and port for the in-app /v1 API.
+        buildConfigField("String", "AGENT_API_TOKEN", buildConfigString(localProperties.getProperty("AGENT_API_TOKEN", "")))
+        buildConfigField("int", "AGENT_API_PORT", localProperties.getProperty("AGENT_API_PORT", "8899"))
     }
 
     flavorDimensions += "distribution"
     productFlavors {
         create("full") {
             dimension = "distribution"
+            // Agent fork: own package so it installs alongside official Nuvio.
+            applicationId = "com.nuvio.tv.agent"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
+            // Never self-update from the upstream fork's GitHub releases.
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "true")
