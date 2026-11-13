@@ -105,16 +105,9 @@ class LiveTvViewModel @Inject constructor(
 
 
     /** Nuvio's side-menu appearance (Layout settings), so Live TV panels can match it. */
-    val menuStyle: StateFlow<LiveMenuStyle> = combine(
-        layoutPrefs.modernSidebarEnabled,
-        layoutPrefs.modernSidebarBlurEnabled
-    ) { modern, blur ->
-        when {
-            !modern -> LiveMenuStyle.CLASSIC
-            blur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> LiveMenuStyle.MODERN_BLUR
-            else -> LiveMenuStyle.MODERN
-        }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, LiveMenuStyle.CLASSIC)
+    // Agent build: Live TV uses TiviMate's flat panels regardless of Nuvio's sidebar style.
+    val menuStyle: StateFlow<LiveMenuStyle> = kotlinx.coroutines.flow.flowOf(LiveMenuStyle.CLASSIC)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LiveMenuStyle.CLASSIC)
 
     /** True once the side-menu look has really been read (until then [menuStyle] is only a placeholder). */
     val menuStyleLoaded: StateFlow<Boolean> = combine(

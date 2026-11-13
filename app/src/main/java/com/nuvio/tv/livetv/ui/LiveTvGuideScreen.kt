@@ -904,9 +904,10 @@ private fun LiveTvGuideScreenBody(
     }
 
     fun playChannel(ch: LiveChannel) {
+        // TiviMate parity: OK on a channel starts full-screen playback, not a preview step.
         val alreadyPreviewing = playback.channelKey == ch.key && playback.catchupTitle == null
         viewModel.preview(ch)
-        if (!settings.showPreview || settings.openFullscreenOnSelect || alreadyPreviewing) goFullscreen()
+        goFullscreen()
     }
 
     fun activate() {

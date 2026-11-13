@@ -332,7 +332,7 @@ data class LiveTvSettings(
     /** Episode numbers ("S2 E5") in the guide, show info and the player's banner. */
     val showEpisodeNumbers: Boolean = true,
     /** Guide Size: COMPACT, STANDARD, LARGE or XLARGE (blank = from the old Slimmer Rows switch). */
-    val guideSize: String = "",
+    val guideSize: String = "COMPACT",
     /**
      * The old Guide Time Shift for every guide. No longer offered: on loading it's moved onto
      * each playlist's built-in guide and each guide source (see LiveTvPreferences.moveTimeShiftsToSources),
@@ -344,7 +344,7 @@ data class LiveTvSettings(
     val zapMode: ZapMode = ZapMode.GROUP,
     val autoPlayLastChannel: Boolean = false,
     val rememberLastGroup: Boolean = true,
-    val openFullscreenOnSelect: Boolean = false,
+    val openFullscreenOnSelect: Boolean = true,
     val infoBannerSeconds: Int = 5,
     val playlistRefreshHours: Int = 24,
     val epgRefreshHours: Int = 12,
@@ -377,7 +377,7 @@ data class LiveTvSettings(
     /** Show how many channels each group has in the guide's group list. */
     val showGroupCounts: Boolean = true,
     /** Smaller info panel and preview at the top of the guide, so more channels fit. */
-    val smallHeader: Boolean = false,
+    val smallHeader: Boolean = true,
     /** Full-screen picture size, using Nuvio's own modes (Fit, Crop, Stretch, Cinema Zoom, …). */
     val aspectMode: String = "ORIGINAL",
     /** Number channels 1, 2, 3… in the order they appear in each group (TiviMate's override). */
