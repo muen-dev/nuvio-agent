@@ -62,7 +62,8 @@ fun PosterOptionsDialog(
     onToggleWatched: () -> Unit,
     /** Live TV fork: the Calendar's bell for a show ("Ring the bell…"), when offered. */
     bellLabel: String? = null,
-    onBell: () -> Unit = {}
+    onBell: () -> Unit = {},
+    showWatched: Boolean = true
 ) {
     val primaryFocusRequester = remember { FocusRequester() }
 
@@ -123,7 +124,7 @@ fun PosterOptionsDialog(
             }
         }
 
-        if (isMovie || isSeries) {
+        if (showWatched) {
             Button(
                 onClick = onToggleWatched,
                 enabled = !isWatchedPending,
@@ -277,6 +278,7 @@ fun PosterOptionsHost(
                     controller.dismiss()
                 }
             },
+            showWatched = isMovie || isSeries,
             onToggleWatched = {
                 if (isSeries) {
                     controller.toggleSeriesWatched()

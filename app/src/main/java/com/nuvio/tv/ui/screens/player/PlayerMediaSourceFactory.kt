@@ -191,7 +191,7 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         val httpDataSourceFactory = if (stalkerMediaPolicy != null) {
             DefaultDataSource.Factory(context, stalkerMediaPolicy!!.httpFactory())
         } else if (isHls || isDash) {
-            DefaultDataSource.Factory(
+            val adaptiveFactory = DefaultDataSource.Factory(
                 context,
                 PlayerPlaybackNetworking.createHttpDataSourceFactory(
                     sanitizedHeaders,
