@@ -2171,13 +2171,16 @@ private fun LegacySidebarButton(
     // Live TV fork: the docked panel uses the iptv-design harness metrics (.an-item in
     // iptv-design/styles.css: 52 px row, 36 px icon tile, 17 px label) halved to dp, because
     // the panel is 280 device px = 140 dp at the TV's 2x density.
-    val tileSize = if (expanded) 18.dp else 36.dp
-    val tileRadius = if (expanded) 5.dp else 10.dp
+    // Live TV fork: harness geometry with type sized for a 10-foot view — the 1:1 harness
+    // metrics (18 dp tile, 8.5 sp label) read as too small on the TV, while the poster cards
+    // were right, so the panel keeps its place and scales the icon/label up.
+    val tileSize = if (expanded) 24.dp else 36.dp
+    val tileRadius = if (expanded) 6.5.dp else 10.dp
     val tileOffset = if (expanded) 4.5.dp else 6.dp
-    val tileIconSize = if (expanded) 10.5.dp else NuvioComponents.tokens.sidebar.iconSize
-    val tileIconOffset = if (expanded) 8.25.dp else 13.dp
-    val labelStart = if (expanded) 29.dp else 54.dp
-    val labelSize = if (expanded) 8.5.sp else null
+    val tileIconSize = if (expanded) 14.dp else NuvioComponents.tokens.sidebar.iconSize
+    val tileIconOffset = if (expanded) 9.5.dp else 13.dp
+    val labelStart = if (expanded) 45.dp else 54.dp
+    val labelSize = if (expanded) 12.sp else null
 
     Card(
         onClick = onClick,

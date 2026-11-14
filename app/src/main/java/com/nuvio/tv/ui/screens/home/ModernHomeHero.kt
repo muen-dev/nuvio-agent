@@ -375,20 +375,22 @@ private fun HeroTitleContent(
     val density = LocalDensity.current
     // iptv-design app-page type: .hero-title 46 px, .hero-meta 14 px, .hero-desc 15 px.
     // The harness canvas is 1920 device px and the TV runs at 2x, so px / 2 = sp.
+    // Harness layout, 10-foot type: 46/14/15 px at 2x became 23/7/7.5 sp and read too small
+    // from the sofa, so the block keeps its geometry and scales the text up ~1.5x.
     val headlineLarge = MaterialTheme.typography.headlineLarge.copy(
-        fontSize = 23.sp,
-        lineHeight = 24.sp
+        fontSize = 34.sp,
+        lineHeight = 36.sp
     )
     val labelMedium = MaterialTheme.typography.labelMedium.copy(
-        fontSize = 7.sp,
-        lineHeight = 10.sp
+        fontSize = 10.5.sp,
+        lineHeight = 14.sp
     )
     val bodyMedium = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = 7.5.sp,
-        lineHeight = 11.5.sp
+        fontSize = 11.sp,
+        lineHeight = 17.sp
     )
-    val logoMaxWidthPx = remember(density) { with(density) { 380.dp.roundToPx() } }
-    val logoHeightPx = remember(density) { with(density) { 24.dp.roundToPx() } }
+    val logoMaxWidthPx = remember(density) { with(density) { 420.dp.roundToPx() } }
+    val logoHeightPx = remember(density) { with(density) { 36.dp.roundToPx() } }
 
     val logoModel = remember(context, preview.logo, logoMaxWidthPx, logoHeightPx) {
         preview.logo?.let {
@@ -432,8 +434,8 @@ private fun HeroTitleContent(
                 contentDescription = preview.title,
                 onError = { logoLoadFailed = true },
                 modifier = Modifier
-                    .height(24.dp)
-                    .widthIn(min = 60.dp, max = 380.dp)
+                    .height(36.dp)
+                    .widthIn(min = 80.dp, max = 420.dp)
                     .fillMaxWidth(),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart
