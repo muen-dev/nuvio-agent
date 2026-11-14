@@ -3,6 +3,7 @@ package com.nuvio.tv.core.agent
 import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.network.NetworkResult
@@ -15,7 +16,9 @@ import com.nuvio.tv.domain.repository.MetaRepository
 import com.nuvio.tv.domain.repository.StreamRepository
 import com.nuvio.tv.livetv.data.LiveTvPreferences
 import com.nuvio.tv.livetv.data.LiveTvRepository
+import com.nuvio.tv.livetv.model.ChannelNameEditor
 import com.nuvio.tv.livetv.model.LiveTvLoadReport
+import com.nuvio.tv.livetv.model.LiveTvSettings
 import com.nuvio.tv.livetv.model.PlaylistSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import fi.iki.elonen.NanoHTTPD
@@ -114,6 +117,8 @@ class AgentApiServer @Inject constructor(
             session.method == Method.POST && uri == "/v1/livetv/playlists" -> addLiveTvPlaylist(session)
             session.method == Method.DELETE && uri == "/v1/livetv/playlists" -> removeLiveTvPlaylist(session)
             session.method == Method.GET && uri == "/v1/livetv/report" -> liveTvReport()
+            session.method == Method.GET && uri == "/v1/livetv/name-editor" -> liveTvNameEditor()
+            session.method == Method.POST && uri == "/v1/livetv/name-editor" -> setLiveTvNameEditor(session)
             session.method == Method.POST && uri == "/v1/play" -> play(session)
             session.method == Method.GET && uri == "/v1/events" -> events(session)
             else -> error(Response.Status.NOT_FOUND, "not_found", "No route for $uri")
@@ -133,6 +138,16 @@ class AgentApiServer @Inject constructor(
     }
 
     // ---------------------------------------------------------------- routes
+    //
+    // Live TV channel-name cleanup (the prefix/suffix terms that hide "US |", "UK |", "HD" and
+    // so on). Auth is the usual bearer token; errors are the usual JSON error object.
+    //   GET  /v1/livetv/name-editor
+    //        -> {"name_removals","terms","clean_group_names","default","is_default","cleared"}
+    //   POST /v1/livetv/name-editor
+    //        {"name_removals":"US, UK, HD"}  or  {"prefixes":["US","UK"],"suffixes":["HD"]},
+    //        optionally "clean_group_names": true. An empty list turns cleaning off on purpose
+    //        and stays off (blank is not replaced by the default list). Replies with the new
+    //        settings in the same shape as the GET.
 
     private fun health(): Response = json(
         Response.Status.OK,
@@ -533,6 +548,73 @@ class AgentApiServer @Inject constructor(
         )
     )
 
+    // ------------------------------------------------- live TV name editor
+
+    private fun liveTvNameEditor(): Response = runBlocking(Dispatchers.IO) {
+        json(Response.Status.OK, nameEditorJson(liveTvPreferences.currentSettings()))
+    }
+
+    private fun setLiveTvNameEditor(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
+        val body = jsonObjectBody(session) ?: return@runBlocking error(
+            Response.Status.BAD_REQUEST,
+            "invalid_json",
+            "Body must be a JSON object",
+            remedy = "POST {\"prefixes\":[\"US\",\"UK\"],\"suffixes\":[\"HD\"]}"
+        )
+        val nameRemovals = body.stringList("name_removals")
+        val prefixes = body.stringList("prefixes")
+        val suffixes = body.stringList("suffixes")
+        val cleanGroups = body.booleanOrNull("clean_group_names")
+        val removalsProvided = nameRemovals != null || prefixes != null || suffixes != null
+        if (!removalsProvided && cleanGroups == null) {
+            return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "missing_fields",
+                "Send name_removals, prefixes/suffixes, or clean_group_names",
+                remedy = "{\"prefixes\":[\"US\",\"UK\"],\"suffixes\":[\"HD\"]}"
+            )
+        }
+        val terms = if (removalsProvided) {
+            (if (prefixes != null || suffixes != null) prefixes.orEmpty() + suffixes.orEmpty() else nameRemovals.orEmpty())
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        } else {
+            emptyList()
+        }
+        if (terms.size > 200) {
+            return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "too_many_terms",
+                "At most 200 prefix/suffix terms"
+            )
+        }
+        terms.firstOrNull { it.length > 40 }?.let { term ->
+            return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "invalid_term",
+                "Term is longer than 40 characters: $term"
+            )
+        }
+        val cleaned = terms.joinToString(", ")
+        liveTvPreferences.updateSettings { s ->
+            s.copy(
+                nameRemovals = if (removalsProvided) cleaned else s.nameRemovals,
+                cleanGroupNames = cleanGroups ?: s.cleanGroupNames
+            )
+        }
+        json(Response.Status.OK, nameEditorJson(liveTvPreferences.currentSettings()))
+    }
+
+    private fun nameEditorJson(s: LiveTvSettings): Map<String, Any?> = mapOf(
+        "name_removals" to s.nameRemovals,
+        "terms" to ChannelNameEditor.terms(s.nameRemovals),
+        "clean_group_names" to s.cleanGroupNames,
+        "default" to ChannelNameEditor.DEFAULT,
+        "is_default" to (s.nameRemovals == ChannelNameEditor.DEFAULT),
+        "cleared" to s.nameRemovals.isBlank()
+    )
+
     private fun playlistJson(playlist: PlaylistSource): Map<String, Any?> = mapOf(
         "id" to playlist.id,
         "name" to playlist.name,
@@ -663,6 +745,40 @@ class AgentApiServer @Inject constructor(
         }.getOrElse {
             // Also accept a bare URL or plain text body.
             mapOf("url" to raw.trim().trim('"'))
+        }
+    }
+
+    /** The request body as a JSON object, or null when it isn't one. */
+    private fun jsonObjectBody(session: IHTTPSession): JsonObject? {
+        val body = HashMap<String, String>()
+        session.parseBody(body)
+        val raw = body["postData"]?.trim().orEmpty()
+        if (raw.isBlank()) return null
+        return runCatching { gson.fromJson(raw, JsonObject::class.java) }.getOrNull()
+    }
+
+    /** A string, or a list of strings, from a JSON field; commas inside strings are split too. */
+    private fun JsonObject.stringList(name: String): List<String>? {
+        val el = get(name) ?: return null
+        if (el.isJsonNull) return null
+        val parts = when {
+            el.isJsonArray -> el.asJsonArray.mapNotNull { item ->
+                if (item.isJsonPrimitive) item.asString else null
+            }
+            el.isJsonPrimitive -> listOf(el.asString)
+            else -> return null
+        }
+        return parts.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    private fun JsonObject.booleanOrNull(name: String): Boolean? {
+        val el = get(name) ?: return null
+        if (el.isJsonNull || !el.isJsonPrimitive) return null
+        return when {
+            el.asJsonPrimitive.isBoolean -> el.asBoolean
+            el.asString.equals("true", ignoreCase = true) -> true
+            el.asString.equals("false", ignoreCase = true) -> false
+            else -> null
         }
     }
 
