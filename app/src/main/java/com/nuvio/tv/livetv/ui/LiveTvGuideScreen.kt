@@ -140,6 +140,13 @@ private fun rememberGuidePrograms(ch: LiveChannel?, list: List<EpgProgram>, nowM
         if (ch == null) emptyList() else prepareGuidePrograms(ch, list, nowMs, pastHours)
     }
 
+/** TiviMate's ruler label: the day plus where the visible window starts ("Fri, Nov 13, 1:40 PM"). */
+private fun guideDateTimeLabel(windowStart: Long, use24Hour: Boolean): String =
+    java.text.SimpleDateFormat(
+        if (use24Hour) "EEE, MMM d, HH:mm" else "EEE, MMM d, h:mm a",
+        java.util.Locale.getDefault()
+    ).format(java.util.Date(windowStart))
+
 /** "Today", "Tomorrow", "Yesterday", or the day ("Sat, Oct 10") for the guide's time ruler. */
 private fun guideDayLabel(windowStart: Long, now: Long): String {
     val dayOf = { ms: Long -> java.util.Calendar.getInstance().apply { timeInMillis = ms }.let { it.get(java.util.Calendar.YEAR) * 1000 + it.get(java.util.Calendar.DAY_OF_YEAR) } }
@@ -1308,7 +1315,8 @@ private fun LiveTvGuideScreenBody(
                         // Date and time above the channels (like TiviMate), or the Unassigned filter.
                         Box(Modifier.width(channelColWidth).padding(start = 8.dp)) {
                             LiveText(
-                                if (epgUnassignedOnly) "Unassigned channels" else guideDayLabel(windowStart, now),
+                                if (epgUnassignedOnly) "Unassigned channels"
+                                else guideDateTimeLabel(windowStart, settings.use24HourClock),
                                 color = NuvioTheme.colors.TextPrimary,
                                 size = (13f * guideScale(settings)).sp,
                                 weight = FontWeight.Medium
