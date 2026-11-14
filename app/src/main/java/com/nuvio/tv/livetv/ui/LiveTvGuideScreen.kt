@@ -3583,7 +3583,7 @@ private fun PlaylistHeader(
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(liveCorner())
     // The tree sits on the page background: a parent row is text only, filled only when focused.
-    val background = if (focused) NuvioTheme.colors.FocusBackground else Color.Transparent
+    val background = if (focused) Color(0xFF2D3B44) else Color.Transparent
     val textColor = if (focused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     Row(
         modifier = Modifier
@@ -3668,7 +3668,7 @@ private fun GroupItem(
     // No tile of its own: the group sits on the page background, and only the group on
     // screen (or the focused one) is filled — TiviMate's selected 2D3B44, no outlines.
     val highlighted = focused || selected || moving
-    val background = if (highlighted) NuvioTheme.colors.FocusBackground else Color.Transparent
+    val background = if (highlighted) Color(0xFF2D3B44) else Color.Transparent
     val textColor = if (highlighted) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     Row(
         modifier = modifier
