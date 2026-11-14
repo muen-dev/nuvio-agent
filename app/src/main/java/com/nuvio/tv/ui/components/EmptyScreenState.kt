@@ -26,7 +26,10 @@ fun EmptyScreenState(
     subtitle: String? = null,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
-    height: Dp = 400.dp
+    height: Dp = 400.dp,
+    // The empty-state glyph used to be 80 dp, which read as a poster next to the harness-sized
+    // text; 48 dp keeps it a caption, not an illustration.
+    iconSize: Dp = 48.dp
 ) {
     Column(
         modifier = modifier
@@ -39,7 +42,7 @@ fun EmptyScreenState(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(80.dp),
+                modifier = Modifier.size(iconSize),
                 tint = NuvioTheme.colors.TextTertiary
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xl))
