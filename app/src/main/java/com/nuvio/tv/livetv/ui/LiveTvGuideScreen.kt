@@ -3021,8 +3021,14 @@ private fun GuideRow(
                         x = x, width = w,
                         title = (if (p.startMs < windowStart) "‹ " else "") + marks.title,
                         subtitle = subtitle,
-                        // One color for every show (the progress bar already marks what's on now).
-                        fill = idleFill, edge = GuideGlassEdge,
+                        // TiviMate's block states: past is darker than a normal listing, and what
+                        // is on now is the lighter block.
+                        fill = when {
+                            live -> Color(0xFF20272B)
+                            past -> Color(0xFF161A1E)
+                            else -> idleFill
+                        },
+                        edge = Color.Transparent,
                         text = if (past) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary,
                         progress = if (live) p.progress(now) else null,
                         liveTag = marks.live && !past,
