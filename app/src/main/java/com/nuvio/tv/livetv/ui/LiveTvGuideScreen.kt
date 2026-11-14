@@ -35,12 +35,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Check
@@ -1119,8 +1121,8 @@ private fun LiveTvGuideScreenBody(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // TiviMate look: the guide sits on the app's page background, not a glow/wallpaper.
-                .background(NuvioTheme.colors.Background)
+                // TiviMate's page colour (#0B0F12), sampled from the reference capture.
+                .background(Color(0xFF0B0F12))
                 .then(
                     if (menuStyle == LiveMenuStyle.MODERN_BLUR) Modifier.hazeSource(state = panelHaze)
                     else Modifier
@@ -1145,6 +1147,8 @@ private fun LiveTvGuideScreenBody(
                 },
                 onRecordings = onOpenRecordings,
                 onMultiview = onOpenMultiview,
+                isFavorite = headerChannel?.key in user.favorites,
+                onToggleFavorite = { headerChannel?.let { viewModel.toggleFavorite(it) } },
                 playlistName = if (settings.showPlaylistInInfo) headerChannel?.sourceId?.let { playlistNames[it] } else null,
                 settings = settings,
                 now = now,
@@ -2499,7 +2503,10 @@ private fun GuideHeader(
     onGearDown: () -> Unit = {},
     /** Opens Recordings (the ● beside the ⚙). */
     onRecordings: () -> Unit = {},
-    onMultiview: () -> Unit = {}
+    onMultiview: () -> Unit = {},
+    /** The channel in the band is a favourite (TiviMate's star at the right). */
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {}
 ) {
     if (!settings.showProgramDetails && !showPreview) {
         Row(
@@ -2531,7 +2538,7 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .height(190.dp)
             .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(16.dp))
@@ -2695,6 +2702,23 @@ private fun GuideHeader(
         }
         // Recordings (●) and the ⚙ for the guide's display settings, in the corner of the panel.
         Row {
+            // TiviMate: favourite star at the far right of the info band.
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (isFavorite) NuvioTheme.colors.Rating.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable { onToggleFavorite() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) NuvioTheme.colors.Rating else NuvioTheme.colors.TextSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             GuideMultiviewButton(onOpen = onMultiview, onDown = onGearDown)
             Spacer(Modifier.width(6.dp))
             GuideRecordingsButton(onOpen = onRecordings, onDown = onGearDown)
@@ -2783,8 +2807,13 @@ private fun GuideRow(
         // (A glow drawn behind the see-through cell showed as darker boxes inside it.)
         val playingMark = isPlaying && settings.markPlayingChannel && !reorderMode && !moving && !nameFocused
         // The channel picked up to move: its own color (gold), apart from the highlight.
-        val cell = if (moving) LiveCellColors(NuvioTheme.colors.Rating, NuvioTheme.colors.Rating, Color.Black)
-            else liveCellColors(focused = nameFocused, idle = guideSurface())
+        val cell = when {
+            moving -> LiveCellColors(NuvioTheme.colors.Rating, NuvioTheme.colors.Rating, Color.Black)
+            // TiviMate: the channel column has no fill of its own — the name and logo sit straight
+            // on the page background; only the programme blocks carry a surface.
+            nameFocused -> LiveCellColors(Color(0xFF15191C), Color.Transparent, NuvioTheme.colors.TextSecondary)
+            else -> LiveCellColors(Color.Transparent, Color.Transparent, NuvioTheme.colors.TextPrimary)
+        }
         Row(
             modifier = Modifier
                 .width(channelColWidth)

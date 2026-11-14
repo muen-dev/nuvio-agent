@@ -194,7 +194,7 @@ internal fun GuideGearButton(modifier: Modifier = Modifier, onOpen: () -> Unit, 
             .size(34.dp)
             .clip(shape)
             .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionDown) {
@@ -228,7 +228,7 @@ internal fun GuideMultiviewButton(modifier: Modifier = Modifier, onOpen: () -> U
     val tint = focusedTextColor(focused)
     Box(
         modifier.size(34.dp).clip(shape).background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
             .semantics { contentDescription = "Multiview" }
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
@@ -278,7 +278,7 @@ internal fun GuideRecordingsButton(modifier: Modifier = Modifier, onOpen: () -> 
             .size(34.dp)
             .clip(shape)
             .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionDown) {

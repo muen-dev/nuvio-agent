@@ -324,19 +324,15 @@ internal fun guideSurface(): Color {
     // background, not its lighter "elevated" grey, which read as a different, flatter material
     // next to it. The tiles also get a soft white edge (see ProgramBlock/channel cell) — the
     // alpha alone barely shows, the edge is what reads as "glass".
-    // TiviMate: tiles are a visible block (#1a1f23-ish) on the dark page, not an invisible tint.
-    val c = NuvioTheme.colors.BackgroundElevated
-    val alpha = when (LocalGuideDarkness.current) { "solid" -> 1f; "standard" -> 0.92f; else -> 0.96f }
-    return (if (c.luminance() < 0.003f) Color(0xFF1A1F23) else c).copy(alpha = alpha)
+    // TiviMate's sampled tile colour: #1B1F24 on a #0B0F12 page.
+    return Color(0xFF1B1F24)
 }
 
 /** Shows on now, and the group on screen: a step lighter than [guideSurface] (same glass, lifted with white). */
 @Composable
 internal fun guideSurfaceVariant(): Color {
-    val c = NuvioTheme.colors.BackgroundElevated
-    val base = if (c.luminance() < 0.003f) Color(0xFF1A1F23) else c
-    val alpha = 1f
-    return androidx.compose.ui.graphics.lerp(base, Color.White, 0.10f).copy(alpha = alpha)
+    // TiviMate's lighter block (the current programme / the group on screen): #20272B.
+    return Color(0xFF20272B)
 }
 
 /** The faint edge every glass surface in the guide shares (tiles, groups, the info panel). */
@@ -351,7 +347,8 @@ internal fun liveCellColors(focused: Boolean, idle: Color, idleText: Color = Nuv
     return if (LocalLiveSolidHighlight.current) {
         LiveCellColors(NuvioTheme.colors.Secondary, Color.Transparent, NuvioTheme.colors.OnSecondary)
     } else {
-        LiveCellColors(NuvioTheme.colors.FocusBackground, NuvioTheme.colors.FocusRing, NuvioTheme.colors.TextPrimary)
+        // TiviMate's selected programme block: #2D3B44, no outline (selection is the fill).
+        LiveCellColors(Color(0xFF2D3B44), Color.Transparent, NuvioTheme.colors.TextPrimary)
     }
 }
 

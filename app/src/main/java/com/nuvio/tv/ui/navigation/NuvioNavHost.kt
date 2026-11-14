@@ -1467,7 +1467,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.LiveTv.route) {
+        insetComposable(Screen.LiveTv.route, baseInset = 80.dp) {
             com.nuvio.tv.livetv.ui.LiveTvGuideScreen(
                 onOpenFullscreen = {
                     navController.navigate(Screen.LiveTvPlayer.route) { launchSingleTop = true }
@@ -1568,7 +1568,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.Sports.route) { sportsEntry ->
+        insetComposable(Screen.Sports.route, baseInset = 84.dp) { sportsEntry ->
             // A Sports page that isn't the one on screen (left behind by a page switch that got
             // cut short) stays drawn and working out of sight, a second copy alongside the real one,
             // until Sports is picked again. Once it's been off screen longer than a page fade, it's

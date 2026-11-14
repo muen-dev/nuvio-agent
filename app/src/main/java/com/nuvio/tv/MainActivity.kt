@@ -1730,8 +1730,9 @@ private fun LegacySidebarScaffold(
     // rail so the EPG / game grid gets the width (iptv-design puts a 118 px rail there).
     // Every other page keeps the macOS panel from the harness docked, so the menu is always
     // readable and never covers content.
-    val compactRailRoutes = remember { setOf(Screen.LiveTv.route, Screen.Sports.route) }
-    val dockedPanel = !sidebarCollapsed && currentRoute !in compactRailRoutes
+    // One rail everywhere: Live TV and Sports used to keep the 72 dp icon rail, which made the
+    // menu change shape (and disappear into a compact rail) as you moved between pages.
+    val dockedPanel = !sidebarCollapsed
     val closedDrawerWidth = when {
         sidebarCollapsed -> NuvioTheme.spacing.none
         dockedPanel -> sidebarTokens.dockedWidth
