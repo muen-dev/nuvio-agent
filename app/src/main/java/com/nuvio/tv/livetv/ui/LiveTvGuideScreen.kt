@@ -562,7 +562,9 @@ private fun LiveTvGuideScreenBody(
                 viewModel.selectGroup(loaded.defaultGroupId)
             }
             delay(100)
-            focusGroupsOnOpen = true
+            // TiviMate: Live TV opens with the guide focused and the groups panel closed; LEFT
+            // (or Back) brings the panel in instead of it being open on entry.
+            runCatching { gridFocus.requestFocus() }
         }
     }
     LaunchedEffect(numberBuffer) {
