@@ -21,6 +21,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +35,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -394,16 +399,30 @@ fun SearchScreen(
         })
         true
     }
-    val visibleCatalogRows = remember(uiState.catalogRows, searchScope.catalog) {
-        if (!searchScope.catalog) emptyList() else uiState.catalogRows.filter { it.items.isNotEmpty() }
+    // Live TV fork: the harness's scope chips (All / Movies / Series / Live TV). They filter the
+    // sections the app already has — the harness's "Sports" chip has no search scope here yet.
+    var searchChip by rememberSaveable { mutableStateOf(SearchChip.All) }
+    val visibleCatalogRows = remember(uiState.catalogRows, searchScope.catalog, searchChip) {
+        if (!searchScope.catalog) emptyList() else uiState.catalogRows.filter { row ->
+            row.items.isNotEmpty() && when (searchChip) {
+                SearchChip.All -> true
+                SearchChip.Movies -> row.type == com.nuvio.tv.domain.model.ContentType.MOVIE
+                SearchChip.Series -> row.type == com.nuvio.tv.domain.model.ContentType.SERIES
+                SearchChip.LiveTv -> false
+            }
+        }
     }
     // Live TV fork: the sections in the order set in Live TV settings (Search & Streams), only
     // the ones with results. Down from the field goes to the first; Up from each to the one above.
     val presentSections = searchScope.order.filter { kind ->
-        when (kind) {
-            "live" -> hasLiveTvResults
-            "ondemand" -> hasOnDemandResults
-            else -> visibleCatalogRows.isNotEmpty()
+        when (searchChip) {
+            SearchChip.Movies, SearchChip.Series -> kind == "catalog" && visibleCatalogRows.isNotEmpty()
+            SearchChip.LiveTv -> (kind == "live" && hasLiveTvResults) || (kind == "ondemand" && hasOnDemandResults)
+            SearchChip.All -> when (kind) {
+                "live" -> hasLiveTvResults
+                "ondemand" -> hasOnDemandResults
+                else -> visibleCatalogRows.isNotEmpty()
+            }
         }
     }
     fun sectionEntry(kind: String): FocusRequester? = when (kind) {
@@ -703,6 +722,18 @@ fun SearchScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
         ) {
+            item(key = "search_title") {
+                // iptv-design .page-title (34 px) at 10-foot scale; .page-pad starts the page
+                // 44 px in, i.e. 22 dp after the sidebar panel.
+                Text(
+                    text = "Search",
+                    color = NuvioTheme.colors.TextPrimary,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.4).sp,
+                    modifier = Modifier.padding(start = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm)
+                )
+            }
             item(key = "search_input") {
                 SearchInputField(
                     modifier = Modifier.onFocusChanged { inputRowHasFocus = it.hasFocus },
@@ -747,6 +778,14 @@ fun SearchScreen(
                     keyboardController = keyboardController,
                     clearHistoryFocusRequester = if (showRecentSearches) recentClearHistoryFocusRequester else null,
                     isScreenActive = isScreenActive
+                )
+            }
+
+            item(key = "search_chips") {
+                SearchChips(
+                    selected = searchChip,
+                    onSelect = { searchChip = it },
+                    modifier = Modifier.padding(start = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.xs)
                 )
             }
 
@@ -1327,8 +1366,9 @@ private fun SearchInputField(
 
     Row(
         modifier = modifier
+            .widthIn(max = 720.dp)
             .fillMaxWidth()
-            .padding(horizontal = NuvioTheme.spacing.xxxl)
+            .padding(horizontal = NuvioTheme.spacing.lg)
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1517,10 +1557,19 @@ private fun SearchInputField(
             ),
             singleLine = true,
             shape = RoundedCornerShape(NuvioTheme.radii.md),
+            // iptv-design .searchbox: the magnifier sits inside the field.
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = NuvioTheme.colors.TextTertiary
+                )
+            },
             placeholder = {
                 Text(
-                    text = stringResource(R.string.search_placeholder),
-                    color = NuvioTheme.colors.TextTertiary
+                    text = "Search movies, shows, channels…",
+                    color = NuvioTheme.colors.TextTertiary,
+                    fontSize = 13.sp
                 )
             },
             textStyle = TextStyle(
@@ -1565,6 +1614,56 @@ private fun SearchInputField(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.cd_clear_search),
                     tint = NuvioTheme.colors.TextPrimary
+                )
+            }
+        }
+    }
+}
+
+
+/** Live TV fork: the harness's search scopes. */
+internal enum class SearchChip(val label: String) {
+    All("All"),
+    Movies("Movies"),
+    Series("Series"),
+    LiveTv("Live TV")
+}
+
+@Composable
+private fun SearchChips(
+    selected: SearchChip,
+    onSelect: (SearchChip) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
+        SearchChip.entries.forEach { chip ->
+            val on = chip == selected
+            var focused by remember { mutableStateOf(false) }
+            val bg = when {
+                on -> NuvioTheme.colors.TextPrimary
+                focused -> NuvioTheme.colors.BackgroundCard
+                else -> NuvioTheme.colors.Background.copy(alpha = 0.6f)
+            }
+            Box(
+                modifier = Modifier
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(bg)
+                    .border(
+                        width = NuvioTheme.spacing.hairline,
+                        color = if (focused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
+                        shape = RoundedCornerShape(15.dp)
+                    )
+                    .clickable { onSelect(chip) }
+                    .onFocusChanged { focused = it.isFocused }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = chip.label,
+                    color = if (on) NuvioTheme.colors.Background else NuvioTheme.colors.TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
