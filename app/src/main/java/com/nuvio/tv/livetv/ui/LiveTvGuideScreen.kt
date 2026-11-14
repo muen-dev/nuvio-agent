@@ -2794,7 +2794,9 @@ private fun GuideRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(rowHeight)
-            // TiviMate: rows sit flush with a hairline between them, not separated pills.
+            // TiviMate: a thin gutter between rows (2 px at the TV's 2x density = 1 dp), and
+            // every cell in the row shares the same 4 dp radius.
+            .padding(vertical = 1.dp)
             .graphicsLayer { alpha = if (visible == false) 0.45f else 1f }
             .then(if (onToggleVisibility != null) Modifier.clickable(onClick = onToggleVisibility) else Modifier)
     ) {
