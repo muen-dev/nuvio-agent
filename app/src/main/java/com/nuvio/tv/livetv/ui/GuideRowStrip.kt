@@ -75,7 +75,8 @@ internal fun GuideRowStrip(
     val measurer = rememberTextMeasurer(cacheSize = 256)
     val density = LocalDensity.current
     val base = androidx.compose.material3.LocalTextStyle.current
-    val corner = liveCorner()
+    // TiviMate: every block — focused or painted in the strip — uses the same 4 dp radius.
+    val corner = 4.dp
     val bell = rememberVectorPainter(Icons.Default.Notifications)
     val replay = rememberVectorPainter(Icons.Default.History)
     val secondary = NuvioTheme.colors.Secondary
