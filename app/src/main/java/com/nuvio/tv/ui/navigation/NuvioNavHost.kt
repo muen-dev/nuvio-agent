@@ -112,10 +112,13 @@ private fun NavGraphBuilder.insetComposable(
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
     composable(route) { entry ->
+        // Watch mode (Live TV full screen): no rail and no inset — the picture starts at the
+        // window's left edge. Browse keeps whatever the page is tuned to plus the panel width.
+        val watch = com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState().value
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = com.nuvio.tv.ui.components.dockedInsetExtra(baseInset))
+                .padding(start = if (watch) 0.dp else com.nuvio.tv.ui.components.dockedInsetExtra(baseInset))
         ) {
             content(entry)
         }
