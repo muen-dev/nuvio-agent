@@ -89,7 +89,8 @@ internal fun GuideRowStrip(
         )
     }
     Canvas(Modifier.fillMaxSize()) {
-        val outer = 3.dp.toPx()
+        // 1 dp between neighbouring shows, as ProgramBlock paints them.
+        val outer = 1.dp.toPx()
         val pad = 10.dp.toPx()
         val gap = 6.dp.toPx()
         val stroke = 2.dp.toPx()

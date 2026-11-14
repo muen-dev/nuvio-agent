@@ -1015,7 +1015,6 @@ private fun LiveTvGuideScreenBody(
     // Where the preview window is (the video view sits there when not full screen).
     var rootBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var previewBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var headerGlassBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Only a Back press that *started* in the guide counts as "hold Back" here.
     var backPressStartedHere by remember { mutableStateOf(false) }
     // Guide left alone for 2 minutes while a channel plays in the preview, with the guide itself
@@ -1135,7 +1134,6 @@ private fun LiveTvGuideScreenBody(
                 poster = headerPoster,
                 onSurfaceAttached = { viewModel.playback.onSurfaceAttached() },
                 onPreviewBounds = { previewBounds = it },
-                onGlassBounds = { headerGlassBounds = it },
                 gearFocus = guideGearFocus,
                 onGear = { guideGearOpen = true },
                 // Down from the ● / ⚙ in the info bar: to Search when the group list is showing,
@@ -1312,7 +1310,8 @@ private fun LiveTvGuideScreenBody(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(34.dp * guideScale(settings).coerceAtLeast(1f))
-                            .padding(end = 24.dp, bottom = 4.dp),
+                            // The guide bleeds to the right edge (TiviMate has no page inset).
+                            .padding(bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Date and time above the channels (like TiviMate), or the Unassigned filter.
@@ -1375,7 +1374,7 @@ private fun LiveTvGuideScreenBody(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(end = 24.dp, bottom = 12.dp)
+                            // TiviMate: the guide runs into the right and bottom edges.
                             .focusRequester(gridFocus)
                             .focusRequester(contentFocus)
                             .onFocusChanged {
@@ -1788,7 +1787,6 @@ private fun LiveTvGuideScreenBody(
             val glowTop = NuvioTheme.colors.BackgroundElevated
             val showGlow = settings.showProgramDetails || settings.showPreview
             val glowH = with(density) { (if (settings.smallHeader) 150.dp else 220.dp).toPx() }
-            val gc = guideInfoGlass(settings.guideInfoBackground)
             val corner = with(density) { liveCorner().toPx() }
             val left = pb.left - rb.left
             val top = pb.top - rb.top
@@ -1804,22 +1802,6 @@ private fun LiveTvGuideScreenBody(
                     translate(-left, -top) {
                         drawGuideBackdrop(backdropResolved, rootW, rb.height)
                         if (showGlow) drawThemeGlow(accent, glowTop, rootW, glowH)
-                        // The preview sits on the header's glass panel; paint that too.
-                        val gb = headerGlassBounds
-                        if (gb != null) {
-                            val gl = gb.left - rb.left
-                            val gt = gb.top - rb.top
-                            val gr = (if (settings.smallHeader) 16.dp else 20.dp).toPx()
-                            drawRoundRect(
-                                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    listOf(gc.copy(alpha = (gc.alpha - 0.06f).coerceAtLeast(0f)), gc),
-                                    startY = gt, endY = gt + gb.height
-                                ),
-                                topLeft = androidx.compose.ui.geometry.Offset(gl, gt),
-                                size = androidx.compose.ui.geometry.Size(gb.width, gb.height),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(gr, gr)
-                            )
-                        }
                     }
                     // Cut the rounded window back out, leaving only the corners.
                     drawRoundRect(
@@ -2466,9 +2448,9 @@ private fun channelColumnWidth(s: LiveTvSettings): Dp {
     // Wider with a bigger Guide Size, so longer names still fit at the bigger text.
     val k = guideScale(s).coerceAtLeast(1f)
     var w = 16.dp
-    if (s.showChannelNumbers) w += 34.dp * k
+    if (s.showChannelNumbers) w += 30.dp * k
     if (s.showChannelLogos) w += 52.dp * k
-    if (s.showChannelNames) w += 104.dp * k
+    if (s.showChannelNames) w += 88.dp * k
     return w.coerceAtLeast(80.dp)
 }
 
@@ -2494,8 +2476,6 @@ private fun GuideHeader(
     onSurfaceAttached: () -> Unit = {},
     /** Where the preview window is on screen (null when it isn't shown). */
     onPreviewBounds: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
-    /** Where the header's glass panel is (the preview sits on it). */
-    onGlassBounds: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
     /** The ⚙ that opens the Guide display panel (Up from the first channel reaches it). */
     gearFocus: FocusRequester = FocusRequester(),
     onGear: () -> Unit = {},
@@ -2537,10 +2517,10 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(190.dp)
+            // TiviMate's info band height: bigger preview, and the guide starts ~500 px down.
+            .height(216.dp)
             .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
-            .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
-            .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(16.dp))
+            // No glass card: the reference has the preview and the text straight on the page.
             .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 16.dp else 20.dp)
     ) {
@@ -2940,7 +2920,7 @@ private fun GuideRow(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 3.dp)
+                        .padding(horizontal = 1.dp)
                         .clip(cellShape)
                         .background(emptyColors.background)
                         .border(0.dp, Color.Transparent, cellShape)
@@ -3113,7 +3093,8 @@ private fun ProgramBlock(
             .offset(x = x)
             .width(width)
             .fillMaxHeight()
-            .padding(horizontal = 3.dp)
+            // TiviMate: only a 1 dp gap between neighbouring shows.
+            .padding(horizontal = 1.dp)
             // A soft glass edge on every tile (not focused ones only), to match the bar and header.
             .glassTile(colors.background, Color.Transparent, shape, edgeWidth = 0.dp, clipChildren = progress != null)
     ) {
@@ -4663,10 +4644,10 @@ internal const val LONG_PRESS_MS = 550L
 
 /** How tall each channel row is: compact or normal, taller when show times are shown. */
 private fun guideRowHeight(s: LiveTvSettings): Dp = when (s.effectiveGuideSize) {
-    "COMPACT" -> if (s.showProgramTimes) 44.dp else 35.dp
-    "LARGE" -> if (s.showProgramTimes) 64.dp else 47.dp
-    "XLARGE" -> if (s.showProgramTimes) 76.dp else 56.dp
-    else -> if (s.showProgramTimes) 52.dp else 38.dp
+    "COMPACT" -> if (s.showProgramTimes) 42.dp else 33.dp
+    "LARGE" -> if (s.showProgramTimes) 60.dp else 44.dp
+    "XLARGE" -> if (s.showProgramTimes) 72.dp else 53.dp
+    else -> if (s.showProgramTimes) 50.dp else 36.dp
 }
 
 /** Guide Size: how much bigger (or smaller) the guide's text is than Standard. */
