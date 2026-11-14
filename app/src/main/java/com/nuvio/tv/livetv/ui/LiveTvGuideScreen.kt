@@ -1112,6 +1112,8 @@ private fun LiveTvGuideScreenBody(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // TiviMate look: the guide sits on the app's page background, not a glow/wallpaper.
+                .background(NuvioTheme.colors.Background)
                 .then(
                     if (menuStyle == LiveMenuStyle.MODERN_BLUR) Modifier.hazeSource(state = panelHaze)
                     else Modifier
@@ -2453,9 +2455,9 @@ private fun channelColumnWidth(s: LiveTvSettings): Dp {
     // Wider with a bigger Guide Size, so longer names still fit at the bigger text.
     val k = guideScale(s).coerceAtLeast(1f)
     var w = 16.dp
-    if (s.showChannelNumbers) w += 52.dp * k
-    if (s.showChannelLogos) w += 72.dp * k
-    if (s.showChannelNames) w += 150.dp * k
+    if (s.showChannelNumbers) w += 34.dp * k
+    if (s.showChannelLogos) w += 52.dp * k
+    if (s.showChannelNames) w += 104.dp * k
     return w.coerceAtLeast(80.dp)
 }
 
@@ -2756,7 +2758,7 @@ private fun GuideRow(
     programAreaWidth: Dp? = null
 ) {
     val windowEnd = windowStart + guideWindowMs(settings)
-    val cellShape = RoundedCornerShape(liveCorner())
+    val cellShape = RoundedCornerShape(4.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2782,11 +2784,9 @@ private fun GuideRow(
                 .padding(end = 6.dp)
                 .glassTile(
                     cell.background,
-                    if (playingMark) NuvioTheme.colors.Error else if (cell.border == Color.Transparent) GuideGlassEdge else cell.border,
+                    Color.Transparent,
                     cellShape,
-                    // Same as the group tiles: thin, and thicker only when highlighted (the red
-                    // playing outline stays thick so it can still be seen).
-                    edgeWidth = if (channelFocused || playingMark) 2.dp else 1.dp
+                    edgeWidth = 0.dp
                 )
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -2905,7 +2905,7 @@ private fun GuideRow(
                         .padding(horizontal = 3.dp)
                         .clip(cellShape)
                         .background(emptyColors.background)
-                        .border(2.dp, if (emptyColors.border == Color.Transparent) Color.White.copy(alpha = 0.09f) else emptyColors.border, cellShape)
+                        .border(0.dp, Color.Transparent, cellShape)
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -3063,7 +3063,7 @@ private fun ProgramBlock(
     /** Being recorded: a red dot before the title. */
     recording: Boolean = false
 ) {
-    val shape = RoundedCornerShape(liveCorner())
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = Modifier
             .offset(x = x)
@@ -3071,7 +3071,7 @@ private fun ProgramBlock(
             .fillMaxHeight()
             .padding(horizontal = 3.dp)
             // A soft glass edge on every tile (not focused ones only), to match the bar and header.
-            .glassTile(colors.background, if (colors.border == Color.Transparent) GuideGlassEdge else colors.border, shape, clipChildren = progress != null)
+            .glassTile(colors.background, Color.Transparent, shape, edgeWidth = 0.dp, clipChildren = progress != null)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),

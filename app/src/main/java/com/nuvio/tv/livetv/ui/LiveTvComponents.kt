@@ -324,17 +324,18 @@ internal fun guideSurface(): Color {
     // background, not its lighter "elevated" grey, which read as a different, flatter material
     // next to it. The tiles also get a soft white edge (see ProgramBlock/channel cell) — the
     // alpha alone barely shows, the edge is what reads as "glass".
-    val c = NuvioTheme.colors.Background
-    val alpha = when (LocalGuideDarkness.current) { "solid" -> 0.94f; "standard" -> 0.50f; else -> 0.66f }
-    return (if (c.luminance() < 0.003f) Color(0xFF0E0E12) else c).copy(alpha = alpha)
+    // TiviMate: tiles are a visible block (#1a1f23-ish) on the dark page, not an invisible tint.
+    val c = NuvioTheme.colors.BackgroundElevated
+    val alpha = when (LocalGuideDarkness.current) { "solid" -> 1f; "standard" -> 0.92f; else -> 0.96f }
+    return (if (c.luminance() < 0.003f) Color(0xFF1A1F23) else c).copy(alpha = alpha)
 }
 
 /** Shows on now, and the group on screen: a step lighter than [guideSurface] (same glass, lifted with white). */
 @Composable
 internal fun guideSurfaceVariant(): Color {
-    val c = NuvioTheme.colors.Background
-    val base = if (c.luminance() < 0.003f) Color(0xFF0E0E12) else c
-    val alpha = when (LocalGuideDarkness.current) { "solid" -> 0.96f; "standard" -> 0.58f; else -> 0.72f }
+    val c = NuvioTheme.colors.BackgroundElevated
+    val base = if (c.luminance() < 0.003f) Color(0xFF1A1F23) else c
+    val alpha = 1f
     return androidx.compose.ui.graphics.lerp(base, Color.White, 0.10f).copy(alpha = alpha)
 }
 
