@@ -127,7 +127,8 @@ private fun DrawScope.drawTile(item: StripItem, left: Float, w: Float, h: Float,
 }
 
 private fun DrawScope.drawProgress(left: Float, w: Float, h: Float, r: Float, stroke: Float, f: Float, color: Color) {
-    val barH = 3.dp.toPx()
+    // ~3 px at the TV's density, matching ProgramBlock's progress line.
+    val barH = 1.5.dp.toPx()
     val inset = stroke
     val tile = Path().apply { addRoundRect(RoundRect(left, 0f, left + w, h, CornerRadius(r, r))) }
     clipPath(tile) {

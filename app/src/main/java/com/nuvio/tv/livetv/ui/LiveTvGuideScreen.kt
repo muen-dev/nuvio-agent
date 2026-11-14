@@ -1320,7 +1320,7 @@ private fun LiveTvGuideScreenBody(
                                 if (epgUnassignedOnly) "Unassigned channels"
                                 else guideDateTimeLabel(windowStart, settings.use24HourClock),
                                 color = NuvioTheme.colors.TextPrimary,
-                                size = (13f * guideScale(settings)).sp,
+                                size = (12f * guideScale(settings)).sp,
                                 weight = FontWeight.Medium
                             )
                         }
@@ -1339,7 +1339,7 @@ private fun LiveTvGuideScreenBody(
                                         .align(Alignment.CenterStart)
                                         .padding(start = 6.dp),
                                     color = NuvioTheme.colors.TextSecondary,
-                                    size = (13f * guideScale(settings)).sp
+                                    size = (12f * guideScale(settings)).sp
                                 )
                             }
                             // The current time at the right end (past the last time label).
@@ -1732,8 +1732,9 @@ private fun LiveTvGuideScreenBody(
                                         )
                                         Box(
                                             modifier = Modifier
-                                                .offset(x = x - 4.dp)
-                                                .size(10.dp)
+                                                // TiviMate's small now dot (10 dp was too heavy).
+                                                .offset(x = x - 2.dp)
+                                                .size(5.dp)
                                                 .clip(RoundedCornerShape(50))
                                                 .background(NuvioTheme.colors.Secondary)
                                         )
@@ -2609,7 +2610,7 @@ private fun GuideHeader(
                             LiveText(
                                 channel.number.toString(),
                                 color = NuvioTheme.colors.TextSecondary,
-                                size = 18.sp,
+                                size = 16.sp,
                                 weight = FontWeight.Medium
                             )
                             Spacer(Modifier.width(10.dp))
@@ -2617,7 +2618,8 @@ private fun GuideHeader(
                         LiveText(
                             text = p?.title?.let { titleMarks(it).title } ?: channel.name,
                             modifier = Modifier.weight(1f, fill = false),
-                            size = 18.sp,
+                            // TiviMate's big show title in the info band.
+                            size = 24.sp,
                             weight = FontWeight.Medium,
                             maxLines = 1,
                             marquee = true
@@ -2645,7 +2647,7 @@ private fun GuideHeader(
                         // The channel line that used to carry this is gone; the meta line owns it.
                         playlistName?.let { add(it) }
                     }.joinToString("  ·  ")
-                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = 10.sp)
+                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = 12.sp)
                     if (GuideInfoPart.PROGRESS !in hid && now in block.startMs until block.stopMs) {
                         Spacer(Modifier.height(if (small) 4.dp else 6.dp))
                         ProgressBar(fraction = ((now - block.startMs).toFloat() / (block.stopMs - block.startMs).coerceAtLeast(1)).coerceIn(0f, 1f))
@@ -2833,7 +2835,8 @@ private fun GuideRow(
                     channel.name,
                     modifier = Modifier.weight(1f),
                     color = cell.text,
-                    size = gsp(14f),
+                    // TiviMate's channel names are a step bigger than the programme titles.
+                    size = gsp(16f),
                     weight = if (isPlaying) FontWeight.Medium else FontWeight.Normal,
                     // The row you're on scrolls a long name (also when the name itself has the highlight).
                     marquee = focusColumn != null || nameFocused || moving
@@ -2915,7 +2918,8 @@ private fun GuideRow(
             if (visible.isEmpty()) {
                 val emptyColors = liveCellColors(
                     focused = emptyRowFocused,
-                    idle = guideSurface().copy(alpha = 0.55f)
+                    // A row with nothing listed is only a hint of a surface (TiviMate ~#0E1216).
+                    idle = guideSurface().copy(alpha = 0.20f)
                 )
                 Box(
                     modifier = Modifier
@@ -2941,7 +2945,7 @@ private fun GuideRow(
             }
             // Every show (and gap) but the highlighted one is painted in one go (see GuideRowStrip);
             // the highlighted show stays a full block, so its title can scroll.
-            val gapFill = guideSurface().copy(alpha = 0.55f)
+            val gapFill = guideSurface().copy(alpha = 0.20f)
             val idleFill = guideSurface()
             val strip = ArrayList<StripItem>()
             if (visible.isNotEmpty()) {
@@ -2977,7 +2981,8 @@ private fun GuideRow(
                     val colors = liveCellColors(
                         focused = true,
                         idle = idleFill,
-                        idleText = if (past) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary
+                        // The reference paints past and future shows the same.
+                        idleText = NuvioTheme.colors.TextPrimary
                     )
                     focusedShow = {
                         ProgramBlock(
@@ -3002,15 +3007,14 @@ private fun GuideRow(
                         x = x, width = w,
                         title = (if (p.startMs < windowStart) "‹ " else "") + marks.title,
                         subtitle = subtitle,
-                        // TiviMate's block states: past is darker than a normal listing, and what
-                        // is on now is the lighter block.
+                        // TiviMate's block states: past and future are the same block; only what
+                        // is on now is lifted, and the progress bar carries the state.
                         fill = when {
                             live -> Color(0xFF20272B)
-                            past -> Color(0xFF161A1E)
                             else -> idleFill
                         },
                         edge = Color.Transparent,
-                        text = if (past) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary,
+                        text = NuvioTheme.colors.TextPrimary,
                         progress = if (live) p.progress(now) else null,
                         liveTag = marks.live && !past,
                         newTag = marks.isNew,
@@ -3159,7 +3163,8 @@ private fun ProgramBlock(
                     .align(Alignment.BottomStart)
                     .padding(start = 2.dp, end = 2.dp, bottom = 2.dp)
                     .fillMaxWidth()
-                    .height(3.dp)
+                    // ~3 px at the TV's density: a thin progress line, as TiviMate draws it.
+                    .height(1.5.dp)
                     .clip(RoundedCornerShape(bottomStart = inner, bottomEnd = inner))
             ) {
                 Box(
