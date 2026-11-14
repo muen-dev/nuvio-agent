@@ -1378,6 +1378,8 @@ private fun SearchInputField(
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Keep the first control's focus ring off the card edge, which clipped it.
+        Spacer(Modifier.width(6.dp))
         if (showVoiceSearch) {
             val themeAccent = NuvioTheme.colors.Secondary
 

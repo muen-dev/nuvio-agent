@@ -2519,7 +2519,7 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(98.dp)
+            .height(112.dp)
             .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(16.dp))
@@ -4584,7 +4584,7 @@ internal const val LONG_PRESS_MS = 550L
 
 /** How tall each channel row is: compact or normal, taller when show times are shown. */
 private fun guideRowHeight(s: LiveTvSettings): Dp = when (s.effectiveGuideSize) {
-    "COMPACT" -> if (s.showProgramTimes) 44.dp else 32.dp
+    "COMPACT" -> if (s.showProgramTimes) 44.dp else 35.dp
     "LARGE" -> if (s.showProgramTimes) 64.dp else 47.dp
     "XLARGE" -> if (s.showProgramTimes) 76.dp else 56.dp
     else -> if (s.showProgramTimes) 52.dp else 38.dp
