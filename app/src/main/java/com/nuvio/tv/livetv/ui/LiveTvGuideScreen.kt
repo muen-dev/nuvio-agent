@@ -1182,9 +1182,9 @@ private fun LiveTvGuideScreenBody(
                             maxLines = 1
                         ).size.width
                     } ?: 0
-                    // Left gap 12 + right gap 10 + the list's own right gap 8, room for a count or
-                    // icon (about 40), and a little slack.
-                    val extra = 12.dp + 10.dp + 8.dp + 40.dp + 8.dp
+                    // Left gap 12 + the tree's one nesting indent + right gap 10 + the list's own
+                    // right gap 8, room for a count or icon (about 40), and a little slack.
+                    val extra = 12.dp + GROUP_TREE_CHILD_INDENT + 10.dp + 8.dp + 40.dp + 8.dp
                     with(groupsDensity) { longest.toDp() } + extra
                 }.coerceIn(minOf(130.dp, groupsFullWidth), groupsFullWidth)
                 val groupsWidth by androidx.compose.animation.core.animateDpAsState(
@@ -3251,6 +3251,35 @@ private fun VisibilityBulkActions(
     }
 }
 
+/** How far a playlist's groups sit in from the playlist row (the tree's one nesting level). */
+private val GROUP_TREE_CHILD_INDENT = 18.dp
+
+/** One playlist parent and the groups it owns, in the order the group list shows them. */
+private data class GroupPlaylistNode(
+    val sourceId: String,
+    val groups: List<ChannelGroup>
+)
+
+/**
+ * The group column's tree: playlists as foldable parents (top level) and their groups as
+ * children. Groups with no playlist (Favorites, custom groups…) stay at the top level.
+ * One builder feeds the highlight stepping ([groupListIndex]) and the drawing, so the two
+ * always agree about a folded playlist's rows.
+ */
+private data class GroupTree(
+    val roots: List<ChannelGroup>,
+    val playlists: List<GroupPlaylistNode>
+)
+
+private fun buildGroupTree(groups: List<ChannelGroup>): GroupTree {
+    val roots = groups.filter { it.sourceId == null }
+    val sourceIds = groups.mapNotNull { it.sourceId }.distinct()
+    return GroupTree(
+        roots = roots,
+        playlists = sourceIds.map { src -> GroupPlaylistNode(src, groups.filter { it.sourceId == src }) }
+    )
+}
+
 @Composable
 private fun GroupColumn(
     width: Dp,
@@ -3302,13 +3331,19 @@ private fun GroupColumn(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     // The rows of the list below, in order (what Up / Down step through).
     val listed = groups.filter { it.id != ChannelGroup.SEARCH }
-    val sources = listed.mapNotNull { it.sourceId }.distinct()
-    val sectioned = showPlaylistHeadings && !reorderMode && hiddenPending == null && sources.size > 1
+    // Tree primitive: playlists are the foldable parents, their groups the indented leaves.
+    // One structure feeds both the highlight stepping and the drawing, so they can never
+    // disagree about where a folded playlist's groups went.
+    val tree = remember(listed) { buildGroupTree(listed) }
+    val sources = tree.playlists.map { it.sourceId }
+    // Always a tree once there is a playlist: one playlist still reads as its own foldable
+    // parent (not a flat wall of groups), which is what the M3U / Xtream group column is.
+    val sectioned = showPlaylistHeadings && !reorderMode && hiddenPending == null && sources.isNotEmpty()
     val rowKeys: List<String> = if (!sectioned) listed.map { it.id } else buildList {
-        listed.filter { it.sourceId == null }.forEach { add(it.id) }
-        sources.forEach { src ->
-            add("header:$src")
-            if (src !in collapsed) listed.filter { it.sourceId == src }.forEach { add(it.id) }
+        tree.roots.forEach { add(it.id) }
+        tree.playlists.forEach { p ->
+            add("header:${p.sourceId}")
+            if (p.sourceId !in collapsed) p.groups.forEach { add(it.id) }
         }
     }
     // One focus requester per row, so the row number below can put the highlight on any row.
@@ -3440,7 +3475,7 @@ private fun GroupColumn(
             // Room for one more row at the end, so the list can always line up with the channels.
             contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp + tileHeight + 4.dp)
         ) {
-            fun groupItem(g: ChannelGroup) {
+            fun groupItem(g: ChannelGroup, indent: Dp = 0.dp) {
                 item(key = g.id) {
                     val selected = g.id == selectedId
                     val moving = g.id == reorderingId
@@ -3453,6 +3488,7 @@ private fun GroupColumn(
                     }
                     GroupItem(
                         tileHeight = tileHeight,
+                        indent = indent,
                         group = g,
                         selected = selected || moving,
                         showCount = showCounts,
@@ -3477,23 +3513,23 @@ private fun GroupColumn(
             if (!sectioned) {
                 listed.forEach { groupItem(it) }
             } else {
-                listed.filter { it.sourceId == null }.forEach { groupItem(it) }
-                sources.forEach { src ->
-                    val inSource = listed.filter { it.sourceId == src }
-                    val isCollapsed = src in collapsed
-                    item(key = "header:$src") {
+                // Which groups sit under a playlist: drawn one indent in, on the page background.
+                tree.roots.forEach { groupItem(it) }
+                tree.playlists.forEach { playlist ->
+                    val isCollapsed = playlist.sourceId in collapsed
+                    item(key = "header:${playlist.sourceId}") {
                         PlaylistHeader(
-                            name = playlistNames[src] ?: "Playlist",
-                            groupCount = inSource.size,
+                            name = playlistNames[playlist.sourceId] ?: "Playlist",
+                            groupCount = playlist.groups.size,
                             collapsed = isCollapsed,
                             // Folded, but its group is the one showing: keep a way back to it.
-                            containsSelected = inSource.any { it.id == selectedId },
-                            onFocused = { focusedKey = "header:$src" },
-                            focusRequester = requesterFor("header:$src"),
-                            onClick = { onToggleCollapse(src) }
+                            containsSelected = playlist.groups.any { it.id == selectedId },
+                            onFocused = { focusedKey = "header:${playlist.sourceId}" },
+                            focusRequester = requesterFor("header:${playlist.sourceId}"),
+                            onClick = { onToggleCollapse(playlist.sourceId) }
                         )
                     }
-                    if (!isCollapsed) inSource.forEach { groupItem(it) }
+                    if (!isCollapsed) playlist.groups.forEach { groupItem(it, indent = GROUP_TREE_CHILD_INDENT) }
                 }
             }
         }
@@ -3509,20 +3545,26 @@ private object NoBringIntoView : androidx.compose.foundation.gestures.BringIntoV
 }
 
 /**
- * Where a group sits in the group list, counted the way [GroupColumn] lays it out: with
- * playlist headings (and more than one playlist), each heading is a row of its own and a folded
- * playlist's groups aren't listed.
+ * Where a group sits in the group list, counted the way [GroupColumn] lays it out: through the
+ * same [buildGroupTree], each playlist heading is a row of its own and a folded playlist's
+ * groups are not listed.
  */
 private fun groupListIndex(groups: List<ChannelGroup>, id: String, headings: Boolean, collapsed: Set<String>): Int {
     val listed = groups.filter { it.id != ChannelGroup.SEARCH }
-    val sources = listed.mapNotNull { it.sourceId }.distinct()
-    if (!headings || sources.size <= 1) return listed.indexOfFirst { it.id == id }
+    val tree = buildGroupTree(listed)
+    if (!headings || tree.playlists.isEmpty()) return listed.indexOfFirst { it.id == id }
     var i = 0
-    for (g in listed) if (g.sourceId == null) { if (g.id == id) return i; i++ }
-    for (src in sources) {
+    for (g in tree.roots) {
+        if (g.id == id) return i
+        i++
+    }
+    for (playlist in tree.playlists) {
         i++ // the playlist's heading
-        if (src in collapsed) continue
-        for (g in listed) if (g.sourceId == src) { if (g.id == id) return i; i++ }
+        if (playlist.sourceId in collapsed) continue
+        for (g in playlist.groups) {
+            if (g.id == id) return i
+            i++
+        }
     }
     return -1
 }
@@ -3539,16 +3581,17 @@ private fun PlaylistHeader(
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(8.dp)
-    val colors = liveCellColors(focused = focused, idle = Color.Transparent, idleText = NuvioTheme.colors.Secondary)
+    val shape = RoundedCornerShape(liveCorner())
+    // The tree sits on the page background: a parent row is text only, filled only when focused.
+    val background = if (focused) NuvioTheme.colors.FocusBackground else Color.Transparent
+    val textColor = if (focused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp)
+            .padding(top = 8.dp)
             .height(32.dp)
             .clip(shape)
-            .background(colors.background)
-            .border(2.dp, colors.border, shape)
+            .background(background)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .combinedClickable(
@@ -3559,10 +3602,10 @@ private fun PlaylistHeader(
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LiveText(if (collapsed) "▸" else "▾", color = colors.text, size = gsp(13f), modifier = Modifier.width(16.dp))
+        LiveText(if (collapsed) "▸" else "▾", color = textColor, size = gsp(13f), modifier = Modifier.width(16.dp))
         LiveText(
             name.uppercase(),
-            color = colors.text,
+            color = textColor,
             size = gsp(12f),
             weight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
@@ -3570,7 +3613,7 @@ private fun PlaylistHeader(
         )
         LiveText(
             if (collapsed && containsSelected) "•" else "$groupCount",
-            color = if (focused) colors.text else NuvioTheme.colors.TextTertiary,
+            color = if (focused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary,
             size = gsp(11f)
         )
     }
@@ -3608,6 +3651,8 @@ private fun GroupSearchButton(modifier: Modifier, onFocusChange: (Boolean) -> Un
 @Composable
 private fun GroupItem(
     tileHeight: Dp = 32.dp,
+    /** Tree depth: a playlist's groups sit one indent in from their parent row. */
+    indent: Dp = 0.dp,
     group: ChannelGroup,
     selected: Boolean,
     showCount: Boolean,
@@ -3620,27 +3665,17 @@ private fun GroupItem(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(liveCorner())
-    // Tiles like the channel rows; the group on screen is tinted, with a thin accent outline.
-    val colors = liveCellColors(
-        focused = focused,
-        idle = if (selected) NuvioTheme.colors.FocusBackground else guideSurface(),
-        idleText = if (selected) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
-    )
+    // No tile of its own: the group sits on the page background, and only the group on
+    // screen (or the focused one) is filled — TiviMate's selected 2D3B44, no outlines.
+    val highlighted = focused || selected || moving
+    val background = if (highlighted) NuvioTheme.colors.FocusBackground else Color.Transparent
+    val textColor = if (highlighted) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(tileHeight)
             .clip(shape)
-            .background(colors.background)
-            .border(
-                if (focused) 2.dp else 1.dp,
-                when {
-                    focused -> colors.border
-                    selected -> NuvioTheme.colors.Secondary.copy(alpha = 0.8f)
-                    else -> GuideGlassEdge
-                },
-                shape
-            )
+            .background(background)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
@@ -3654,13 +3689,13 @@ private fun GroupItem(
             .padding(end = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(12.dp + indent))
         LiveText(
             group.title,
             modifier = Modifier.weight(1f),
-            color = colors.text,
+            color = textColor,
             size = gsp(14f),
-            weight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            weight = if (highlighted) FontWeight.Medium else FontWeight.Normal,
             marquee = focused
         )
         if (visible != null) {
@@ -3668,7 +3703,7 @@ private fun GroupItem(
                 imageVector = if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                 contentDescription = if (visible) "Shown" else "Hidden",
                 tint = when {
-                    focused -> colors.text.copy(alpha = if (visible) 1f else 0.6f)
+                    focused -> textColor.copy(alpha = if (visible) 1f else 0.6f)
                     visible -> NuvioTheme.colors.Secondary
                     else -> NuvioTheme.colors.TextTertiary
                 },
@@ -3677,7 +3712,7 @@ private fun GroupItem(
         } else if (group.locked) {
             Icon(Icons.Default.Lock, contentDescription = "Locked", tint = focusedSecondaryTextColor(focused), modifier = Modifier.size(gdp(14f)))
         } else if (moving) {
-            LiveText("⇅", color = colors.text, size = gsp(16f), weight = FontWeight.Medium)
+            LiveText("⇅", color = textColor, size = gsp(16f), weight = FontWeight.Medium)
         } else if (showCount && group.id != ChannelGroup.SEARCH) {
             LiveText(group.count.toString(), color = focusedSecondaryTextColor(focused), size = gsp(12f))
         }
