@@ -1375,11 +1375,6 @@ private fun SearchInputField(
             .height(56.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(NuvioTheme.colors.BackgroundCard)
-            .border(
-                width = if (isFieldFocused) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
-                color = if (isFieldFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
-                shape = RoundedCornerShape(14.dp)
-            )
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
