@@ -1726,13 +1726,12 @@ private fun LegacySidebarScaffold(
     }
 
     val sidebarTokens = NuvioComponents.tokens.sidebar
-    // Live TV fork: the guide and Sports are full-bleed pages — they keep the compact icon
-    // rail so the EPG / game grid gets the width (iptv-design puts a 118 px rail there).
-    // Every other page keeps the macOS panel from the harness docked, so the menu is always
-    // readable and never covers content.
-    // One rail everywhere: Live TV and Sports used to keep the 72 dp icon rail, which made the
-    // menu change shape (and disappear into a compact rail) as you moved between pages.
-    val dockedPanel = !sidebarCollapsed
+    // Browse model: the side menu is a 72 dp icon rail on every page, never a permanent panel.
+    // Pressing Left (or giving it focus) opens the labelled panel — the drawer's Open state
+    // animates it over the content — and closing it leaves the compact rail again. Content is
+    // only ever offset by the compact rail, so a page never loses 156 dp of width to a menu it
+    // isn't using. (The old dockedPanel flag kept the full macOS panel visible on every page.)
+    val dockedPanel = false
     val closedDrawerWidth = when {
         sidebarCollapsed -> NuvioTheme.spacing.none
         dockedPanel -> sidebarTokens.dockedWidth
@@ -2036,11 +2035,13 @@ private fun LegacySidebarScaffold(
     ) {
         // Applied per root destination (not on the NavHost container) so it only changes
         // with the collapse setting, never during a navigation transition.
+        // Browse: content starts after the compact 72 dp rail (never after a docked panel).
+        // Watch: the rail is gone and the video (guide player or any player route) owns the
+        // whole screen, so the content inset is zero.
         val rootContentInset by animateDpAsState(
             targetValue = when {
                 sidebarCollapsed -> NuvioTheme.spacing.none
-                // Docked macOS panel: content starts after the whole panel, not after the rail.
-                dockedPanel -> NuvioComponents.tokens.sidebar.dockedWidth
+                liveTvFullscreen -> 0.dp
                 else -> NuvioLayout.tokens.sidebarContentOffset
             },
             animationSpec = tween(NuvioMotion.tokens.durations.medium),
