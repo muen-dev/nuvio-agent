@@ -478,8 +478,8 @@ data class LiveTvSettings(
     val onDemandAddonPosters: Boolean = true,
     /** Several playlists: list each playlist's groups under a foldable heading. */
     val groupPlaylistHeadings: Boolean = true,
-    /** Channel name editor (TiviMate style): prefixes/suffixes to remove, comma-separated. */
-    val nameRemovals: String = "",
+    /** Channel name editor (TiviMate style): prefixes/suffixes to remove, comma-separated. Blank = [ChannelNameEditor.DEFAULT]. */
+    val nameRemovals: String = ChannelNameEditor.DEFAULT,
     /** Also take those prefixes/suffixes off group names (off by default). */
     val cleanGroupNames: Boolean = false,
     /** Hidden developer tools (Test poster lookup). Turned on with a secret word. */
@@ -737,6 +737,10 @@ val LiveTvSettings.effectiveStartPage: String
  * "24/7", "FHD") from the start or end of channel names, along with the separator next to it
  * (":", "|", "-", "/", brackets or spaces). Matching ignores case; the text must be a whole word
  * or symbol group, so "US" never cuts the start of "USA Network".
+ *
+ * [DEFAULT] is what an empty setting means: country/region tags and quality tags disappear out of
+ * the box. It is applied while the user has never saved the field, so clearing the field on purpose
+ * still turns cleaning off (see LiveTvPreferences, the "cleared" marker).
  */
 object ChannelNameEditor {
 
@@ -813,7 +817,9 @@ object ChannelNameEditor {
     /**
      * Terms a playlist uses as a prefix with just a space after it ("USA ESPN", "USA CNN"): five
      * or more of its channels start that way. Then the space alone counts as the separator.
-     * Otherwise it doesn't, so a lone "USA Network" keeps its name.
+     * Otherwise it doesn't, so a lone "USA Network" keeps its name. A name like "US | A&E" is not
+     * counted (and is never shortened this way): the pipe after the space is a separator, and
+     * leaving it behind ("| A&E") would be worse than the tag.
      */
     fun spacePrefixes(names: Collection<String>, terms: List<String>): Set<String> {
         val words = terms.filter { t -> t.all { it.isLetter() } }.map { it.lowercase() }
@@ -821,7 +827,13 @@ object ChannelNameEditor {
         val counts = HashMap<String, Int>()
         for (n in names) {
             val l = n.trimStart { !it.isLetterOrDigit() }.lowercase()
-            for (w in words) if (l.startsWith("$w ") && l.length > w.length + 1) counts[w] = (counts[w] ?: 0) + 1
+            for (w in words) {
+                if (l.startsWith("$w ") && l.length > w.length + 1 &&
+                    l[w.length + 1].isLetterOrDigit()
+                ) {
+                    counts[w] = (counts[w] ?: 0) + 1
+                }
+            }
         }
         return counts.filterValues { it >= 5 }.keys
     }
@@ -833,7 +845,9 @@ object ChannelNameEditor {
         if (spacePrefixes.isNotEmpty()) {
             val body = start.trimStart { !it.isLetterOrDigit() }
             val l = body.lowercase()
-            spacePrefixes.firstOrNull { l.startsWith("$it ") }?.let { w ->
+            spacePrefixes.firstOrNull { w ->
+                l.startsWith("$w ") && body.getOrNull(w.length + 1)?.isLetterOrDigit() == true
+            }?.let { w ->
                 val rest = body.substring(w.length).trim()
                 if (rest.isNotBlank()) start = rest
             }
@@ -861,8 +875,17 @@ object ChannelNameEditor {
         return out
     }
 
-    /** Common ones, for "Add common prefixes and suffixes". */
-    const val COMMON = "USA, US, UK, CA, AU, 24/7, FHD, HD, SD, UHD, 4K, HEVC, RAW, VIP, ᴴᴰ, ᵁᴴᴰ, ᶠᴴᴰ"
+    /**
+     * What an empty setting means: country/region tags used with a separator ("US | A&E",
+     * "Sky UK", "ESPN (US)") and the usual quality tags come off. Every entry has to be supported
+     * by the patterns above, so a bare word is never cut in half and a name is only shortened when
+     * a real name is left over.
+     */
+    const val DEFAULT = "US, UK, USA, CA, AU, DE, FR, ES, IT, NL, BR, MX, IN, PK, TR, AR, JP, KR, CN, RU, " +
+        "PL, PT, SE, NO, DK, FI, IE, NZ, ZA, HD, FHD, UHD, 4K, SD, 24/7, HEVC, RAW, VIP, ᴴᴰ, ᵁᴴᴰ, ᶠᴴᴰ"
+
+    /** Same list; kept for the "Add common prefixes and suffixes" row. */
+    const val COMMON = DEFAULT
 }
 
 

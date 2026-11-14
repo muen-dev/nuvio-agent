@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.nuvio.tv.livetv.model.ChannelNameEditor
 import com.nuvio.tv.livetv.model.ChannelSort
 import com.nuvio.tv.livetv.model.matchFrameRate
 import com.nuvio.tv.livetv.model.CustomGroup
@@ -170,6 +171,8 @@ class LiveTvPreferences @Inject constructor(
         /** This TV only: ids of playlists and guides removed here, not yet passed on by sync. */
         val removedSources = stringSetPreferencesKey("removed_sources")
         val nameRemovals = stringPreferencesKey("name_removals")
+        /** Set once the user saves an empty channel-name cleanup on purpose: keep it off (no default list). */
+        val nameRemovalsCleared = booleanPreferencesKey("name_removals_cleared")
         val cleanGroupNames = booleanPreferencesKey("clean_group_names")
         val developerTools = booleanPreferencesKey("developer_tools")
         val browseByChannelName = booleanPreferencesKey("browse_by_channel_name")
@@ -394,6 +397,10 @@ class LiveTvPreferences @Inject constructor(
 
     private fun buildSettings(p: Preferences): LiveTvSettings {
         val d = LiveTvSettings()
+        // Migration/default: a field that was never saved (or saved blank before the default list
+        // existed) means the built-in list. Once the user clears it on purpose, "cleared" keeps it
+        // empty. A value the user typed always wins.
+        val storedRemovals = p[Keys.nameRemovals]
         return LiveTvSettings(
             showInSidebar = p[Keys.showInSidebar] ?: d.showInSidebar,
             showChannelNames = p[Keys.showNames] ?: d.showChannelNames,
@@ -480,7 +487,11 @@ class LiveTvPreferences @Inject constructor(
             searchPreview = p[Keys.searchPreview] ?: d.searchPreview,
             onDemandAddonPosters = p[Keys.onDemandAddonPosters] ?: d.onDemandAddonPosters,
             groupPlaylistHeadings = p[Keys.groupPlaylistHeadings] ?: d.groupPlaylistHeadings,
-            nameRemovals = p[Keys.nameRemovals] ?: d.nameRemovals,
+            nameRemovals = when {
+                !storedRemovals.isNullOrBlank() -> storedRemovals.trim()
+                p[Keys.nameRemovalsCleared] == true -> ""
+                else -> ChannelNameEditor.DEFAULT
+            },
             cleanGroupNames = p[Keys.cleanGroupNames] ?: d.cleanGroupNames,
             developerTools = p[Keys.developerTools] ?: d.developerTools,
             browseByChannelName = p[Keys.browseByChannelName] ?: d.browseByChannelName,
@@ -818,6 +829,7 @@ class LiveTvPreferences @Inject constructor(
         p[Keys.onDemandAddonPosters] = s.onDemandAddonPosters
         p[Keys.groupPlaylistHeadings] = s.groupPlaylistHeadings
         p[Keys.nameRemovals] = s.nameRemovals
+        p[Keys.nameRemovalsCleared] = s.nameRemovals.isBlank()
         p[Keys.cleanGroupNames] = s.cleanGroupNames
         p[Keys.developerTools] = s.developerTools
         p[Keys.browseByChannelName] = s.browseByChannelName
