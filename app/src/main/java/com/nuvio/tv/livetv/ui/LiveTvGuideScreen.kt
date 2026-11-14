@@ -2519,15 +2519,50 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(112.dp)
+            .height(150.dp)
             .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(16.dp))
             .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 16.dp else 20.dp)
     ) {
+        // TiviMate: the live preview is the big block on the left of the info band.
+        if (showPreview) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(liveCorner()))
+                    .background(Color.Black)
+            ) {
+                // The video itself is drawn by the guide, over this spot (one view for the
+                // preview and full screen); this just reports where the preview window is.
+                Box(Modifier.fillMaxSize().onGloballyPositioned { onPreviewBounds(it.boundsInRoot()) })
+                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onPreviewBounds(null) } }
+                val overlay = when {
+                    playingKey == null -> "Press OK on a channel to preview"
+                    playbackError != null -> null // shown with its reason below
+                    playbackBuffering -> "Loading…"
+                    else -> null
+                }
+                overlay?.let {
+                    LiveText(it, modifier = Modifier.align(Alignment.Center), color = NuvioTheme.colors.TextSecondary, size = 14.sp)
+                }
+                playbackError?.let {
+                    PlayerStatusMessage("Reconnecting…", it, modifier = Modifier.align(Alignment.Center), compact = true)
+                }
+                catchupTitle?.let {
+                    LiveText(
+                        "ARCHIVE · $it",
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                            .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                        size = 12.sp
+                    )
+                }
+            }
+        }
         // Posters off: just the channel logo, in a logo-shaped space (not a poster box).
-        if (settings.showProgramDetails && channel != null && !settings.showPosters) {
+        if (settings.showProgramDetails && channel != null && !settings.showPosters && !showPreview) {
             Box(
                 modifier = Modifier.width(if (small) 96.dp else 130.dp).fillMaxHeight(),
                 contentAlignment = Alignment.Center
@@ -2536,7 +2571,7 @@ private fun GuideHeader(
             }
         }
         // Poster of the highlighted show (channel logo when there isn't one).
-        if (settings.showProgramDetails && channel != null && settings.showPosters) {
+        if (settings.showProgramDetails && channel != null && settings.showPosters && !showPreview) {
             val posterShape = RoundedCornerShape(liveCorner())
             Box(
                 modifier = Modifier
@@ -2653,41 +2688,6 @@ private fun GuideHeader(
             GuideRecordingsButton(onOpen = onRecordings, onDown = onGearDown)
             Spacer(Modifier.width(6.dp))
             GuideGearButton(Modifier.focusRequester(gearFocus), onOpen = onGear, onDown = onGearDown)
-        }
-        // Preview only (info panel off): keep it at the right, as usual.
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(liveCorner()))
-                    .background(Color.Black)
-            ) {
-                // The video itself is drawn by the guide, over this spot (one view for the
-                // preview and full screen); this just reports where the preview window is.
-                Box(Modifier.fillMaxSize().onGloballyPositioned { onPreviewBounds(it.boundsInRoot()) })
-                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onPreviewBounds(null) } }
-                val overlay = when {
-                    playingKey == null -> "Press OK on a channel to preview"
-                    playbackError != null -> null // shown with its reason below
-                    playbackBuffering -> "Loading…"
-                    else -> null
-                }
-                overlay?.let {
-                    LiveText(it, modifier = Modifier.align(Alignment.Center), color = NuvioTheme.colors.TextSecondary, size = 14.sp)
-                }
-                playbackError?.let {
-                    PlayerStatusMessage("Reconnecting…", it, modifier = Modifier.align(Alignment.Center), compact = true)
-                }
-                catchupTitle?.let {
-                    LiveText(
-                        "ARCHIVE · $it",
-                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 2.dp),
-                        size = 12.sp
-                    )
-                }
-            }
         }
     }
 }
