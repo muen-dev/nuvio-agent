@@ -1910,12 +1910,15 @@ private fun LegacySidebarScaffold(
                                         )
                                     }
                                 }
-                            } else {
+                            } else if (!dockedPanel) {
+                                // Live TV fork: the docked panel has no wordmark (the iptv-design
+                                // harness puts the profile there; with one profile the panel simply
+                                // starts with the menu).
                                 BrandWordmark(
                                     contentDescription = stringResource(R.string.app_name),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(if (dockedPanel) 22.dp else 42.dp)
+                                        .height(42.dp)
                                 )
                             }
                         }

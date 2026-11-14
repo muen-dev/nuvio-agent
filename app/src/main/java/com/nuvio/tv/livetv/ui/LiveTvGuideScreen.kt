@@ -2519,11 +2519,11 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (small) 116.dp else 176.dp)
-            .padding(start = 80.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
+            .height(98.dp)
+            .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
-            .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(if (small) 16.dp else 20.dp))
-            .padding(horizontal = 18.dp, vertical = if (small) 8.dp else 14.dp),
+            .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(16.dp))
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 16.dp else 20.dp)
     ) {
         // Posters off: just the channel logo, in a logo-shaped space (not a poster box).
@@ -2565,21 +2565,30 @@ private fun GuideHeader(
         val hid = remember(settings.guideInfoHidden) { BarPart.parse(settings.guideInfoHidden) }
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (settings.showProgramDetails && channel != null) {
-                if (!small && (GuideInfoPart.CHANNEL !in hid || GuideInfoPart.TAGS !in hid)) {
+                // iptv-design info band: one title line (with the channel number and the LIVE /
+                // CATCH-UP tags inline), one meta line, progress, description. The old separate
+                // channel line is gone — it repeated the title and made the panel ~60 px taller
+                // than the harness, which cost the guide a channel.
+                val p = rememberShowDetails(channel.key, block?.program)
+                if (GuideInfoPart.TITLE !in hid) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (GuideInfoPart.CHANNEL !in hid) {
-                        if (settings.showChannelLogos) {
-                            ChannelLogo(channel.logo, 28.dp)
+                        if (GuideInfoPart.CHANNEL !in hid && settings.showChannelNumbers) {
+                            LiveText(
+                                channel.number.toString(),
+                                color = NuvioTheme.colors.TextSecondary,
+                                size = 18.sp,
+                                weight = FontWeight.Medium
+                            )
                             Spacer(Modifier.width(10.dp))
                         }
-                        val label = buildString {
-                            if (settings.showChannelNumbers) append("${channel.number}  ")
-                            append(channel.name)
-                            playlistName?.let { append("  ·  $it") }
-                        }
-                        LiveText(label, color = NuvioTheme.colors.TextSecondary, size = 14.sp, weight = FontWeight.Medium)
-                        }
-                        // On now (red LIVE tag) and catch-up, as tags beside the channel.
+                        LiveText(
+                            text = p?.title?.let { titleMarks(it).title } ?: channel.name,
+                            modifier = Modifier.weight(1f, fill = false),
+                            size = 18.sp,
+                            weight = FontWeight.Medium,
+                            maxLines = 1,
+                            marquee = true
+                        )
                         if (GuideInfoPart.TAGS !in hid && block != null && now in block.startMs until block.stopMs) {
                             Spacer(Modifier.width(10.dp))
                             LiveTag("LIVE", LIVE_RED, Color.White)
@@ -2590,19 +2599,7 @@ private fun GuideHeader(
                                 Modifier.border(1.dp, NuvioTheme.colors.Border, RoundedCornerShape(5.dp)))
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                }
-                val p = rememberShowDetails(channel.key, block?.program)
-                if (GuideInfoPart.TITLE !in hid) {
-                    LiveText(
-                        text = p?.title?.let { titleMarks(it).title } ?: channel.name,
-                        modifier = Modifier.fillMaxWidth(),
-                        size = if (small) 22.sp else 28.sp,
-                        weight = FontWeight.Medium,
-                        maxLines = 1,
-                        marquee = true
-                    )
-                    Spacer(Modifier.height(if (small) 2.dp else 4.dp))
+                    Spacer(Modifier.height(4.dp))
                 }
                 if (block != null) {
                     val meta = buildList {
@@ -2612,10 +2609,10 @@ private fun GuideHeader(
                         if (GuideInfoPart.CATEGORY !in hid) p?.category?.let { add(it) }
                         // The standard panel shows catch-up as a tag; the small one has no room for it.
                         if (small && channel.catchup != null) add("Catch-up")
-                        // The small info panel has no channel line, so the playlist goes here.
-                        if (small) playlistName?.let { add(it) }
+                        // The channel line that used to carry this is gone; the meta line owns it.
+                        playlistName?.let { add(it) }
                     }.joinToString("  ·  ")
-                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = if (small) 13.sp else 14.sp)
+                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = 10.sp)
                     if (GuideInfoPart.PROGRESS !in hid && now in block.startMs until block.stopMs) {
                         Spacer(Modifier.height(if (small) 4.dp else 6.dp))
                         ProgressBar(fraction = ((now - block.startMs).toFloat() / (block.stopMs - block.startMs).coerceAtLeast(1)).coerceIn(0f, 1f))
@@ -2626,7 +2623,7 @@ private fun GuideHeader(
                 val about = rememberChannelAbout(channel, p)
                 if (GuideInfoPart.DESCRIPTION !in hid && about != null) {
                     aboutLine(about).takeIf { it.isNotBlank() }?.let {
-                        LiveText(it, color = NuvioTheme.colors.TextSecondary, size = if (small) 13.sp else 14.sp)
+                        LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 10.sp)
                         Spacer(Modifier.height(if (small) 2.dp else 4.dp))
                     }
                 }
@@ -2634,7 +2631,7 @@ private fun GuideHeader(
                 // two on the standard one, however much room there was).
                 if (GuideInfoPart.DESCRIPTION in hid) Spacer(Modifier.weight(1f))
                 else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val textSize = if (small) 13.sp else 14.sp
+                    val textSize = 10.sp
                     val lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { textSize.toDp() } * 1.45f
                     val lines = (maxHeight / lineHeight).toInt().coerceIn(1, 8)
                     ScrollingDescription(
