@@ -26,8 +26,16 @@ fun contentStartDp(gutter: Dp = 24.dp, fallback: Dp = 84.dp): Dp {
 
 /**
  * Extra left padding a page needs when it already insets itself by [baseInset] (the value it was
- * tuned to under the 72 dp rail). 0 when the sidebar is collapsed or the page keeps the rail.
+ * tuned to under the 72 dp rail).
+ *
+ * The panel is never docked in the browse model: it is a 72 dp icon rail that expands over the
+ * content when it takes focus. So the only time a page needs extra width is when a panel really
+ * is docked ([LocalDockedSidebarWidth] > 0); otherwise this is 0, so a page that already starts
+ * after the compact rail (Settings: base 0, Live TV: base 80) gets no stray inset.
  */
 @Composable
-fun dockedInsetExtra(baseInset: Dp): Dp =
-    (contentStartDp() - baseInset).coerceAtLeast(0.dp)
+fun dockedInsetExtra(baseInset: Dp): Dp {
+    val docked = LocalDockedSidebarWidth.current
+    if (docked <= 0.dp) return 0.dp
+    return (docked + 24.dp - baseInset).coerceAtLeast(0.dp)
+}
