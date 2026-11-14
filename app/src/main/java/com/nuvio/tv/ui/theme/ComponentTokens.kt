@@ -26,6 +26,9 @@ data class NuvioRowComponentTokens(
 data class NuvioSidebarComponentTokens(
     val legacyCollapsedWidth: Dp,
     val legacyExpandedWidth: Dp,
+    // Live TV fork: the macOS-style panel that stays docked on content pages (home, search,
+    // library, settings…). Sits between the icon rail and Nuvio's old expanded drawer width.
+    val dockedWidth: Dp,
     val collapsedWidth: Dp,
     val expandedWidth: Dp,
     val itemHeight: Dp,
@@ -133,6 +136,7 @@ object NuvioComponents {
         sidebar = NuvioSidebarComponentTokens(
             legacyCollapsedWidth = 72.dp,
             legacyExpandedWidth = 196.dp,
+            dockedWidth = 196.dp,
             collapsedWidth = 184.dp,
             expandedWidth = 230.dp,
             itemHeight = 52.dp,

@@ -234,6 +234,9 @@ import kotlinx.coroutines.launch
 
 val LocalSidebarExpanded = compositionLocalOf { false }
 val LocalRootContentInset = compositionLocalOf { 0.dp }
+// Live TV fork: width of the docked macOS panel (0 when the page keeps the compact icon rail).
+// Pages that draw their own full-bleed chrome read this instead of guessing from the rail inset.
+val LocalDockedSidebarWidth = compositionLocalOf { 0.dp }
 
 /** Opens Nuvio's side menu from a screen (used by Live TV's back button). */
 val LocalOpenSidebar = compositionLocalOf<() -> Unit> { {} }
@@ -1723,8 +1726,19 @@ private fun LegacySidebarScaffold(
     }
 
     val sidebarTokens = NuvioComponents.tokens.sidebar
-    val closedDrawerWidth = if (sidebarCollapsed) NuvioTheme.spacing.none else sidebarTokens.legacyCollapsedWidth
-    val openDrawerWidth = sidebarTokens.legacyExpandedWidth
+    // Live TV fork: the guide and Sports are full-bleed pages — they keep the compact icon
+    // rail so the EPG / game grid gets the width (iptv-design puts a 118 px rail there).
+    // Every other page keeps the macOS panel from the harness docked, so the menu is always
+    // readable and never covers content.
+    val compactRailRoutes = remember { setOf(Screen.LiveTv.route, Screen.Sports.route) }
+    val dockedPanel = !sidebarCollapsed && currentRoute !in compactRailRoutes
+    val closedDrawerWidth = when {
+        sidebarCollapsed -> NuvioTheme.spacing.none
+        dockedPanel -> sidebarTokens.dockedWidth
+        else -> sidebarTokens.legacyCollapsedWidth
+    }
+    val openDrawerWidth =
+        if (dockedPanel) sidebarTokens.dockedWidth else sidebarTokens.legacyExpandedWidth
     val openDrawerItemWidth = sidebarTokens.itemWidth
 
     val focusManager = LocalFocusManager.current
@@ -1833,7 +1847,7 @@ private fun LegacySidebarScaffold(
                             }
                         }
                 ) {
-                    val isExpanded = drawerValue == DrawerValue.Open
+                    val isExpanded = drawerValue == DrawerValue.Open || dockedPanel
                     val itemWidth by animateDpAsState(
                         targetValue = if (isExpanded) openDrawerItemWidth else NuvioTheme.sizes.avatars.md,
                         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
@@ -2008,10 +2022,11 @@ private fun LegacySidebarScaffold(
         // Applied per root destination (not on the NavHost container) so it only changes
         // with the collapse setting, never during a navigation transition.
         val rootContentInset by animateDpAsState(
-            targetValue = if (sidebarCollapsed) {
-                NuvioTheme.spacing.none
-            } else {
-                NuvioLayout.tokens.sidebarContentOffset
+            targetValue = when {
+                sidebarCollapsed -> NuvioTheme.spacing.none
+                // Docked macOS panel: content starts after the whole panel, not after the rail.
+                dockedPanel -> NuvioComponents.tokens.sidebar.dockedWidth
+                else -> NuvioLayout.tokens.sidebarContentOffset
             },
             animationSpec = tween(NuvioMotion.tokens.durations.medium),
             label = "rootContentInset"
@@ -2071,6 +2086,7 @@ private fun LegacySidebarScaffold(
             CompositionLocalProvider(
                 LocalSidebarExpanded provides (drawerState.currentValue == DrawerValue.Open),
                 LocalRootContentInset provides rootContentInset,
+                LocalDockedSidebarWidth provides if (dockedPanel) NuvioComponents.tokens.sidebar.dockedWidth else 0.dp,
                 LocalContentFocusRequester provides contentFocusRequester,
                 LocalOpenSidebar provides {
                     pendingSidebarFocusRequest = true

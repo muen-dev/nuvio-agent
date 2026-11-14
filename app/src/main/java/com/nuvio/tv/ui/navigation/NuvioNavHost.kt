@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.R
 import com.nuvio.tv.LocalRootContentInset
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,24 @@ fun NuvioNavHost(
     com.nuvio.tv.livetv.sports.SportsHost(navController)
     // Live TV fork: pinned game scoreboards in the corner while something plays.
     com.nuvio.tv.livetv.sports.SportsPinsHost(navController)
+}
+
+// Live TV fork: a page that insets itself by `baseInset` (tuned for the 72 dp rail) gets the
+// extra width of the docked macOS panel from the shell, so every Live TV page clears it.
+private fun NavGraphBuilder.insetComposable(
+    route: String,
+    baseInset: androidx.compose.ui.unit.Dp = 84.dp,
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    composable(route) { entry ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = com.nuvio.tv.ui.components.dockedInsetExtra(baseInset))
+        ) {
+            content(entry)
+        }
+    }
 }
 
 // Root destinations carry the legacy sidebar inset themselves so the NavHost container
@@ -1481,7 +1500,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.Recordings.route) {
+        insetComposable(Screen.Recordings.route) {
             // Live TV fork: recorded shows, played full screen in Live TV's own player (its seek
             // bar, 30 s skips); Back comes back here.
             com.nuvio.tv.livetv.record.RecordingsScreen(
@@ -1492,7 +1511,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.Calendar.route) {
+        insetComposable(Screen.Calendar.route) {
             // Live TV fork: when your shows' new episodes and your movies come out.
             com.nuvio.tv.livetv.calendar.CalendarScreen(
                 onOpenDetail = { id, type, addonBaseUrl, season, episode ->
@@ -1700,7 +1719,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.Settings.route) {
+        insetComposable(Screen.Settings.route, baseInset = 0.dp) {
             SettingsScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onNavigateToLiveTv = { navController.navigate(Screen.LiveTvSettings.route) },

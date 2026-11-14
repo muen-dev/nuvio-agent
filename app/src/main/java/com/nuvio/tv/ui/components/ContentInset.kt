@@ -1,0 +1,33 @@
+package com.nuvio.tv.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.nuvio.tv.LocalDockedSidebarWidth
+
+/**
+ * Left edge for a page's content, in dp.
+ *
+ * Live TV fork: the macOS panel from `iptv-design` is docked on content pages, so a page has to
+ * start after the whole panel, not after the old 72 dp icon rail. Root destinations that go
+ * through `rootComposable` already get the inset from the shell; pages that draw their own
+ * full-bleed chrome (Home, On Demand and the Live TV pages) call this instead of the hardcoded
+ * 84 dp the fork used while the rail was always collapsed.
+ *
+ * When the sidebar is collapsed — or the page keeps the compact rail, as Live TV and Sports do —
+ * [fallback] is returned, which is the 84 dp (72 dp rail + 12 dp gutter) those screens were
+ * tuned to.
+ */
+@Composable
+fun contentStartDp(gutter: Dp = 24.dp, fallback: Dp = 84.dp): Dp {
+    val docked = LocalDockedSidebarWidth.current
+    return if (docked > 0.dp) docked + gutter else fallback
+}
+
+/**
+ * Extra left padding a page needs when it already insets itself by [baseInset] (the value it was
+ * tuned to under the 72 dp rail). 0 when the sidebar is collapsed or the page keeps the rail.
+ */
+@Composable
+fun dockedInsetExtra(baseInset: Dp): Dp =
+    (contentStartDp() - baseInset).coerceAtLeast(0.dp)
