@@ -1364,43 +1364,25 @@ private fun SearchInputField(
     var isVoiceButtonFocused by remember { mutableStateOf(false) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
+    // iptv-design .searchbox: one card that holds the magnifier, the text and the right-hand
+    // actions (voice, Discover, clear) instead of separate buttons beside the field.
+    var isFieldFocused by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .widthIn(max = 720.dp)
             .fillMaxWidth()
             .padding(horizontal = NuvioTheme.spacing.lg)
+            .height(56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(NuvioTheme.colors.BackgroundCard)
+            .border(
+                width = if (isFieldFocused) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
+                color = if (isFieldFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
+                shape = RoundedCornerShape(14.dp)
+            )
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showDiscoverButton) {
-            IconButton(
-                onClick = onOpenDiscover,
-                modifier = Modifier
-                    .then(
-                        discoverFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
-                    )
-                    .onFocusChanged { isDiscoverButtonFocused = it.isFocused }
-                    .size(NuvioTheme.spacing.huge)
-                    .border(
-                        width = if (isDiscoverButtonFocused) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
-                        color = if (isDiscoverButtonFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
-                        shape = RoundedCornerShape(NuvioTheme.radii.md)
-                    )
-                    .background(
-                        color = NuvioTheme.colors.BackgroundCard,
-                        shape = RoundedCornerShape(NuvioTheme.radii.md)
-                    )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Explore,
-                    contentDescription = stringResource(R.string.cd_open_discover),
-                    tint = NuvioTheme.colors.TextPrimary
-                )
-            }
-
-            Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
-        }
-
         if (showVoiceSearch) {
             val themeAccent = NuvioTheme.colors.Secondary
 
@@ -1434,7 +1416,7 @@ private fun SearchInputField(
 
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(72.dp) // extra room for rings
+                modifier = Modifier.size(44.dp) // extra room for rings
             ) {
                 // Layer 1: Pulsating ring (constant rhythm)
                 if (isVoiceListening) {
@@ -1476,10 +1458,10 @@ private fun SearchInputField(
                             isVoiceButtonFocused = it.isFocused
                             onVoiceFocusChanged(it.isFocused)
                         }
-                        .size(NuvioTheme.spacing.huge)
+                        .size(44.dp)
                         .border(
                             width = if (isVoiceButtonFocused || isVoiceListening) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
-                            color = if (isVoiceListening) themeAccent else if (isVoiceButtonFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
+                            color = if (isVoiceListening) themeAccent else if (isVoiceButtonFocused) NuvioTheme.colors.FocusRing else Color.Transparent,
                             shape = RoundedCornerShape(NuvioTheme.radii.md)
                         )
                         .background(
@@ -1498,6 +1480,8 @@ private fun SearchInputField(
             Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
         }
 
+        // Clear button, requested in review. Placed beside the field rather than as a trailing
+        // icon so it is reachable with the D-pad, matching the voice button's treatment.
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChanged,
@@ -1508,6 +1492,7 @@ private fun SearchInputField(
                     canFocus = isScreenActive
                 }
                 .onFocusChanged { focusState ->
+                    isFieldFocused = focusState.isFocused
                     onSearchFieldFocusChanged(focusState.isFocused)
                 }
                 .onPreviewKeyEvent { keyEvent ->
@@ -1557,14 +1542,6 @@ private fun SearchInputField(
             ),
             singleLine = true,
             shape = RoundedCornerShape(NuvioTheme.radii.md),
-            // iptv-design .searchbox: the magnifier sits inside the field.
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = NuvioTheme.colors.TextTertiary
-                )
-            },
             placeholder = {
                 Text(
                     text = "Search movies, shows, channels…",
@@ -1576,18 +1553,42 @@ private fun SearchInputField(
                 textDirection = TextDirection.Content
             ),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = NuvioTheme.colors.BackgroundCard,
-                unfocusedContainerColor = NuvioTheme.colors.BackgroundCard,
-                focusedIndicatorColor = NuvioTheme.colors.FocusRing,
-                unfocusedIndicatorColor = NuvioTheme.colors.Border,
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
                 focusedTextColor = NuvioTheme.colors.TextPrimary,
                 unfocusedTextColor = NuvioTheme.colors.TextPrimary,
                 cursorColor = NuvioTheme.colors.FocusRing
             )
         )
 
-        // Clear button, requested in review. Placed beside the field rather than as a trailing
-        // icon so it is reachable with the D-pad, matching the voice button's treatment.
+        if (showDiscoverButton) {
+            IconButton(
+                onClick = onOpenDiscover,
+                modifier = Modifier
+                    .then(
+                        discoverFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
+                    )
+                    .onFocusChanged { isDiscoverButtonFocused = it.isFocused }
+                    .size(44.dp)
+                    .border(
+                        width = if (isDiscoverButtonFocused) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
+                        color = if (isDiscoverButtonFocused) NuvioTheme.colors.FocusRing else Color.Transparent,
+                        shape = RoundedCornerShape(NuvioTheme.radii.md)
+                    )
+                    .background(color = Color.Transparent, shape = RoundedCornerShape(NuvioTheme.radii.md))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Explore,
+                    contentDescription = stringResource(R.string.cd_open_discover),
+                    tint = NuvioTheme.colors.TextPrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
+        }
+
         if (query.isNotEmpty()) {
             var isClearButtonFocused by remember { mutableStateOf(false) }
             Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
@@ -1599,16 +1600,13 @@ private fun SearchInputField(
                 },
                 modifier = Modifier
                     .onFocusChanged { isClearButtonFocused = it.isFocused }
-                    .size(NuvioTheme.spacing.huge)
+                    .size(44.dp)
                     .border(
                         width = if (isClearButtonFocused) NuvioTheme.spacing.xxs else NuvioTheme.spacing.hairline,
-                        color = if (isClearButtonFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border,
+                        color = if (isClearButtonFocused) NuvioTheme.colors.FocusRing else Color.Transparent,
                         shape = RoundedCornerShape(NuvioTheme.radii.md)
                     )
-                    .background(
-                        color = NuvioTheme.colors.BackgroundCard,
-                        shape = RoundedCornerShape(NuvioTheme.radii.md)
-                    )
+                    .background(color = Color.Transparent, shape = RoundedCornerShape(NuvioTheme.radii.md))
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
