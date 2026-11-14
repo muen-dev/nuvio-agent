@@ -1180,7 +1180,7 @@ private fun LiveTvGuideScreenBody(
                 if (groupsWidth > 1.dp) androidx.compose.runtime.CompositionLocalProvider(LocalGuideScale provides guideScale(settings)) { GroupColumn(
                     width = groupsWidth,
                     // A channel row's height minus its 2dp above and below.
-                    tileHeight = guideRowHeight(settings) - 4.dp,
+                    tileHeight = guideRowHeight(settings),
                     groups = when {
                         groupVisibilityList != null -> groupVisibilityList!!
                         groupReorderMode -> ui.groups.filter { it.special } + groupWorking.map { g ->
@@ -2759,7 +2759,7 @@ private fun GuideRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(rowHeight)
-            .padding(vertical = 2.dp)
+            // TiviMate: rows sit flush with a hairline between them, not separated pills.
             .graphicsLayer { alpha = if (visible == false) 0.45f else 1f }
             .then(if (onToggleVisibility != null) Modifier.clickable(onClick = onToggleVisibility) else Modifier)
     ) {
