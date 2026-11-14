@@ -136,13 +136,13 @@ object NuvioComponents {
         sidebar = NuvioSidebarComponentTokens(
             legacyCollapsedWidth = 72.dp,
             legacyExpandedWidth = 196.dp,
-            dockedWidth = 196.dp,
+            dockedWidth = 140.dp,
             collapsedWidth = 184.dp,
             expandedWidth = 230.dp,
-            itemHeight = 52.dp,
-            itemWidth = 148.dp,
+            itemHeight = 26.dp,
+            itemWidth = 122.dp,
             iconSize = 22.dp,
-            leadingVisual = 34.dp,
+            leadingVisual = 22.dp,
             panelRadius = 30.dp,
             contentGap = 14.dp
         ),

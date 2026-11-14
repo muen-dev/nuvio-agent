@@ -539,8 +539,9 @@ internal fun ModernRowSection(
         )
     ) {
         val titleMediumStyle = MaterialTheme.typography.titleMedium
+        // iptv-design .row-title: 21 px -> 10.5 sp.
         val rowTitleStyle = remember(titleMediumStyle) {
-            titleMediumStyle.copy(fontWeight = FontWeight.Medium)
+            titleMediumStyle.copy(fontWeight = FontWeight.Medium, fontSize = 10.5.sp, lineHeight = 14.sp)
         }
         val rowTitle = row.title
         val textColor = NuvioTheme.colors.TextPrimary

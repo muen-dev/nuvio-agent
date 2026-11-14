@@ -50,6 +50,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -362,7 +363,8 @@ private fun HeroTitleContent(
 ) {
     val preview = previewProvider() ?: return
     val highlighterEnabled = LocalRecompositionHighlighterEnabled.current
-    val descriptionMaxLines = 4
+    // iptv-design .hero-desc: -webkit-line-clamp:2.
+    val descriptionMaxLines = 2
     val descriptionScale = if (portraitMode) 0.90f else 1f
     val titleScale = if (portraitMode) 0.92f else 1f
     val metaScale = 1f
@@ -371,11 +373,22 @@ private fun HeroTitleContent(
     val imdbMetaSpacing = NuvioTheme.spacing.xs * metaScale
     val context = LocalContext.current
     val density = LocalDensity.current
-    val headlineLarge = MaterialTheme.typography.headlineLarge
-    val labelMedium = MaterialTheme.typography.labelMedium
-    val bodyMedium = MaterialTheme.typography.bodyMedium
-    val logoMaxWidthPx = remember(density) { with(density) { 220.dp.roundToPx() } }
-    val logoHeightPx = remember(density) { with(density) { 100.dp.roundToPx() } }
+    // iptv-design app-page type: .hero-title 46 px, .hero-meta 14 px, .hero-desc 15 px.
+    // The harness canvas is 1920 device px and the TV runs at 2x, so px / 2 = sp.
+    val headlineLarge = MaterialTheme.typography.headlineLarge.copy(
+        fontSize = 23.sp,
+        lineHeight = 24.sp
+    )
+    val labelMedium = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 7.sp,
+        lineHeight = 10.sp
+    )
+    val bodyMedium = MaterialTheme.typography.bodyMedium.copy(
+        fontSize = 7.5.sp,
+        lineHeight = 11.5.sp
+    )
+    val logoMaxWidthPx = remember(density) { with(density) { 380.dp.roundToPx() } }
+    val logoHeightPx = remember(density) { with(density) { 24.dp.roundToPx() } }
 
     val logoModel = remember(context, preview.logo, logoMaxWidthPx, logoHeightPx) {
         preview.logo?.let {
@@ -419,8 +432,8 @@ private fun HeroTitleContent(
                 contentDescription = preview.title,
                 onError = { logoLoadFailed = true },
                 modifier = Modifier
-                    .height(100.dp)
-                    .widthIn(min = 100.dp, max = 220.dp)
+                    .height(24.dp)
+                    .widthIn(min = 60.dp, max = 380.dp)
                     .fillMaxWidth(),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart

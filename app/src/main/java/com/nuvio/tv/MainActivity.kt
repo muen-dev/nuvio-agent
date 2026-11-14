@@ -1831,7 +1831,11 @@ private fun LegacySidebarScaffold(
                         .fillMaxHeight()
                         .width(drawerWidth)
                         .background(NuvioTheme.colors.Background)
-                        .padding(NuvioTheme.spacing.card.outer)
+                        // iptv-design .appnav: 26px 18px 22px -> 13 / 9 / 11 dp.
+                        .padding(
+                            horizontal = if (dockedPanel) 9.dp else NuvioTheme.spacing.card.outer,
+                            vertical = if (dockedPanel) 13.dp else NuvioTheme.spacing.card.outer
+                        )
                         .selectableGroup()
                         .onPreviewKeyEvent { keyEvent ->
                             if (keyEvent.type == KeyEventType.KeyDown) {
@@ -1860,7 +1864,7 @@ private fun LegacySidebarScaffold(
                                 .align(Alignment.TopStart)
                                 .fillMaxWidth()
                         ) {
-                            Spacer(modifier = Modifier.height(30.dp))
+                            Spacer(modifier = Modifier.height(if (dockedPanel) 0.dp else 30.dp))
                             if (showProfileSelector && activeProfileName.isNotEmpty()) {
                                 var isProfileFocused by remember { mutableStateOf(false) }
                                 val profileItemShape = NuvioTheme.shapes.navItem
@@ -1911,7 +1915,7 @@ private fun LegacySidebarScaffold(
                                     contentDescription = stringResource(R.string.app_name),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(42.dp)
+                                        .height(if (dockedPanel) 22.dp else 42.dp)
                                 )
                             }
                         }
@@ -1965,16 +1969,23 @@ private fun LegacySidebarScaffold(
                                             if (i > 0) drawerItems.getOrNull(i - 1)?.let { p -> drawerItemFocusRequesters[p.route]?.let { up = it } }
                                         }
                                         .width(itemWidth)
-                                        .offset(x = NuvioTheme.spacing.md)
+                                        .offset(x = if (dockedPanel) 0.dp else NuvioTheme.spacing.md)
                                 )
                             }
                         }
                     }
+                    // Docked harness: .an-item 26 dp + .an-items gap 1 dp.
+                    val itemPitch = if (dockedPanel) {
+                        NuvioComponents.tokens.sidebar.itemHeight + 1.dp
+                    } else {
+                        46.dp
+                    }
+                    val itemGap = if (dockedPanel) 1.dp else 4.dp
                     Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .fillMaxSize()
-                            .padding(top = 92.dp, bottom = 8.dp)
+                            .padding(top = if (dockedPanel) 36.dp else 92.dp, bottom = 8.dp)
                     ) {
                         // Shrinks a little to fit when the pages don't (Settings → Menu & Features).
                         val fitMenu = com.nuvio.tv.livetv.ui.LocalSideMenuFit.current
@@ -1987,7 +1998,7 @@ private fun LegacySidebarScaffold(
                             // macOS-style nav: centre the page cluster between the profile and
                             // the pinned Settings row when every page fits.
                             val mainMenuItems = drawerItems.filter { !it.pinnedBottom }
-                            val menuTopPad = ((room - 46.dp * mainMenuItems.size) / 2)
+                            val menuTopPad = ((room - itemPitch * mainMenuItems.size) / 2)
                                 .coerceAtLeast(0.dp)
                             Column(
                                 modifier = Modifier
@@ -2001,7 +2012,7 @@ private fun LegacySidebarScaffold(
                                         .fillMaxWidth()
                                         .padding(top = menuTopPad)
                                         .shrinkToFit(fitMenu, room, 0f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(itemGap),
                                     horizontalAlignment = Alignment.Start
                                 ) {
                                     mainMenuItems.forEach { renderItem(it) }
@@ -2009,7 +2020,7 @@ private fun LegacySidebarScaffold(
                             }
                         }
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(itemGap),
                             horizontalAlignment = Alignment.Start
                         ) {
                             drawerItems.filter { it.pinnedBottom }.forEach { renderItem(it) }
@@ -2154,11 +2165,22 @@ private fun LegacySidebarButton(
         label = "legacySidebarItemScale"
     )
 
+    // Live TV fork: the docked panel uses the iptv-design harness metrics (.an-item in
+    // iptv-design/styles.css: 52 px row, 36 px icon tile, 17 px label) halved to dp, because
+    // the panel is 280 device px = 140 dp at the TV's 2x density.
+    val tileSize = if (expanded) 18.dp else 36.dp
+    val tileRadius = if (expanded) 5.dp else 10.dp
+    val tileOffset = if (expanded) 4.5.dp else 6.dp
+    val tileIconSize = if (expanded) 10.5.dp else NuvioComponents.tokens.sidebar.iconSize
+    val tileIconOffset = if (expanded) 8.25.dp else 13.dp
+    val labelStart = if (expanded) 29.dp else 54.dp
+    val labelSize = if (expanded) 8.5.sp else null
+
     Card(
         onClick = onClick,
         modifier = modifier
             // Live TV fork: slimmer items, so every page fits in the one menu.
-            .height(42.dp)
+            .height(if (expanded) NuvioComponents.tokens.sidebar.itemHeight else 42.dp)
             .graphicsLayer {
                 scaleX = itemScale
                 scaleY = itemScale
@@ -2194,9 +2216,9 @@ private fun LegacySidebarButton(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = 6.dp)
-                    .size(36.dp)
-                    .background(Color(0xFFF2F4F6), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .offset(x = tileOffset)
+                    .size(tileSize)
+                    .background(Color(0xFFF2F4F6), androidx.compose.foundation.shape.RoundedCornerShape(tileRadius))
             )
         }
         DrawerItemIcon(
@@ -2205,16 +2227,16 @@ private fun LegacySidebarButton(
             tint = if (expanded && selected) Color(0xFF0B0C0E) else iconTint,
             brush = selectedCollapsedIconBrush,
             modifier = Modifier
-                .size(NuvioComponents.tokens.sidebar.iconSize)
+                .size(tileIconSize)
                 .align(Alignment.CenterStart)
-                .offset(x = 13.dp)
+                .offset(x = tileIconOffset)
         )
         // Live TV fork: something is recording: a small red dot on the icon, like a badge.
         if (badge) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = 13.dp + NuvioComponents.tokens.sidebar.iconSize - 6.dp, y = (-9).dp)
+                    .offset(x = tileIconOffset + tileIconSize - 6.dp, y = (-9).dp)
                     .size(9.dp)
                     .background(Color(0xFFE53935), CircleShape)
             )
@@ -2227,9 +2249,10 @@ private fun LegacySidebarButton(
                 color = contentColor,
                 textAlign = TextAlign.Start,
                 key = label + if (trailingIcon != null) "|arrow" else "",
+                fontSize = labelSize,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 54.dp, end = if (trailingIcon != null) 44.dp else 14.dp)
+                    .padding(start = labelStart, end = if (trailingIcon != null) 44.dp else 14.dp)
             )
             // Live TV fork: the arrow on an entry that opens its own list.
             if (trailingIcon != null) {

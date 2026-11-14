@@ -50,10 +50,12 @@ internal fun SidebarLabel(
     modifier: Modifier = Modifier,
     /** Tells apart labels with the same text in different places (e.g. with an arrow beside it). */
     key: String = text,
-    textAlign: TextAlign? = null
+    textAlign: TextAlign? = null,
+    /** Explicit label size; null keeps the surrounding text style. */
+    fontSize: TextUnit? = null
 ) {
     val style = LocalTextStyle.current
-    val maxSize = if (style.fontSize.type == TextUnitType.Sp) style.fontSize else 16.sp
+    val maxSize = fontSize ?: if (style.fontSize.type == TextUnitType.Sp) style.fontSize else 16.sp
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         val avail = constraints.maxWidth
