@@ -614,7 +614,7 @@ private fun LiveTvGuideScreenBody(
             // somewhere else: on a second playlist the group was never scrolled into view, and
             // Left from the channels (or from full screen) couldn't reach the groups at all.
             val idx = groupListIndex(
-                ui.groups, ui.selectedGroupId, settings.groupPlaylistHeadings, viewModel.collapsedPlaylists.value
+                ui.groups, ui.selectedGroupId, viewModel.collapsedPlaylists.value
             ).coerceAtLeast(0)
             // Only a tile that is wholly on screen is left where it is: one that is partly cut off
             // would be scrolled into view by a fraction of a row, out of line with the channels.
@@ -1214,7 +1214,6 @@ private fun LiveTvGuideScreenBody(
                     visibilityFirstRowFocus = groupVisibilityFirstRowFocus,
                     visibilityLastRowFocus = groupVisibilityLastRowFocus,
                     playlistNames = playlistNames,
-                    showPlaylistHeadings = settings.groupPlaylistHeadings,
                     collapsed = collapsedPlaylists,
                     onToggleCollapse = { viewModel.togglePlaylistCollapsed(it) },
                     reorderingId = groupReorderId,
@@ -3310,8 +3309,6 @@ private fun GroupColumn(
     onReorderDone: () -> Unit = {},
     /** Non-null while managing group visibility: the groups set to hidden. */
     hiddenPending: Set<String>? = null,
-    /** With several playlists, show each playlist's groups under its own heading (setting). */
-    showPlaylistHeadings: Boolean = false,
     onToggleGroupVisible: (String) -> Unit = {},
     onHideAllGroups: () -> Unit = {},
     onShowAllGroups: () -> Unit = {},
@@ -3338,7 +3335,7 @@ private fun GroupColumn(
     val sources = tree.playlists.map { it.sourceId }
     // Always a tree once there is a playlist: one playlist still reads as its own foldable
     // parent (not a flat wall of groups), which is what the M3U / Xtream group column is.
-    val sectioned = showPlaylistHeadings && !reorderMode && hiddenPending == null && sources.isNotEmpty()
+    val sectioned = !reorderMode && hiddenPending == null && sources.isNotEmpty()
     val rowKeys: List<String> = if (!sectioned) listed.map { it.id } else buildList {
         tree.roots.forEach { add(it.id) }
         tree.playlists.forEach { p ->
@@ -3549,10 +3546,10 @@ private object NoBringIntoView : androidx.compose.foundation.gestures.BringIntoV
  * same [buildGroupTree], each playlist heading is a row of its own and a folded playlist's
  * groups are not listed.
  */
-private fun groupListIndex(groups: List<ChannelGroup>, id: String, headings: Boolean, collapsed: Set<String>): Int {
+private fun groupListIndex(groups: List<ChannelGroup>, id: String, collapsed: Set<String>): Int {
     val listed = groups.filter { it.id != ChannelGroup.SEARCH }
     val tree = buildGroupTree(listed)
-    if (!headings || tree.playlists.isEmpty()) return listed.indexOfFirst { it.id == id }
+    if (tree.playlists.isEmpty()) return listed.indexOfFirst { it.id == id }
     var i = 0
     for (g in tree.roots) {
         if (g.id == id) return i
