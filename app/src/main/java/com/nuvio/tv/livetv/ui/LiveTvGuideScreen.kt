@@ -1114,43 +1114,23 @@ private fun LiveTvGuideScreenBody(
             // Stops before the channel rows, so the guide itself keeps the theme's own colors.
             ThemeGlow(Modifier.fillMaxWidth().height(if (settings.smallHeader) 150.dp else 220.dp))
         }
-        Column(
+        // TiviMate's page colour (#0B0F12), sampled from the reference capture.
+        //
+        // The groups panel is a column of its own between the nav rail and the guide: it runs the
+        // full height of the page, from the top of the screen to the bottom. The info band and the
+        // channel/programme grid live in the right-hand column, so the band no longer spans behind
+        // the group list.
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                // TiviMate's page colour (#0B0F12), sampled from the reference capture.
                 .background(Color(0xFF0B0F12))
+                .padding(start = 80.dp)
                 .then(
                     if (menuStyle == LiveMenuStyle.MODERN_BLUR) Modifier.hazeSource(state = panelHaze)
                     else Modifier
                 )
         ) {
-            // ---------------------------------------------------------------- header
-            GuideHeader(
-                channel = headerChannel,
-                block = headerBlock,
-                poster = headerPoster,
-                onSurfaceAttached = { viewModel.playback.onSurfaceAttached() },
-                onPreviewBounds = { previewBounds = it },
-                isFavorite = headerChannel?.key in user.favorites,
-                playlistName = if (settings.showPlaylistInInfo) headerChannel?.sourceId?.let { playlistNames[it] } else null,
-                settings = settings,
-                now = now,
-                showPreview = settings.showPreview,
-                player = viewModel.playback.player,
-                playingKey = playback.channelKey,
-                playbackBuffering = playback.isBuffering,
-                playbackError = playback.error,
-                catchupTitle = playback.catchupTitle,
-                status = status.message.takeIf { settings.showImportProgress && status.loading && !status.silent }
-            )
-
-            // ---------------------------------------------------------------- groups + guide
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(start = 80.dp)
-            ) {
+            // ---------------------------------------------------------------- groups (full height)
                 // As wide as the longest group name needs, up to the full width (190dp) and never
                 // below a small minimum. Based on every group, so it doesn't move while browsing.
                 val groupsFullWidth = 190.dp * guideScale(settings).coerceAtLeast(1f)
@@ -1284,7 +1264,30 @@ private fun LiveTvGuideScreenBody(
                         runCatching { gridFocus.requestFocus() }
                     }
                 ) }
+                // ---------------------------------------------------------------- guide
+                // The live view: the info band on top, then the channel column and the
+                // programme grid. The groups panel above is a sibling of this column, so it
+                // is the full height of the page and the band starts to the right of it.
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    GuideHeader(
+                        channel = headerChannel,
+                        block = headerBlock,
+                        poster = headerPoster,
+                        onSurfaceAttached = { viewModel.playback.onSurfaceAttached() },
+                        onPreviewBounds = { previewBounds = it },
+                        isFavorite = headerChannel?.key in user.favorites,
+                        playlistName = if (settings.showPlaylistInInfo) headerChannel?.sourceId?.let { playlistNames[it] } else null,
+                        settings = settings,
+                        now = now,
+                        showPreview = settings.showPreview,
+                        player = viewModel.playback.player,
+                        playingKey = playback.channelKey,
+                        playbackBuffering = playback.isBuffering,
+                        playbackError = playback.error,
+                        catchupTitle = playback.catchupTitle,
+                        status = status.message.takeIf { settings.showImportProgress && status.loading && !status.silent }
+                    )
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     // ---------------------------------------------------------------- time ruler
                     val channelColWidth = channelColumnWidth(settings)
                     val programAreaWidth: Dp? = if (gridWidthPx <= 0) null
@@ -2440,7 +2443,9 @@ private fun GuideHeader(
     if (!settings.showProgramDetails && !showPreview) {
         Row(
             // Info panel and preview both off: just a slim bar with the clock.
-            modifier = Modifier.fillMaxWidth().padding(start = 80.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
+            // The left inset for the nav rail belongs to the guide's outer Row now, so the band
+            // starts at its column's edge whether the groups panel is open or not.
+            modifier = Modifier.fillMaxWidth().padding(end = 24.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LiveText("Live TV", size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
@@ -2463,7 +2468,7 @@ private fun GuideHeader(
             .fillMaxWidth()
             // TiviMate's info band height: bigger preview, and the guide starts ~500 px down.
             .height(216.dp)
-            .padding(start = 80.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)
+            .padding(end = 24.dp, top = 10.dp, bottom = 4.dp)
             // No glass card: the reference has the preview and the text straight on the page.
             .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 16.dp else 20.dp)
