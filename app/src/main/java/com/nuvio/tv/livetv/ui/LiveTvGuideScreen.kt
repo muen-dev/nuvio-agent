@@ -84,6 +84,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.PaddingValues
@@ -392,11 +394,7 @@ private fun LiveTvGuideScreenBody(
     var groupsOpen by remember { mutableStateOf(false) }
     var leftTapPending by remember { mutableStateOf(false) }
     // Up on the first channel: a tap wraps to the last, holding it goes to the ⚙ in the top bar.
-    var upTopPending by remember { mutableStateOf(false) }
-    var upTopFired by remember { mutableStateOf(false) }
-    var upTopJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // Holding Up down the list: when it gets to the top it stops there; held on a moment, it goes to the ⚙.
-    var heldTopSince by remember { mutableStateOf(0L) }
     var lastVerticalAt by remember { mutableStateOf(0L) }
     var okHoldJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var okDuringScroll by remember { mutableStateOf(false) }
@@ -450,7 +448,6 @@ private fun LiveTvGuideScreenBody(
     val groupsListState = rememberLazyListState()
     var menuTarget by remember { mutableStateOf<MenuTarget?>(null) }
     var guideGearOpen by remember { mutableStateOf(false) }
-    val guideGearFocus = remember { FocusRequester() }
     val groupSearchFocus = remember { FocusRequester() }
     /** Schedule a Recording (long-press menu): the channel it's for. */
     var manualRecordingFor by remember { mutableStateOf<LiveChannel?>(null) }
@@ -1134,19 +1131,7 @@ private fun LiveTvGuideScreenBody(
                 poster = headerPoster,
                 onSurfaceAttached = { viewModel.playback.onSurfaceAttached() },
                 onPreviewBounds = { previewBounds = it },
-                gearFocus = guideGearFocus,
-                onGear = { guideGearOpen = true },
-                // Down from the ● / ⚙ in the info bar: to Search when the group list is showing,
-                // otherwise to the top channel.
-                onGearDown = {
-                    val toSearch = groupsOpen && ui.groups.any { it.id == ChannelGroup.SEARCH } &&
-                        runCatching { groupSearchFocus.requestFocus() }.isSuccess
-                    if (!toSearch) runCatching { gridFocus.requestFocus() }
-                },
-                onRecordings = onOpenRecordings,
-                onMultiview = onOpenMultiview,
                 isFavorite = headerChannel?.key in user.favorites,
-                onToggleFavorite = { headerChannel?.let { viewModel.toggleFavorite(it) } },
                 playlistName = if (settings.showPlaylistInInfo) headerChannel?.sourceId?.let { playlistNames[it] } else null,
                 settings = settings,
                 now = now,
@@ -1576,45 +1561,13 @@ private fun LiveTvGuideScreenBody(
                                     }
                                     return@onPreviewKeyEvent true
                                 }
-                                if (event.key == Key.DirectionUp && event.type == KeyEventType.KeyUp) heldTopSince = 0L
-                                if (event.key == Key.DirectionUp && event.type == KeyEventType.KeyUp && upTopPending) {
-                                    upTopPending = false
-                                    upTopJob?.cancel()
-                                    if (!upTopFired) moveRow(-1)
-                                    return@onPreviewKeyEvent true
-                                }
                                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 val code = event.nativeKeyEvent.keyCode
                                 when {
-                                    event.key == Key.DirectionUp -> {
-                                        // Up from the first channel reaches the ⚙ in the top bar.
-                                        if (upTopPending) {
-                                            // Held at the top: wait for the long press (or the release).
-                                        } else if (row == 0 && channels.size == 1 && !visibilityMode) {
-                                            // Only one channel (a short Favorites or Recent list): there is
-                                            // nowhere to wrap to, so Up goes straight to the ⚙.
-                                            runCatching { guideGearFocus.requestFocus() }
-                                        } else if (row == 0 && event.nativeKeyEvent.repeatCount == 0 && !visibilityMode && channels.size > 1) {
-                                            upTopPending = true
-                                            upTopFired = false
-                                            upTopJob?.cancel()
-                                            upTopJob = scope.launch {
-                                                delay(LONG_PRESS_MS)
-                                                upTopFired = true
-                                                runCatching { guideGearFocus.requestFocus() }
-                                            }
-                                        } else if (row == 0 && event.nativeKeyEvent.repeatCount > 0 && !visibilityMode && channels.size > 1) {
-                                            // Scrolled up to the top while holding: stay there (no wrap-around);
-                                            // held on for another moment, on to the ⚙.
-                                            val nowMs = android.os.SystemClock.uptimeMillis()
-                                            if (heldTopSince == 0L) heldTopSince = nowMs
-                                            else if (heldTopSince > 0L && nowMs - heldTopSince >= 600L) {
-                                                heldTopSince = -1L
-                                                runCatching { guideGearFocus.requestFocus() }
-                                            }
-                                        } else moveRow(-1)
-                                        true
-                                    }
+                                    // Up wraps to the last channel. (It used to be: a short press
+                                    // wrapped, a long one went to the guide's ⚙ — the ⚙ is in the
+                                    // player's bottom bar now, so Up simply wraps.)
+                                    event.key == Key.DirectionUp -> { moveRow(-1); true }
                                     event.key == Key.DirectionDown -> { moveRow(1); true }
                                     event.key == Key.PageUp || event.key == Key.ChannelUp -> { moveRow(-8); true }
                                     event.key == Key.PageDown || event.key == Key.ChannelDown -> { moveRow(8); true }
@@ -2435,6 +2388,7 @@ private fun LiveTvGuideScreenBody(
                 onBackToGroups = { com.nuvio.tv.livetv.record.RecordingLaunch.clearReturn(); com.nuvio.tv.livetv.sports.SportsLaunch.clearReturn(); fullscreenComing = false; stopIfNoPreview(); fullscreen = false; savedSpot = null; exitFullscreenTick++; focusGroups() },
                 embedded = true,
                 onOpenSettings = onOpenSettings,
+                onOpenRecordings = onOpenRecordings,
                 onOpenSportsMultiview = { panes -> onOpenSportsMultiview(panes, playback.channelKey) },
                 onOpenMultiview = onOpenMultiview,
                 viewModel = viewModel
@@ -2480,16 +2434,8 @@ private fun GuideHeader(
     onSurfaceAttached: () -> Unit = {},
     /** Where the preview window is on screen (null when it isn't shown). */
     onPreviewBounds: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
-    /** The ⚙ that opens the Guide display panel (Up from the first channel reaches it). */
-    gearFocus: FocusRequester = FocusRequester(),
-    onGear: () -> Unit = {},
-    onGearDown: () -> Unit = {},
-    /** Opens Recordings (the ● beside the ⚙). */
-    onRecordings: () -> Unit = {},
-    onMultiview: () -> Unit = {},
-    /** The channel in the band is a favourite (TiviMate's star at the right). */
-    isFavorite: Boolean = false,
-    onToggleFavorite: () -> Unit = {}
+    /** The channel in the band is a favourite (TiviMate's star at the right, an indicator only). */
+    isFavorite: Boolean = false
 ) {
     if (!settings.showProgramDetails && !showPreview) {
         Row(
@@ -2499,12 +2445,6 @@ private fun GuideHeader(
         ) {
             LiveText("Live TV", size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
             status?.let { LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 13.sp) }
-            Spacer(Modifier.width(16.dp))
-            GuideMultiviewButton(onOpen = onMultiview, onDown = onGearDown)
-            Spacer(Modifier.width(6.dp))
-            GuideRecordingsButton(onOpen = onRecordings, onDown = onGearDown)
-            Spacer(Modifier.width(6.dp))
-            GuideGearButton(Modifier.focusRequester(gearFocus), onOpen = onGear, onDown = onGearDown)
             Spacer(Modifier.width(10.dp))
             Row(
                 modifier = Modifier.glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(12.dp))
@@ -2684,30 +2624,23 @@ private fun GuideHeader(
                 LiveText(status, color = NuvioTheme.colors.TextSecondary)
             }
         }
-        // Recordings (●) and the ⚙ for the guide's display settings, in the corner of the panel.
-        Row {
-            // TiviMate: favourite star at the far right of the info band.
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (isFavorite) NuvioTheme.colors.Rating.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable { onToggleFavorite() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = "Favorite",
-                    tint = if (isFavorite) NuvioTheme.colors.Rating else NuvioTheme.colors.TextSecondary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(Modifier.width(6.dp))
-            GuideMultiviewButton(onOpen = onMultiview, onDown = onGearDown)
-            Spacer(Modifier.width(6.dp))
-            GuideRecordingsButton(onOpen = onRecordings, onDown = onGearDown)
-            Spacer(Modifier.width(6.dp))
-            GuideGearButton(Modifier.focusRequester(gearFocus), onOpen = onGear, onDown = onGearDown)
+        // TiviMate: the favourite star at the far right of the info band, as an indicator only: it
+        // is not focusable and not clickable, so the D-pad never lands on it. The actions that used
+        // to sit here (⚙ guide display, ● recordings, Multiview) are in the player's bottom bar.
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(if (isFavorite) NuvioTheme.colors.Rating.copy(alpha = 0.18f) else Color.Transparent)
+                .semantics { contentDescription = if (isFavorite) "Favourite channel" else "Not a favourite" },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                contentDescription = null,
+                tint = if (isFavorite) NuvioTheme.colors.Rating else NuvioTheme.colors.TextSecondary,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

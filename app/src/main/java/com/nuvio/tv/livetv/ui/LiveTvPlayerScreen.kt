@@ -102,7 +102,9 @@ fun LiveTvPlayerScreen(
     viewModel: LiveTvViewModel = hiltViewModel(),
     onOpenSportsMultiview: (Int) -> Unit = {},
     /** The play bar's Multiview button: the normal Multiview, starting with this channel. */
-    onOpenMultiview: () -> Unit = {}
+    onOpenMultiview: () -> Unit = {},
+    /** The play bar's ●: Recordings (what's recorded and set to record). */
+    onOpenRecordings: () -> Unit = {}
 ) {
     val sports: com.nuvio.tv.livetv.sports.SportsWatchViewModel = hiltViewModel()
     val sportsSettings by sports.settings.collectAsStateWithLifecycle()
@@ -703,6 +705,7 @@ fun LiveTvPlayerScreen(
                                     com.nuvio.tv.livetv.record.LiveTvNotice.show(if (pinned) "Score pinned to the corner" else "Score unpinned")
                                 }
                                 PanelControl.BACKUPS -> dialog = PlayerDialog.BACKUPS
+                                PanelControl.RECORDINGS -> { bannerVisible = false; closeFull(); onOpenRecordings() }
                                 PanelControl.SPORTS -> openMultiview()
                                 PanelControl.MORE -> openGear()
                                 PanelControl.TIMELINE, null -> Unit
@@ -1219,7 +1222,8 @@ fun LiveTvPlayerScreen(
                     recentFocus = recentFocus,
                     hidden = BarPart.hiddenOf(settings.barHidden),
                     bellOn = liveBell?.on == true,
-                    pinOn = pinGame != null && pinGame.id in pinList
+                    pinOn = pinGame != null && pinGame.id in pinList,
+                    recordingNow = recordings.any { it.isRecording }
                 )
             }
         }

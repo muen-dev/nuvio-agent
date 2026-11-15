@@ -3,21 +3,9 @@ package com.nuvio.tv.livetv.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -179,125 +167,5 @@ internal fun GuideGearPanel(
                 LiveText("›", size = 15.sp, color = gearText(focused, dim = true))
             }
         }
-    }
-}
-
-/** The ⚙ in the guide's top bar: OK opens the Guide display panel, Down goes back to the channels. */
-@Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal fun GuideGearButton(modifier: Modifier = Modifier, onOpen: () -> Unit, onDown: () -> Unit) {
-    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .size(34.dp)
-            .clip(shape)
-            .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { e ->
-                if (e.key == Key.DirectionDown) {
-                    if (e.type == KeyEventType.KeyDown) onDown()
-                    true
-                } else false
-            }
-            .combinedClickable(
-                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-                onClick = onOpen
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.tv.material3.Icon(
-            androidx.compose.material.icons.Icons.Default.Settings,
-            contentDescription = "Guide display",
-            tint = focusedTextColor(focused),
-            modifier = Modifier.size(18.dp)
-        )
-    }
-}
-
-/** Multiview uses the guide's existing TV focus treatment and Down-to-guide behavior. */
-@Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal fun GuideMultiviewButton(modifier: Modifier = Modifier, onOpen: () -> Unit, onDown: () -> Unit) {
-    var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
-    val tint = focusedTextColor(focused)
-    Box(
-        modifier.size(34.dp).clip(shape).background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
-            .semantics { contentDescription = "Multiview" }
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.key == Key.DirectionDown) {
-                    if (event.type == KeyEventType.KeyDown) onDown()
-                    true
-                } else false
-            }
-            .combinedClickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null, onClick = onOpen
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
-            val gap = 2.dp.toPx()
-            val tile = (size.width - gap) / 2f
-            for (row in 0..1) for (column in 0..1) {
-                drawRect(tint, androidx.compose.ui.geometry.Offset(column * (tile + gap), row * (tile + gap)),
-                    androidx.compose.ui.geometry.Size(tile, tile))
-            }
-        }
-    }
-}
-
-/**
- * Recordings, beside the guide's ⚙: what's recorded and set to record, and Schedule a
- * Recording. A red dot while something is recording.
- */
-@Composable
-internal fun GuideRecordingsButton(modifier: Modifier = Modifier, onOpen: () -> Unit, onDown: () -> Unit) {
-    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val recorder = androidx.compose.runtime.remember {
-        runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(
-                context.applicationContext, com.nuvio.tv.livetv.startup.LiveTvStartupEntryPoint::class.java
-            ).liveTvRecorder()
-        }.getOrNull()
-    }
-    val recordingNow = recorder?.recordings?.collectAsState()?.value.orEmpty()
-        .any { it.status == com.nuvio.tv.livetv.record.RecordingStatus.RECORDING }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .size(34.dp)
-            .clip(shape)
-            .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.Transparent, shape)
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { e ->
-                if (e.key == Key.DirectionDown) {
-                    if (e.type == KeyEventType.KeyDown) onDown()
-                    true
-                } else false
-            }
-            .combinedClickable(
-                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-                onClick = onOpen
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.tv.material3.Icon(
-            androidx.compose.material.icons.Icons.Default.RadioButtonChecked,
-            contentDescription = "Recordings",
-            tint = if (recordingNow) LIVE_RED else focusedTextColor(focused),
-            modifier = Modifier.size(18.dp)
-        )
     }
 }

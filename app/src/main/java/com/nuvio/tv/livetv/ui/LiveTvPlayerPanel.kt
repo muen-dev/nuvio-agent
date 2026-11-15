@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Settings
@@ -73,7 +74,7 @@ internal enum class PanelMode { LIVE, CATCHUP, SHIFT }
  * the timeline, back 30, play/pause, forward 30 and the gear; the rest are kept for the keys
  * that still name them, and live in the gear panel.
  */
-internal enum class PanelControl { TIMELINE, BACK, PLAY, FORWARD, LIVE, CC, AUDIO, SIZE, SLEEP, PIN, BELL, BACKUPS, SPORTS, MORE }
+internal enum class PanelControl { TIMELINE, BACK, PLAY, FORWARD, LIVE, CC, AUDIO, SIZE, SLEEP, PIN, BELL, BACKUPS, RECORDINGS, SPORTS, MORE }
 
 /** Timeline: everything in wall-clock milliseconds. */
 internal data class PanelTimeline(
@@ -151,6 +152,8 @@ internal fun panelControls(mode: PanelMode, paused: Boolean, canSkip: Boolean, b
     if (bell) add(PanelControl.BELL)
     // Other copies of this channel (same name, any quality or playlist), right before the gear.
     if (backups) add(PanelControl.BACKUPS)
+    // Recordings: what is recorded and set to record (the guide's ● moved here, with the gear).
+    add(PanelControl.RECORDINGS)
     if (sports) add(PanelControl.SPORTS)
     add(PanelControl.MORE)
 }
@@ -243,6 +246,8 @@ internal fun LiveTvPlayerPanel(
     onBackupsBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
     /** Opens the Sports games, streams and layout controls from the Now Playing bar. */
     onMultiview: () -> Unit = {},
+    /** Something is recording: the Recordings button on the bar is red (as the guide's ● was). */
+    recordingNow: Boolean = false,
 ) {
     val colors = NuvioTheme.colors
     val accent = colors.Secondary
@@ -403,6 +408,15 @@ internal fun LiveTvPlayerPanel(
                                     }
                                     Spacer(Modifier.width(8.dp))
                                 }
+                                if (PanelControl.RECORDINGS in controls) {
+                                    RoundButton(
+                                        Icons.Default.RadioButtonChecked,
+                                        focused = focused == PanelControl.RECORDINGS && !inRow, big = false,
+                                        contentDescription = "Recordings",
+                                        tint = if (recordingNow) LIVE_RED else null
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
                                 if (PanelControl.SPORTS in controls) {
                                     MultiviewButton(focused = focused == PanelControl.SPORTS && !inRow,
                                         onClick = onMultiview)
@@ -479,7 +493,14 @@ private fun MultiviewButton(focused: Boolean, onClick: () -> Unit) {
 
 /** A round icon button on the bar: white when highlighted. */
 @Composable
-private fun RoundButton(icon: ImageVector, focused: Boolean, big: Boolean, contentDescription: String? = null) {
+private fun RoundButton(
+    icon: ImageVector,
+    focused: Boolean,
+    big: Boolean,
+    contentDescription: String? = null,
+    /** The icon's color when not highlighted (the Recordings button goes red while recording). */
+    tint: Color? = null
+) {
     val colors = NuvioTheme.colors
     val size: Dp = if (big) 32.dp else 27.dp
     Box(
@@ -491,7 +512,12 @@ private fun RoundButton(icon: ImageVector, focused: Boolean, big: Boolean, conte
             .border(if (focused) 3.dp else 0.dp, if (focused) Color.White.copy(alpha = 0.25f) else Color.Transparent, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = if (focused) Color(0xFF111111) else colors.TextPrimary, modifier = Modifier.size(if (big) 18.dp else 15.dp))
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (focused) Color(0xFF111111) else tint ?: colors.TextPrimary,
+            modifier = Modifier.size(if (big) 18.dp else 15.dp)
+        )
     }
 }
 
