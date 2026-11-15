@@ -70,16 +70,19 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -95,9 +98,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.R
 import com.nuvio.tv.core.build.AppFeaturePolicy
@@ -702,15 +708,44 @@ internal fun SettingsScreen(
                     }
                 }
             } else {
+            val columnDividerColor = NuvioTheme.colors.Border
             Row(
                 modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
+                // Harness .set-pane starts at the column's edge; the pane carries its own 20 dp
+                // start padding. ZEN keeps the wider gap it had.
+                horizontalArrangement = Arrangement.spacedBy(
+                    if (isClassicStyle) 0.dp else NuvioTheme.spacing.lg
+                )
             ) {
                 Box(
                     modifier = Modifier
-                        .width(220.dp)
+                        .width(if (isClassicStyle) 150.dp else 220.dp)
                         .fillMaxHeight()
+                        .then(if (isClassicStyle) Modifier.drawBehind {
+                            // Harness .set-rail: 1 px right border rgba(255,255,255,.07).
+                            val stroke = 1.dp.toPx()
+                            drawLine(
+                                color = columnDividerColor,
+                                start = Offset(size.width - stroke / 2f, 0f),
+                                end = Offset(size.width - stroke / 2f, size.height),
+                                strokeWidth = stroke
+                            )
+                        } else Modifier)
+                        .then(if (isClassicStyle) Modifier.padding(top = 17.dp, start = 9.dp, end = 9.dp) else Modifier)
                 ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                    if (isClassicStyle) {
+                        // Harness .set-head: 30 px / 500, padding 0 10 px 20 px.
+                        Text(
+                            text = stringResource(R.string.nav_settings),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = NuvioTheme.colors.TextPrimary,
+                            modifier = Modifier.padding(start = 5.dp, bottom = 10.dp)
+                        )
+                    }
                     LazyColumn(
                         state = railListState,
                         modifier = Modifier
@@ -764,7 +799,12 @@ internal fun SettingsScreen(
                                     false
                                 }
                             },
-                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                        verticalArrangement = if (isClassicStyle) {
+                            // Harness: the list starts at the top, rows 32 dp apart.
+                            Arrangement.spacedBy(0.dp, Alignment.Top)
+                        } else {
+                            Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                        }
                     ) {
                         itemsIndexed(
                             items = visibleSections,
@@ -803,6 +843,7 @@ internal fun SettingsScreen(
                                 )
                             }
                         }
+                    }
                     }
                     SettingsVerticalScrollIndicators(state = railListState)
                 }
