@@ -198,26 +198,16 @@ internal fun ModernSidebarBlurPanel(
 
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
 
-        // Live TV fork: every page in one menu. Slimmer items, a thin line between Nuvio's pages
-        // and the Live TV pages, Settings kept at the bottom, and the list starts under the logo
-        // (scrolling if it ever doesn't fit) instead of being centred, which grew up into the
-        // logo as pages were added.
+        // Live TV fork: every page in one menu. Slimmer items, one continuous list (no rule
+        // between Nuvio's pages and Live TV's), Settings kept at the bottom, and the list starts
+        // under the logo (scrolling if it ever doesn't fit) instead of being centred, which grew
+        // up into the logo as pages were added.
         val renderItem: @Composable (Int, DrawerItem) -> Unit = { index, item ->
             key(item.route) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (item.sectionStart) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(0.8f)
-                                .padding(vertical = 5.dp)
-                                .height(1.dp)
-                                .graphicsLayer { alpha = sidebarLabelAlpha }
-                                .background(Color.White.copy(alpha = 0.14f))
-                        )
-                    }
                     SidebarNavigationItem(
                         label = item.label,
                         iconRes = item.iconRes,

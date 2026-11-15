@@ -85,9 +85,10 @@ import com.nuvio.tv.ui.util.rememberRawSvgPainter
 /**
  * One entry in the side menu.
  *
- * Sections are marked with [sectionStart] (a thin rule above the item) and the
- * Settings entry is [pinnedBottom], so the rail can render the same list for
- * every page without route-specific branches.
+ * Settings is [pinnedBottom], so the rail can render the same list for every page
+ * without route-specific branches. There are no separators: the list is one
+ * continuous column (the owner does not want a rule between the Nuvio pages and
+ * Live TV's).
  */
 data class NavRailItem(
     val route: String,
@@ -104,8 +105,6 @@ data class NavRailItem(
     val badge: Boolean = false,
     /** The name shown in the small floating menu pill, when not [label]. */
     val pillLabel: String? = null,
-    /** A thin line above this item (it starts a new part of the menu). */
-    val sectionStart: Boolean = false,
     /** Kept at the bottom of the menu, below the rest (Settings). */
     val pinnedBottom: Boolean = false
 )
@@ -372,16 +371,6 @@ private fun NavRailEntry(
 ) {
     key(item.route) {
         Column {
-            if (item.sectionStart) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = NuvioTheme.spacing.md)
-                        .width(itemWidth)
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                        .height(1.dp)
-                        .background(Color.White.copy(alpha = 0.14f))
-                )
-            }
             NavRailButton(
                 label = item.label,
                 iconRes = item.iconRes,

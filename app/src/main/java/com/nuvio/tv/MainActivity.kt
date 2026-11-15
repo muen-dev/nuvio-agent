@@ -1236,7 +1236,6 @@ open class MainActivity : ComponentActivity() {
                     // Live TV fork: the menu's order and the pages taken off it (Settings → Menu & Features).
                     val sideMenuOrder = liveTvSettingsNow.sideMenuOrder
                     val sideMenuHidden = liveTvSettingsNow.sideMenuHidden
-                    val sideMenuLine = liveTvSettingsNow.sideMenuLine
                     // (The Live TV sub-list is gone: every page is in the one menu again. These stay
                     // so the menus' wiring is unchanged; nothing opens a sub-list any more.)
                     var liveTvGroupOpen by remember { mutableStateOf(false) }
@@ -1283,8 +1282,7 @@ open class MainActivity : ComponentActivity() {
                         calendarInSidebar,
                         homeHidden,
                         sideMenuOrder,
-                        sideMenuHidden,
-                        sideMenuLine
+                        sideMenuHidden
                     ) {
                         val pages = com.nuvio.tv.livetv.calendar.SideMenuPages
                         val hiddenPages = pages.hidden(sideMenuHidden)
@@ -1304,13 +1302,9 @@ open class MainActivity : ComponentActivity() {
                             else -> null
                         }
                         buildList {
-                            var lineDone = false
+                            // One continuous list: no rule between the Nuvio pages and Live TV's.
                             pages.order(sideMenuOrder).forEach { id ->
-                                val item = page(id) ?: return@forEach
-                                // The thin line goes above the first of Live TV's pages (not when it's first).
-                                val line = sideMenuLine && !lineDone && id in pages.LIVE_FAMILY && isNotEmpty()
-                                if (id in pages.LIVE_FAMILY) lineDone = true
-                                add(if (line) item.copy(sectionStart = true) else item)
+                                page(id)?.let { add(it) }
                             }
                             add(
                                 DrawerItem(
