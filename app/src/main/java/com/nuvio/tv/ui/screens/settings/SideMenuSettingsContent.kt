@@ -107,19 +107,12 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             "Discover", "Browse by genre, network and more", discover != DiscoverLocation.OFF,
             value = when (discover) { DiscoverLocation.IN_SIDEBAR -> "In the menu"; DiscoverLocation.IN_SEARCH -> "Inside Search"; DiscoverLocation.OFF -> "Off" }
         ) { dialog = "discover" }
-        SideMenuPages.CALENDAR -> {
-            val mode = when { id in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" }
-            PageRow(
-                "Calendar",
-                when (mode) {
-                    "OFF" -> "Off: no bells on show pages, no new-episode cards on Home"
-                    "ALWAYS" -> "Release dates of your shows and movies, bells on show pages and new-episode cards on Home"
-                    else -> "Shows up in the menu by itself once your shows (watch history, Library or a bell) have episodes coming"
-                },
-                mode != "OFF",
-                value = when (mode) { "OFF" -> "Off"; "ALWAYS" -> "Always in the menu"; else -> "Automatic" }
-            ) { dialog = "calendar" }
-        }
+        SideMenuPages.CALENDAR -> PageRow(
+            "Calendar",
+            if (id in hidden) "Off: no bells on show pages, no new-episode cards on Home"
+            else "Release dates of your shows and movies, bells on show pages and new-episode cards on Home",
+            id !in hidden
+        ) { setHidden(id, id !in hidden) }
         SideMenuPages.LIVE_TV -> PageRow("Live TV", "The guide, Recordings, the Live TV row on Home and channels in Search", s.showInSidebar) {
             update { it.copy(showInSidebar = !it.showInSidebar) }
         }
@@ -277,26 +270,6 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             selectedValue = when { !s.onDemandEnabled -> "OFF"; s.onDemandInSidebar -> "ON"; else -> "NO_MENU" },
             onOptionSelected = { v ->
                 update { it.copy(onDemandEnabled = v != "OFF", onDemandInSidebar = v == "ON") }
-                dialog = null
-            },
-            onDismiss = { dialog = null }
-        )
-        "calendar" -> SettingsSingleChoiceDialog(
-            title = "Calendar",
-            options = listOf(
-                SettingsPickerOption("BELL", "Automatic", "In the menu once your shows have episodes coming"),
-                SettingsPickerOption("ALWAYS", "Always in the menu", "Including Airing Today, before you follow anything"),
-                SettingsPickerOption("OFF", "Off", "No Calendar, no bells, no new-episode cards on Home")
-            ),
-            selectedValue = when { SideMenuPages.CALENDAR in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" },
-            onOptionSelected = { v ->
-                update {
-                    val h = SideMenuPages.hidden(it.sideMenuHidden)
-                    it.copy(
-                        calendarInMenu = v == "ALWAYS",
-                        sideMenuHidden = (if (v == "OFF") h + SideMenuPages.CALENDAR else h - SideMenuPages.CALENDAR).joinToString(",")
-                    )
-                }
                 dialog = null
             },
             onDismiss = { dialog = null }

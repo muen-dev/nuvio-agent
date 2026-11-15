@@ -1204,14 +1204,12 @@ open class MainActivity : ComponentActivity() {
                         navController.previousBackStackEntry?.destination?.route == Screen.LiveTv.route
                     // Live TV fork: the Sports page (on unless switched off in Settings → Menu & Features).
                     val sportsInSidebar = sportsRepository.settings.collectAsState().value.showInSidebar
-                    // Live TV fork: the Calendar shows in the menu once a show's bell is rung (or
-                    // when switched on in Settings → Menu & Features).
-                    val calendarFollowCount = calendarRepository.follows.collectAsState().value.size
-                    val calendarOff = com.nuvio.tv.livetv.calendar.SideMenuPages.CALENDAR in
+                    // Live TV fork: the Calendar is a normal menu page: in the side menu unless it
+                    // was switched off in Settings → Menu & Features. (It used to appear only once a
+                    // show's bell was rung or your shows had episodes coming — the owner could not
+                    // find the page because of that gate.)
+                    val calendarInSidebar = com.nuvio.tv.livetv.calendar.SideMenuPages.CALENDAR !in
                         com.nuvio.tv.livetv.calendar.SideMenuPages.hidden(liveTvSettingsNow.sideMenuHidden)
-                    // ...or once your shows (watch history, Library) have episodes on it.
-                    val calendarHasShows = calendarRepository.hasShows.collectAsState().value
-                    val calendarInSidebar = !calendarOff && (calendarFollowCount > 0 || calendarHasShows || liveTvSettingsNow.calendarInMenu)
                     // Live TV fork: Home can be taken off the menu once the app opens on another page.
                     // Anything that would go back to Home then goes to that page instead.
                     val startRouteNow = com.nuvio.tv.livetv.startup.StartPage.routeFor(liveTvSettingsNow, sportsInSidebar)
