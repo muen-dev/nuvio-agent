@@ -596,10 +596,13 @@ internal fun DayTab(text: String, selected: Boolean, modifier: Modifier = Modifi
     LiveText(
         text,
         modifier = modifier
+            .graphicsLayer { val s = if (focused) 1.07f else 1f; scaleX = s; scaleY = s }
             .clip(shape)
-            .background(if (selected) accent.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (selected) accent.copy(alpha = 0.14f) else if (focused) Color.White.copy(alpha = 0.10f) else Color.Transparent)
             .border(
-                if (focused) NuvioTheme.focusRing.border(1.5.dp)
+                // White and thicker, so the day under the highlight can't be mistaken for the
+                // day that's picked (both used the accent, and looked the same).
+                if (focused) androidx.compose.foundation.BorderStroke(2.dp, Color.White)
                 else androidx.compose.foundation.BorderStroke(1.5.dp, if (selected) accent else Color.Transparent),
                 shape
             )

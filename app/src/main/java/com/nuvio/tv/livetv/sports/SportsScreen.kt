@@ -235,6 +235,8 @@ fun SportsScreen(
     var slot by remember { mutableStateOf<Rect?>(null) }
     var root by remember { mutableStateOf<Rect?>(null) }
     val videoSlot: @Composable (Modifier) -> Unit = { m -> VideoSlot(m) { slot = it } }
+    // The hero's window sits on the hero art, so it's glassy until something plays there.
+    val heroVideoSlot: @Composable (Modifier) -> Unit = { m -> VideoSlot(m, background = Color(0xB30B0C0E)) { slot = it } }
 
     DisposableEffect(Unit) {
         viewModel.repo.setViewing(true)
@@ -418,6 +420,7 @@ fun SportsScreen(
                 returnTo = returnTo,
                 onReturned = { returnTo = null; rowsReturning = false },
                 videoSlot = videoSlot,
+                heroVideoSlot = heroVideoSlot,
                 viewModel = viewModel,
                 // Opened here: Back comes back here.
                 onOpen = { ev -> fromRoute = null; fromLabel = null; openId = ev.id },
@@ -439,12 +442,12 @@ private val SPORTS_GLOW_HEIGHT = 220.dp
 
 /** Where the video goes on a page: reports its place on screen, and clears it when it leaves. */
 @Composable
-private fun VideoSlot(modifier: Modifier, onBounds: (Rect?) -> Unit) {
+private fun VideoSlot(modifier: Modifier, background: Color = Color.Black, onBounds: (Rect?) -> Unit) {
     DisposableEffect(Unit) { onDispose { onBounds(null) } }
     Box(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black)
+            .background(background)
             .onGloballyPositioned { onBounds(it.boundsInRoot()) }
     )
 }
@@ -486,10 +489,10 @@ private fun VideoLayer(slot: Rect?, root: Rect?, player: androidx.media3.common.
     ) {
         if (!playing) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
-                LiveText("▶", color = SportsLook.Dim, size = 26.sp)
-                Spacer(Modifier.height(6.dp))
-                LiveText("Pick a game to watch here", color = Color.White, size = 14.sp, weight = FontWeight.Medium)
-                LiveText("Hold OK on a game, or open it and pick a channel", color = SportsLook.Dim, size = 11.sp)
+                LiveText("▶", color = SportsLook.Dim, size = 22.sp)
+                Spacer(Modifier.height(5.dp))
+                LiveText("Nothing playing", color = Color.White, size = 13.sp, weight = FontWeight.Medium)
+                LiveText("Hold OK on a game to watch it here", color = SportsLook.Dim, size = 9.sp)
             }
         }
     }
@@ -529,6 +532,7 @@ private fun SportsHub(
     returnTo: String?,
     onReturned: () -> Unit,
     videoSlot: @Composable (Modifier) -> Unit,
+    heroVideoSlot: @Composable (Modifier) -> Unit,
     viewModel: SportsViewModel,
     onOpen: (SportsEvent) -> Unit,
     onQuickWatch: (SportsEvent) -> Unit,
@@ -628,8 +632,10 @@ private fun SportsHub(
             focusedOnce = true
             val back = returnTo?.let { requesterFor(it) }
             onReturned()
-            runCatching { (back ?: if (hasContent) firstContent else firstChip).requestFocus() }
-                .onFailure { runCatching { if (hasContent) firstContent.requestFocus() else firstChip.requestFocus() }.onFailure { runCatching { firstChip.requestFocus() } } }
+            // The hub's hero button (or its All Events button when the day is empty). Pages with
+            // their own first stop (Tables, My Teams) ignore a requester that isn't attached.
+            runCatching { (back ?: firstContent).requestFocus() }
+                .onFailure { runCatching { firstContent.requestFocus() }.onFailure { runCatching { firstChip.requestFocus() } } }
         }
     }
 
@@ -862,57 +868,90 @@ private fun SportsHub(
         return
     }
 
-    Box(Modifier.fillMaxSize()) {
-    if (videoOn) {
-        // The same top bar as every Sports page, then the list with the video window beside it.
-        // Stops above the hint line at the bottom, so no game sits behind it.
-        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 28.dp, top = 20.dp, bottom = 26.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
-                Spacer(Modifier.width(14.dp))
-                filters(Modifier.weight(1f))
-            }
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.width(LIST_WIDTH).fillMaxHeight()) {
-                    dayBar(Modifier.fillMaxWidth())
-                    sportBar()
-                    list(Modifier.weight(1f))
-                }
-                Spacer(Modifier.width(18.dp))
-                Column(Modifier.weight(1f).fillMaxHeight().padding(top = 4.dp)) {
-                    videoSlot(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                    Spacer(Modifier.height(10.dp))
-                    NowPlayingPanel(events, matches, settings, now, use24h, playingKey, viewModel)
-                }
-            }
-        }
-    } else {
-        Column(Modifier.fillMaxSize().padding(start = 84.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
-                Spacer(Modifier.width(14.dp))
-                filters(Modifier.weight(1f))
-            }
-            dayBar(Modifier.fillMaxWidth())
-            sportBar()
-            Spacer(Modifier.height(4.dp))
-            list(Modifier.weight(1f))
-        }
+    // ---- the hub: hero, shortcuts, then each sport's games as catalog cards
+    val catalogOrder = remember(settings) { SportsCatalog.sportsOrder(settings) }
+    val catalogRows = remember(sections, catalogOrder) { sportsCatalogRows(sections, catalogOrder) }
+    val heroEvent = remember(sections) {
+        sections.live.firstOrNull { matches[it.id]?.isNotEmpty() == true }
+            ?: sections.live.firstOrNull()
+            ?: sections.upcoming.firstOrNull()
+            ?: sections.weekLong.firstOrNull()
+            ?: sections.finished.firstOrNull()
     }
-    LiveText(
-        if (videoOn) "OK: game info  ·  Hold OK: watch it in the window" else "OK: game info  ·  Hold OK: watch it",
-        color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+    val heroLeague = heroEvent?.let { SportsCatalog.league(it.leagueId) }
+    val activeLeagueCount = remember(settings, follows) { viewModel.repo.activeLeagues(settings, follows).size }
+    val liveNow = sections.liveCount
+    val headerNote = buildString {
+        append(if (activeLeagueCount == 1) "1 league" else "$activeLeagueCount leagues")
+        append("  ·  ")
+        append(if (dayEvents.size == 1) "1 game" else "${dayEvents.size} games")
+        if (liveNow > 0) append("  ·  ").append(if (liveNow == 1) "1 live" else "$liveNow live")
+    }
+    val shortcutMine = when {
+        follows.teams.isNotEmpty() && follows.leagues.isNotEmpty() -> "${follows.teams.size} teams · ${follows.leagues.size} leagues"
+        follows.teams.isNotEmpty() -> if (follows.teams.size == 1) "1 team" else "${follows.teams.size} teams"
+        follows.leagues.isNotEmpty() -> if (follows.leagues.size == 1) "1 league" else "${follows.leagues.size} leagues"
+        else -> "Follow teams & leagues"
+    }
+    val shortcuts = listOf(
+        CatalogShortcut("all", "▦", "All Events", if (liveNow > 0) "$liveNow live · ${dayEvents.size} games" else "${dayEvents.size} games", effectiveChip == CHIP_ALL) { pickChip(CHIP_ALL) },
+        CatalogShortcut("mine", "★", "My Sports", shortcutMine, effectiveChip == CHIP_MINE) {
+            if (follows.isEmpty) onPick() else pickChip(CHIP_MINE)
+        },
+        CatalogShortcut("tables", "🏆", "Tables", "Your leagues' tables", effectiveChip == CHIP_TABLES) { pickChip(CHIP_TABLES) },
+        CatalogShortcut("networks", "📡", "League Networks", "Each league's channel", effectiveChip == CHIP_NETWORKS) { pickChip(CHIP_NETWORKS) },
+        CatalogShortcut("multiview", "⊞", "Multiview", "Up to 4 games at once", false) { onOpenMultiview() },
+        CatalogShortcut("leagues", "☰", "Choose Leagues", if (activeLeagueCount == 1) "1 league on" else "$activeLeagueCount on", false, leaguesBarReq) { leaguesOpen = true }
     )
-    statusLine()
-    if (leaguesOpen) {
-        LeaguesPicker(
-            settings = settings,
-            followed = remember(follows) { viewModel.repo.followedLeagueIds(follows) },
-            onToggle = { l -> viewModel.repo.updateSettings { SportsCatalog.toggleShown(l, it) } },
-            onDismiss = { leaguesOpen = false; leaguesClosed++ }
-        )
+    val leagueName = leagueView?.let { SportsCatalog.league(it)?.name }
+    val emptyTitle = when {
+        leagueName != null -> "Nothing in $leagueName this week"
+        day == 0 -> "Nothing on today"
+        day > 0 -> "Nothing scheduled"
+        else -> "No games that day"
     }
+    val emptyDesc = "Try another day, or choose the leagues you want to see. Scores and times keep updating here."
+
+    Box(Modifier.fillMaxSize()) {
+        SportsCatalogScreen(
+            hero = heroEvent,
+            heroLeague = heroLeague,
+            rows = catalogRows,
+            shortcuts = shortcuts,
+            headerNote = headerNote,
+            emptyTitle = emptyTitle,
+            emptyDesc = emptyDesc,
+            onShowAll = { pickChip(CHIP_ALL) },
+            onPickLeagues = onPick,
+            onOpen = onOpen,
+            onQuickWatch = onQuickWatch,
+            dayTabs = dayBar,
+            matches = matches,
+            follows = follows,
+            settings = settings,
+            now = now,
+            use24h = use24h,
+            playingKey = playingKey,
+            videoOn = videoOn,
+            videoSlot = heroVideoSlot,
+            listState = listState,
+            firstContent = firstContent,
+            requesterFor = requesterFor
+        )
+        LiveText(
+            if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
+            color = NuvioTheme.colors.TextTertiary, size = 10.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 88.dp, bottom = 8.dp)
+        )
+        statusLine()
+        if (leaguesOpen) {
+            LeaguesPicker(
+                settings = settings,
+                followed = remember(follows) { viewModel.repo.followedLeagueIds(follows) },
+                onToggle = { l -> viewModel.repo.updateSettings { SportsCatalog.toggleShown(l, it) } },
+                onDismiss = { leaguesOpen = false; leaguesClosed++ }
+            )
+        }
     }
 }
 
