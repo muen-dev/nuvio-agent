@@ -52,11 +52,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,7 +117,8 @@ internal fun settingsGroupShape(): RoundedCornerShape =
     if (isFlatSettingsStyle()) {
         SettingsHorizonGroupShape
     } else {
-        RoundedCornerShape(SettingsSecondaryCardRadius)
+        // Harness .set-card: 16 px radius.
+        RoundedCornerShape(8.dp)
     }
 
 /**
@@ -150,7 +153,8 @@ internal fun settingsHeaderInset(): Dp = when (NuvioTheme.settingsUiStyle) {
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun settingsRowShape(): RoundedCornerShape = when (NuvioTheme.settingsUiStyle) {
-    SettingsUiStyle.CLASSIC -> RoundedCornerShape(SettingsPillRadius)
+    // Harness .set-row is flat inside the group card; the card's own corners clip it.
+    SettingsUiStyle.CLASSIC -> RoundedCornerShape(0.dp)
     SettingsUiStyle.ZEN -> SettingsZenRowShape
     SettingsUiStyle.HORIZON -> SettingsHorizonRowShape
 }
@@ -167,9 +171,11 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
         focusedContainerColor = settingsFocusFillColor()
     )
 } else {
+    // CLASSIC: flat rows in a card, focus a stronger fill than the selected state
+    // (the harness has no focus state of its own, so it has to be obvious on a TV).
     CardDefaults.colors(
-        containerColor = NuvioTheme.colors.Background,
-        focusedContainerColor = NuvioTheme.colors.Background
+        containerColor = Color.Transparent,
+        focusedContainerColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
     )
 }
 
@@ -177,7 +183,7 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
 internal fun settingsRowBorder(
     contentAlpha: Float = 1f,
     shape: RoundedCornerShape = settingsRowShape()
-): CardBorder = if (isFlatSettingsStyle()) {
+): CardBorder = if (isFlatSettingsStyle() || NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC) {
     CardDefaults.border(border = Border.None, focusedBorder = Border.None)
 } else {
     CardDefaults.border(
@@ -186,6 +192,13 @@ internal fun settingsRowBorder(
             shape = shape
         )
     )
+}
+
+/** Hairline under a CLASSIC row, drawn just outside it so the group card's clip drops the last one. */
+private fun Modifier.settingsClassicRowDivider(color: Color): Modifier = drawBehind {
+    val stroke = 1.dp.toPx()
+    val y = size.height + stroke / 2f
+    drawLine(color = color, start = Offset(0f, y), end = Offset(size.width, y), strokeWidth = stroke)
 }
 
 internal object SettingsTestTags {
@@ -199,15 +212,36 @@ private fun SettingsRowLeadingIcon(
     focused: Boolean
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = (if (focused && enabled) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
-            .copy(alpha = contentAlpha),
-        modifier = Modifier
-            .size(NuvioTheme.spacing.xl)
-            .testTag(SettingsTestTags.ROW_ICON)
-    )
+    val tint = (if (focused && enabled) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
+        .copy(alpha = contentAlpha)
+    if (NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC) {
+        // Harness .set-ic: 36 px tile, 9 px radius, white 6%, 18 px icon.
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(6.5.dp))
+                .background(NuvioTheme.colors.TextPrimary.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier
+                    .size(13.dp)
+                    .testTag(SettingsTestTags.ROW_ICON)
+            )
+        }
+    } else {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier
+                .size(NuvioTheme.spacing.xl)
+                .testTag(SettingsTestTags.ROW_ICON)
+        )
+    }
 }
 
 internal data class SettingsPickerOption<T>(
@@ -737,22 +771,23 @@ internal fun SettingsGroupCard(
                     width = NuvioTheme.spacing.hairline,
                     color = NuvioTheme.colors.Border,
                     shape = settingsGroupShape()
-                )
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                ),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = NuvioTheme.colors.TextPrimary
+                    color = NuvioTheme.colors.TextPrimary,
+                    modifier = Modifier.padding(start = 9.dp, top = 8.dp, end = 9.dp)
                 )
             }
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = NuvioTheme.colors.TextSecondary
+                    color = NuvioTheme.colors.TextSecondary,
+                    modifier = Modifier.padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
                 )
             }
             content()
@@ -775,6 +810,8 @@ internal fun SettingsToggleRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
+    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
+    val rowDividerColor = NuvioTheme.colors.Border
 
     Card(
         onClick = {
@@ -782,7 +819,9 @@ internal fun SettingsToggleRow(
         },
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 62.dp)
+            // Harness rows are separated by a hairline, not by height or a pill.
+            .then(if (classic) Modifier.settingsClassicRowDivider(rowDividerColor) else Modifier)
+            .then(if (classic) Modifier else Modifier.heightIn(min = 62.dp))
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -804,7 +843,11 @@ internal fun SettingsToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
+                // Harness .set-row: padding 16 px 18 px.
+                .padding(
+                    horizontal = if (classic) 9.dp else 18.dp,
+                    vertical = if (classic) 8.dp else NuvioTheme.spacing.md
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -812,7 +855,15 @@ internal fun SettingsToggleRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = if (classic) {
+                            // Harness .set-rt: 16 px / 500.
+                            MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        } else {
+                            MaterialTheme.typography.bodyLarge
+                        },
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -829,10 +880,15 @@ internal fun SettingsToggleRow(
                     }
                 }
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
+                    Spacer(modifier = Modifier.height(if (classic) 1.5.dp else NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        // Harness .set-rs: 13 px, line-height 1.45.
+                        style = if (classic) {
+                            MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp)
+                        } else {
+                            MaterialTheme.typography.bodySmall
+                        },
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = if (expandSubtitleOnFocus && isFocused) 8 else 3,
                         overflow = TextOverflow.Ellipsis
@@ -867,12 +923,15 @@ internal fun SettingsActionRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
+    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
+    val rowDividerColor = NuvioTheme.colors.Border
 
     Card(
         onClick = { if (enabled) onClick() },
         modifier = modifier
-            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
+            .then(if (classic) Modifier else Modifier.padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs))
             .fillMaxWidth()
+            .then(if (classic) Modifier.settingsClassicRowDivider(rowDividerColor) else Modifier)
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -893,29 +952,42 @@ internal fun SettingsActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 62.dp)
-                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
+                .then(if (classic) Modifier else Modifier.heightIn(min = 62.dp))
+                // Harness .set-row: padding 16 px 18 px.
+                .padding(
+                    horizontal = if (classic) 9.dp else 18.dp,
+                    vertical = if (classic) 8.dp else NuvioTheme.spacing.md
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val artworkSize = if (classic) 26.dp else leadingArtworkSize
             if (leadingRawIconRes != null) {
                 Image(
-                    painter = rememberRawSvgPainter(leadingRawIconRes, leadingArtworkSize),
+                    painter = rememberRawSvgPainter(leadingRawIconRes, artworkSize),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(leadingArtworkSize)
+                        .size(artworkSize)
                         .alpha(contentAlpha),
                     contentScale = ContentScale.Fit
                 )
-                Spacer(modifier = Modifier.width(NuvioTheme.spacing.lg))
+                Spacer(modifier = Modifier.width(if (classic) 7.dp else NuvioTheme.spacing.lg))
             } else if (leadingIcon != null) {
                 SettingsRowLeadingIcon(icon = leadingIcon, enabled = enabled, focused = isFocused)
-                Spacer(modifier = Modifier.width(NuvioTheme.spacing.lg))
+                Spacer(modifier = Modifier.width(if (classic) 7.dp else NuvioTheme.spacing.lg))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = if (classic) {
+                            // Harness .set-rt: 16 px / 500.
+                            MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        } else {
+                            MaterialTheme.typography.bodyLarge
+                        },
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -932,10 +1004,15 @@ internal fun SettingsActionRow(
                     }
                 }
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
+                    Spacer(modifier = Modifier.height(if (classic) 1.5.dp else NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        // Harness .set-rs: 13 px, line-height 1.45.
+                        style = if (classic) {
+                            MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp)
+                        } else {
+                            MaterialTheme.typography.bodySmall
+                        },
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis

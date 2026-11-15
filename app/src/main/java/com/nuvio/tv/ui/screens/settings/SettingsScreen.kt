@@ -1174,12 +1174,21 @@ private fun AccountSettingsInline(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            com.nuvio.tv.ui.screens.account.AccountSettingsContent(
-                uiState = accountUiState,
-                viewModel = accountViewModel,
-                onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
-                initialFocusRequester = initialFocusRequester
-            )
+            // The card carries no inner padding in CLASSIC, so its non-row content gets the
+            // row's own 9 dp / 8 dp inset here (the harness's rows are all padded the same way).
+            val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (classic) Modifier.padding(horizontal = 9.dp, vertical = 8.dp) else Modifier)
+            ) {
+                com.nuvio.tv.ui.screens.account.AccountSettingsContent(
+                    uiState = accountUiState,
+                    viewModel = accountViewModel,
+                    onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
+                    initialFocusRequester = initialFocusRequester
+                )
+            }
         }
     }
 }
