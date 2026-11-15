@@ -186,7 +186,10 @@ import com.nuvio.tv.domain.model.resolveAppTheme
 import com.nuvio.tv.domain.model.resolveCustomThemeColors
 import com.nuvio.tv.domain.deeplink.AppDeepLink
 import com.nuvio.tv.domain.repository.AddonRepository
+import com.nuvio.tv.ui.components.NavRail
+import com.nuvio.tv.ui.components.NavRailProfile
 import com.nuvio.tv.ui.components.NuvioScrollDefaults
+import com.nuvio.tv.ui.components.rememberNavRailState
 import com.nuvio.tv.ui.components.BrandWordmark
 import com.nuvio.tv.ui.components.LocalCardDepthStyle
 import com.nuvio.tv.ui.components.LocalLandscapePosterMode
@@ -255,27 +258,8 @@ private const val SIDEBAR_AUTO_COLLAPSE_DELAY_MS = 3_000L
 
 private const val MAX_SUPPORTED_FONT_SCALE = 1.15f
 
-data class DrawerItem(
-    val route: String,
-    val label: String,
-    val iconRes: Int? = null,
-    val icon: ImageVector? = null,
-    // Live TV fork: the menu's Live TV entry (opens a list: Guide, On Demand and Recordings).
-    /** Opens its own list (or, as that list's top row, goes back) instead of opening a page. */
-    val isGroup: Boolean = false,
-    /** The group's list is showing (this is its "‹ back" row). */
-    val groupOpen: Boolean = false,
-    /** A page in a group's list. */
-    val isChild: Boolean = false,
-    /** A small red dot (something is recording). */
-    val badge: Boolean = false,
-    /** The name shown in the small floating menu pill, when not [label]. */
-    val pillLabel: String? = null,
-    /** A thin line above this item (it starts a new part of the menu). */
-    val sectionStart: Boolean = false,
-    /** Kept at the bottom of the menu, below the rest (Settings). */
-    val pinnedBottom: Boolean = false
-)
+/** The side menu's item model lives with the NavRail component (ui/components/NavRail.kt). */
+typealias DrawerItem = com.nuvio.tv.ui.components.NavRailItem
 
 /** Live TV fork: the menu entry that holds Guide, On Demand and Recordings. */
 internal const val LIVE_TV_GROUP_ROUTE = "livetv_menu_group"
@@ -1713,7 +1697,7 @@ private fun LegacySidebarScaffold(
     onSidebarExpandedChange: (Boolean) -> Unit = {}
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val drawerItemFocusRequesters = rememberDrawerItemFocusRequesters(drawerItems)
+    val navRailState = rememberNavRailState(drawerItems)
     val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     // Live TV fork: full screen now happens inside the Live TV screen (one video view that just
     // grows), which is one of the menu's pages, so the menu has to step aside for it.
@@ -1784,7 +1768,7 @@ private fun LegacySidebarScaffold(
         if (pages.isEmpty()) return@LaunchedEffect
         val target = pages.firstOrNull { it.route == selectedDrawerRoute } ?: pages.first()
         repeat(2) { withFrameNanos { } }
-        runCatching { drawerItemFocusRequesters[target.route]?.requestFocus() }
+        runCatching { navRailState.focusRequester(target.route)?.requestFocus() }
         pendingLiveTvListFocus = false
     }
 
@@ -1805,7 +1789,7 @@ private fun LegacySidebarScaffold(
             pendingSidebarFocusRequest = false
             return@LaunchedEffect
         }
-        val requester = drawerItemFocusRequesters[targetRoute] ?: run {
+        val requester = navRailState.focusRequester(targetRoute) ?: run {
             pendingSidebarFocusRequest = false
             return@LaunchedEffect
         }
@@ -1817,7 +1801,7 @@ private fun LegacySidebarScaffold(
     SidebarFocusRecoveryEffect(
         drawerItems = drawerItems,
         selectedDrawerRoute = selectedDrawerRoute,
-        drawerItemFocusRequesters = drawerItemFocusRequesters,
+        drawerItemFocusRequesters = navRailState.focusRequesters,
         sidebarOwnsFocus = showSidebar && drawerState.currentValue == DrawerValue.Open
     )
 
@@ -1825,212 +1809,50 @@ private fun LegacySidebarScaffold(
         drawerState = drawerState,
         drawerContent = { drawerValue ->
             if (showSidebar) {
-                val drawerWidth = if (drawerValue == DrawerValue.Open) openDrawerWidth else closedDrawerWidth
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(drawerWidth)
-                        .background(NuvioTheme.colors.Background)
-                        // iptv-design .appnav: 26px 18px 22px -> 13 / 9 / 11 dp.
-                        .padding(
-                            horizontal = if (dockedPanel) 9.dp else NuvioTheme.spacing.card.outer,
-                            vertical = if (dockedPanel) 13.dp else NuvioTheme.spacing.card.outer
+                NavRail(
+                    items = drawerItems,
+                    selectedRoute = selectedDrawerRoute,
+                    expanded = drawerValue == DrawerValue.Open || dockedPanel,
+                    state = navRailState,
+                    onItemClick = { item ->
+                        keyboardController?.hide()
+                        onNavigate(item.route)
+                        navigateToDrawerRoute(
+                            navController = navController,
+                            currentRoute = currentRoute,
+                            targetRoute = item.route
                         )
-                        .selectableGroup()
-                        .onPreviewKeyEvent { keyEvent ->
-                            if (keyEvent.type == KeyEventType.KeyDown) {
-                                legacyDrawerInteractionVersion++
-                            }
-                            val closeKey = if (isRtl) Key.DirectionLeft else Key.DirectionRight
-                            if (keyEvent.key == closeKey && keyEvent.type == KeyEventType.KeyDown) {
+                        drawerState.setValue(DrawerValue.Closed)
+                        pendingContentFocusTransfer = currentRoute == item.route
+                    },
+                    profile = if (showProfileSelector && activeProfileName.isNotEmpty()) {
+                        NavRailProfile(
+                            name = activeProfileName,
+                            colorHex = activeProfileColorHex,
+                            avatarImageUrl = activeProfileAvatarImageUrl,
+                            onClick = {
+                                onSwitchProfile()
                                 drawerState.setValue(DrawerValue.Closed)
-                                pendingContentFocusTransfer = false
-                                true
-                            } else {
-                                false
                             }
-                        }
-                ) {
-                    val isExpanded = drawerValue == DrawerValue.Open || dockedPanel
-                    val itemWidth by animateDpAsState(
-                        targetValue = if (isExpanded) openDrawerItemWidth else NuvioTheme.sizes.avatars.md,
-                        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
-                        label = "legacySidebarItemWidth"
-                    )
-
-                    if (isExpanded) {
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .fillMaxWidth()
-                        ) {
-                            Spacer(modifier = Modifier.height(if (dockedPanel) 0.dp else 30.dp))
-                            if (showProfileSelector && activeProfileName.isNotEmpty()) {
-                                var isProfileFocused by remember { mutableStateOf(false) }
-                                val profileItemShape = NuvioTheme.shapes.navItem
-                                val profileLeadingInset = NuvioTheme.spacing.lg + NuvioTheme.spacing.xxs
-                                val profileAvatarSize = NuvioTheme.sizes.sidebar.leadingVisual
-                                val profileLabelStart = 60.dp
-                                val profileGapAfterAvatar =
-                                    (profileLabelStart - profileLeadingInset - profileAvatarSize).coerceAtLeast(NuvioTheme.spacing.none)
-                                val profileBgColor = if (isProfileFocused) NuvioTheme.colors.FocusBackground else Color.Transparent
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .width(itemWidth)
-                                            .height(sidebarTokens.itemHeight)
-                                            .background(color = profileBgColor, shape = profileItemShape)
-                                            .onFocusChanged { isProfileFocused = it.isFocused }
-                                            .clickable {
-                                                onSwitchProfile()
-                                                drawerState.setValue(DrawerValue.Closed)
-                                            }
-                                            .semantics { role = Role.Button },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Spacer(modifier = Modifier.width(profileLeadingInset))
-                                        ProfileAvatarCircle(
-                                            name = activeProfileName,
-                                            colorHex = activeProfileColorHex,
-                                            size = profileAvatarSize,
-                                            avatarImageUrl = activeProfileAvatarImageUrl,
-                                            imageCrossfade = false
-                                        )
-                                        Spacer(modifier = Modifier.width(profileGapAfterAvatar))
-                                        Text(
-                                            text = activeProfileName,
-                                            color = if (isProfileFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Start,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-                            } else if (!dockedPanel) {
-                                // Live TV fork: the docked panel has no wordmark (the iptv-design
-                                // harness puts the profile there; with one profile the panel simply
-                                // starts with the menu).
-                                BrandWordmark(
-                                    contentDescription = stringResource(R.string.app_name),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(42.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Live TV fork: every page in one menu. Slimmer items, a thin line between
-                    // Nuvio's pages and the Live TV pages, Settings kept at the bottom, and the
-                    // list starts below the logo (scrolling if it ever doesn't fit) instead of
-                    // being centred, which grew up into the logo as pages were added.
-                    val renderItem: @Composable (DrawerItem) -> Unit = { item ->
-                        key(item.route) {
-                            Column {
-                                if (item.sectionStart) {
-                                    Box(
-                                        Modifier
-                                            .offset(x = NuvioTheme.spacing.md)
-                                            .width(itemWidth)
-                                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                                            .height(1.dp)
-                                            .background(Color.White.copy(alpha = 0.14f))
-                                    )
-                                }
-                                LegacySidebarButton(
-                                    label = item.label,
-                                    iconRes = item.iconRes,
-                                    icon = item.icon,
-                                    selected = selectedDrawerRoute == item.route,
-                                    expanded = isExpanded,
-                                    badge = item.badge,
-                                    trailingIcon = null,
-                                    onClick = {
-                                        keyboardController?.hide()
-                                        onNavigate(item.route)
-                                        navigateToDrawerRoute(
-                                            navController = navController,
-                                            currentRoute = currentRoute,
-                                            targetRoute = item.route
-                                        )
-                                        drawerState.setValue(DrawerValue.Closed)
-                                        pendingContentFocusTransfer = currentRoute == item.route
-                                    },
-                                    modifier = Modifier.focusRequester(
-                                        drawerItemFocusRequesters.getValue(item.route)
-                                    )
-                                        // Live TV fork: Up / Down go to the item above / below,
-                                        // across the gap above Settings too (with fewer pages in
-                                        // the menu, Down from the last one landed on the page).
-                                        .focusProperties {
-                                            val i = drawerItems.indexOfFirst { it.route == item.route }
-                                            drawerItems.getOrNull(i + 1)?.let { n -> drawerItemFocusRequesters[n.route]?.let { down = it } }
-                                            if (i > 0) drawerItems.getOrNull(i - 1)?.let { p -> drawerItemFocusRequesters[p.route]?.let { up = it } }
-                                        }
-                                        .width(itemWidth)
-                                        .offset(x = if (dockedPanel) 0.dp else NuvioTheme.spacing.md)
-                                )
-                            }
-                        }
-                    }
-                    // Docked harness: .an-item 26 dp + .an-items gap 1 dp.
-                    val itemPitch = if (dockedPanel) {
-                        NuvioComponents.tokens.sidebar.itemHeight + 1.dp
+                        )
                     } else {
-                        46.dp
-                    }
-                    val itemGap = if (dockedPanel) 1.dp else 4.dp
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .fillMaxSize()
-                            .padding(top = if (dockedPanel) 36.dp else 92.dp, bottom = 8.dp)
-                    ) {
-                        // Shrinks a little to fit when the pages don't (Settings → Menu & Features).
-                        val fitMenu = com.nuvio.tv.livetv.ui.LocalSideMenuFit.current
-                        androidx.compose.foundation.layout.BoxWithConstraints(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        ) {
-                            val room = maxHeight - 8.dp
-                            // macOS-style nav: centre the page cluster between the profile and
-                            // the pinned Settings row when every page fits.
-                            val mainMenuItems = drawerItems.filter { !it.pinnedBottom }
-                            val menuTopPad = ((room - itemPitch * mainMenuItems.size) / 2)
-                                .coerceAtLeast(0.dp)
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                                    // Room for the highlighted item, which grows a little.
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = menuTopPad)
-                                        .shrinkToFit(fitMenu, room, 0f),
-                                    verticalArrangement = Arrangement.spacedBy(itemGap),
-                                    horizontalAlignment = Alignment.Start
-                                ) {
-                                    mainMenuItems.forEach { renderItem(it) }
-                                }
-                            }
-                        }
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(itemGap),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            drawerItems.filter { it.pinnedBottom }.forEach { renderItem(it) }
-                        }
-                    }
+                        null
+                    },
+                    // The rail owns 72 dp / 196 dp; the shell only says whether the
+                    // collapsed rail is hidden by the setting.
+                    expandedWidth = openDrawerWidth,
+                    collapsedWidth = closedDrawerWidth,
+                    itemWidthExpanded = openDrawerItemWidth,
+                    itemWidthCollapsed = NuvioTheme.sizes.avatars.md,
+                    // Page-specific presentation is a parameter, not a second menu.
+                    showWordmark = !dockedPanel,
+                    onRequestClose = {
+                        drawerState.setValue(DrawerValue.Closed)
+                        pendingContentFocusTransfer = false
+                    },
+                    onInteraction = { legacyDrawerInteractionVersion++ }
+                )
             }
-        }
         }
     ) {
         // Applied per root destination (not on the NavHost container) so it only changes
@@ -2118,165 +1940,6 @@ private fun LegacySidebarScaffold(
             }
         }
     }
-}
-
-@Composable
-private fun LegacySidebarButton(
-    label: String,
-    iconRes: Int?,
-    icon: ImageVector?,
-    selected: Boolean,
-    expanded: Boolean,
-    modifier: Modifier = Modifier,
-    badge: Boolean = false,
-    trailingIcon: ImageVector? = null,
-    onClick: () -> Unit
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val itemShape = NuvioTheme.shapes.navItem
-    val backgroundColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> NuvioTheme.colors.FocusBackground
-            else -> Color.Transparent
-        },
-        label = "legacySidebarItemBackground"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> NuvioTheme.colors.TextPrimary
-            expanded && selected -> NuvioTheme.colors.TextPrimary
-            else -> NuvioTheme.colors.TextSecondary
-        },
-        label = "legacySidebarItemContent"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = when {
-            isFocused -> NuvioTheme.colors.TextPrimary
-            expanded && selected -> NuvioTheme.colors.OnSecondary
-            selected -> NuvioTheme.colors.Secondary
-            !expanded -> NuvioTheme.colors.TextTertiary
-            else -> NuvioTheme.colors.TextSecondary
-        },
-        label = "legacySidebarItemIconTint"
-    )
-    val selectedCollapsedIconBrush = if (selected && !expanded) {
-        NuvioTheme.palette.accentBrush()
-    } else {
-        null
-    }
-    val itemScale by animateFloatAsState(
-        targetValue = if (isFocused && expanded) 1.1f else 1f,
-        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
-        label = "legacySidebarItemScale"
-    )
-
-    // Live TV fork: the docked panel uses the iptv-design harness metrics (.an-item in
-    // iptv-design/styles.css: 52 px row, 36 px icon tile, 17 px label) halved to dp, because
-    // the panel is 280 device px = 140 dp at the TV's 2x density.
-    // Live TV fork: harness geometry with type sized for a 10-foot view — the 1:1 harness
-    // metrics (18 dp tile, 8.5 sp label) read as too small on the TV, while the poster cards
-    // were right, so the panel keeps its place and scales the icon/label up.
-    val tileSize = if (expanded) 24.dp else 36.dp
-    val tileRadius = if (expanded) 6.5.dp else 10.dp
-    val tileOffset = if (expanded) 4.5.dp else 6.dp
-    val tileIconSize = if (expanded) 14.dp else NuvioComponents.tokens.sidebar.iconSize
-    val tileIconOffset = if (expanded) 9.5.dp else 13.dp
-    val labelStart = if (expanded) 45.dp else 54.dp
-    val labelSize = if (expanded) 12.sp else null
-
-    Card(
-        onClick = onClick,
-        modifier = modifier
-            // Live TV fork: slimmer items, so every page fits in the one menu.
-            .height(if (expanded) NuvioComponents.tokens.sidebar.itemHeight else 42.dp)
-            .graphicsLayer {
-                scaleX = itemScale
-                scaleY = itemScale
-                transformOrigin = TransformOrigin.Center
-            }
-            .focusProperties { canFocus = expanded }
-            .onFocusChanged { isFocused = it.hasFocus },
-        colors = CardDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = backgroundColor,
-        ),
-        border = CardDefaults.border(
-            border = androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(
-                border = androidx.compose.foundation.BorderStroke(NuvioStrokes.tokens.thin, Color.Transparent),
-                shape = itemShape
-            )
-        ),
-        shape = CardDefaults.shape(shape = itemShape),
-        scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .semantics {
-                    contentDescription = label
-                    role = Role.Tab
-                    this.selected = selected
-                }
-        ) {
-        if (expanded && selected) {
-            // macOS-style active pill: a white rounded tile behind the icon.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = tileOffset)
-                    .size(tileSize)
-                    .background(Color(0xFFF2F4F6), androidx.compose.foundation.shape.RoundedCornerShape(tileRadius))
-            )
-        }
-        DrawerItemIcon(
-            iconRes = iconRes,
-            icon = icon,
-            tint = if (expanded && selected) Color(0xFF0B0C0E) else iconTint,
-            brush = selectedCollapsedIconBrush,
-            modifier = Modifier
-                .size(tileIconSize)
-                .align(Alignment.CenterStart)
-                .offset(x = tileIconOffset)
-        )
-        // Live TV fork: something is recording: a small red dot on the icon, like a badge.
-        if (badge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = tileIconOffset + tileIconSize - 6.dp, y = (-9).dp)
-                    .size(9.dp)
-                    .background(Color(0xFFE53935), CircleShape)
-            )
-        }
-        if (expanded) {
-            // Live TV fork: every label the same size, small enough for all of them to fit (see
-            // SidebarLabel).
-            SidebarLabel(
-                text = label,
-                color = contentColor,
-                textAlign = TextAlign.Start,
-                key = label + if (trailingIcon != null) "|arrow" else "",
-                fontSize = labelSize,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = labelStart, end = if (trailingIcon != null) 44.dp else 14.dp)
-            )
-            // Live TV fork: the arrow on an entry that opens its own list.
-            if (trailingIcon != null) {
-                Icon(
-                    imageVector = trailingIcon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 14.dp)
-                        .size(22.dp)
-                )
-            }
-        }
-    }
-}
 }
 
 @Composable
