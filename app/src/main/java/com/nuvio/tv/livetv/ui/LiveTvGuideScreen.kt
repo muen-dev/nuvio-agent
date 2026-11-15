@@ -2451,7 +2451,10 @@ private fun channelColumnWidth(s: LiveTvSettings): Dp {
     var w = 16.dp
     if (s.showChannelNumbers) w += 30.dp * k
     if (s.showChannelLogos) w += 52.dp * k
-    if (s.showChannelNames) w += 88.dp * k
+    // Enough for the longest names we carry — full-width Japanese ("ビジネス・プレミアム
+    // (FAST)") and "US | E! Entertainment" — with the name text at 15 sp. The names column
+    // is the only part that grows: the number and logo cells stay as measured.
+    if (s.showChannelNames) w += 180.dp * k
     return w.coerceAtLeast(80.dp)
 }
 
@@ -2835,8 +2838,9 @@ private fun GuideRow(
                     channel.name,
                     modifier = Modifier.weight(1f),
                     color = cell.text,
-                    // TiviMate's channel names are a step bigger than the programme titles.
-                    size = gsp(16f),
+                    // TiviMate's channel names are a step bigger than the programme titles, but
+                    // 15 sp lets the longer provider names fit in the wider names column.
+                    size = gsp(15f),
                     weight = if (isPlaying) FontWeight.Medium else FontWeight.Normal,
                     // The row you're on scrolls a long name (also when the name itself has the highlight).
                     marquee = focusColumn != null || nameFocused || moving
