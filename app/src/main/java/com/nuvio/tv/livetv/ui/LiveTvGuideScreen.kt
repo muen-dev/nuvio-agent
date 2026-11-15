@@ -2996,7 +2996,6 @@ private fun GuideRow(
                             x = x, width = w,
                             colors = colors,
                             focused = true,
-                            progress = if (live) p.progress(now) else null,
                             continuesLeft = p.startMs < windowStart,
                             liveTag = marks.live && !past,
                             newTag = marks.isNew,
@@ -3012,14 +3011,13 @@ private fun GuideRow(
                         title = (if (p.startMs < windowStart) "‹ " else "") + marks.title,
                         subtitle = subtitle,
                         // TiviMate's block states: past and future are the same block; only what
-                        // is on now is lifted, and the progress bar carries the state.
+                        // is on now is lifted, by its lighter fill alone (no progress underline).
                         fill = when {
                             live -> Color(0xFF20272B)
                             else -> idleFill
                         },
                         edge = Color.Transparent,
                         text = NuvioTheme.colors.TextPrimary,
-                        progress = if (live) p.progress(now) else null,
                         liveTag = marks.live && !past,
                         newTag = marks.isNew,
                         episode = episode,
@@ -3038,7 +3036,7 @@ private fun GuideRow(
                 ProgramBlock(
                     title = "No information", subtitle = null, x = x, width = w,
                     colors = liveCellColors(focused = true, idle = guideSurface()),
-                    focused = true, progress = null, continuesLeft = false
+                    focused = true, continuesLeft = false
                 )
             }
         }
@@ -3080,7 +3078,6 @@ private fun ProgramBlock(
     width: Dp,
     colors: LiveCellColors,
     focused: Boolean,
-    progress: Float?,
     continuesLeft: Boolean,
     /** On live (sports, events): a red LIVE tag before the title. */
     liveTag: Boolean = false,
@@ -3104,7 +3101,7 @@ private fun ProgramBlock(
             // TiviMate: only a 1 dp gap between neighbouring shows.
             .padding(horizontal = 1.dp)
             // A soft glass edge on every tile (not focused ones only), to match the bar and header.
-            .glassTile(colors.background, Color.Transparent, shape, edgeWidth = 0.dp, clipChildren = progress != null)
+            .glassTile(colors.background, Color.Transparent, shape, edgeWidth = 0.dp, clipChildren = false)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -3156,31 +3153,6 @@ private fun ProgramBlock(
                     color = colors.text.copy(alpha = if (focused) 0.6f else 0.42f),
                     size = gsp(12f),
                     marquee = focused
-                )
-            }
-        }
-        progress?.let {
-            // Inside the outline (which is 2 dp wide), not over it; the bottom corners follow the tile's.
-            val inner = (liveCorner() - 2.dp).coerceAtLeast(0.dp)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 2.dp, end = 2.dp, bottom = 2.dp)
-                    .fillMaxWidth()
-                    // ~3 px at the TV's density: a thin progress line, as TiviMate draws it.
-                    .height(1.5.dp)
-                    .clip(RoundedCornerShape(bottomStart = inner, bottomEnd = inner))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(it)
-                        .fillMaxHeight()
-                        // Solid highlight fills the block with the accent color, so the bar would
-                        // vanish into it: there it takes the highlighted text's color instead.
-                        .background(
-                            if (focused && LocalLiveSolidHighlight.current) colors.text.copy(alpha = 0.9f)
-                            else NuvioTheme.colors.Secondary.copy(alpha = 0.9f)
-                        )
                 )
             }
         }

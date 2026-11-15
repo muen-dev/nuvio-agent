@@ -10,14 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
@@ -37,7 +34,8 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 
 /**
  * One show (or a gap with nothing listed) in a guide row, as [GuideRowStrip] draws it: the same
- * tile, text, tags, icons and progress bar as the highlighted show's [ProgramBlock] has.
+ * tile, text, tags and icons as the highlighted show's [ProgramBlock] has. No progress line: the
+ * block that is on now is told apart by its lighter fill alone.
  */
 internal class StripItem(
     val x: Dp,
@@ -47,7 +45,6 @@ internal class StripItem(
     val fill: Color,
     val edge: Color,
     val text: Color,
-    val progress: Float? = null,
     val liveTag: Boolean = false,
     val newTag: Boolean = false,
     val episode: String? = null,
@@ -107,7 +104,6 @@ internal fun GuideRowStrip(
                 item, left + pad, inner, h, measurer, styles, gap,
                 dotSize.toPx(), iconSize.toPx(), bell, replay, secondary, onSecondary
             )
-            item.progress?.let { f -> drawProgress(left, w, h, r, stroke, f, secondary) }
         }
     }
 }
@@ -125,20 +121,6 @@ private fun DrawScope.drawTile(item: StripItem, left: Float, w: Float, h: Float,
         cornerRadius = CornerRadius(ir, ir),
         style = Stroke(stroke)
     )
-}
-
-private fun DrawScope.drawProgress(left: Float, w: Float, h: Float, r: Float, stroke: Float, f: Float, color: Color) {
-    // ~3 px at the TV's density, matching ProgramBlock's progress line.
-    val barH = 1.5.dp.toPx()
-    val inset = stroke
-    val tile = Path().apply { addRoundRect(RoundRect(left, 0f, left + w, h, CornerRadius(r, r))) }
-    clipPath(tile) {
-        drawRect(
-            color.copy(alpha = 0.9f),
-            topLeft = Offset(left + inset, h - inset - barH),
-            size = Size(((w - inset * 2) * f.coerceIn(0f, 1f)).coerceAtLeast(0f), barH)
-        )
-    }
 }
 
 private fun DrawScope.drawContent(
