@@ -77,8 +77,32 @@ private val CARD_WIDTH = 158.dp // 312 px + the row's gutters, so exactly five f
 private val CARD_HEIGHT = 88.dp // 176 px
 private val CARD_GAP = 12.dp // 24 px
 
-/** One sport's games on the hub, with the line that sits on the right of its heading. */
-internal class SportCatalogRow(val sport: Sport, val events: List<SportsEvent>, val note: String)
+/**
+ * One row of the hub, with the line that sits on the right of its heading: a sport's games on All
+ * Events, or one followed team / league (and Live & Upcoming) on My Sports.
+ */
+internal class SportCatalogRow(
+    /** The row's identity (the sport's name, "up", "t:<team>"…): its card focus requesters. */
+    val key: String,
+    val title: String,
+    val events: List<SportsEvent>,
+    val note: String,
+    /** Where the row opens: the first game that isn't over (My Sports; 0 on All Events). */
+    val startIndex: Int = 0,
+    /** The followed team (a badge before the heading), or the league, or nothing. */
+    val team: FollowedTeam? = null,
+    val league: League? = null,
+    /** My Sports' "Live & Upcoming": the red dot before the heading. */
+    val upcoming: Boolean = false,
+    /** A name you follow: the gold star before the heading. */
+    val word: Boolean = false
+)
+
+/** A button on the hero when the page has no game to show (the empty state's ways out). */
+internal class CatalogAction(val label: String, val primary: Boolean = false, val onClick: () -> Unit)
+
+/** A card's focus requester key: the same game can sit in several My Sports rows. */
+internal fun cardFocusKey(rowKey: String, eventId: String): String = "$rowKey|$eventId"
 
 /** A shortcut tile: the harness's KSTV lists, here the pages and filters the app has. */
 internal class CatalogShortcut(
@@ -109,9 +133,37 @@ internal fun sportsCatalogRows(sections: DaySections, order: List<Sport>): List<
                 append(if (events.size == 1) "1 game" else "${events.size} games")
                 if (live > 0) append("  ·  ").append(if (live == 1) "1 live" else "$live live")
             }
-            SportCatalogRow(sport, events, note)
+            SportCatalogRow(key = sport.name, title = sport.label, events = events, note = note)
         }
 }
+
+/**
+ * My Sports as the same rows: Live & Upcoming first, then one row per followed team, league and
+ * name (in your own order), each with its count. [places] (team key -> "2nd in Premier League")
+ * rides along in a team row's note, as it used to sit beside the heading.
+ */
+internal fun mySportsCatalogRows(page: MyTeamsPage, places: Map<String, String> = emptyMap()): List<SportCatalogRow> =
+    page.rows.map { row ->
+        val live = row.events.count { it.state == GameState.LIVE }
+        val note = if (row.kind == SportsRow.Kind.UPCOMING) {
+            "Everything you follow, soonest first"
+        } else buildString {
+            row.team?.let { t -> places[t.key]?.let { append(it).append("  ·  ") } }
+            append(if (row.events.size == 1) "1 game" else "${row.events.size} games")
+            if (live > 0) append("  ·  ").append(if (live == 1) "1 live" else "$live live")
+        }
+        SportCatalogRow(
+            key = row.key,
+            title = row.title,
+            events = row.events,
+            note = note,
+            startIndex = row.startIndex,
+            team = row.team,
+            league = row.league,
+            upcoming = row.kind == SportsRow.Kind.UPCOMING,
+            word = row.kind == SportsRow.Kind.WORD
+        )
+    }
 
 @Composable
 internal fun SportsCatalogScreen(
@@ -122,6 +174,8 @@ internal fun SportsCatalogScreen(
     headerNote: String,
     emptyTitle: String,
     emptyDesc: String,
+    /** When the page has no game (the empty state): the ways out it offers. */
+    emptyActions: List<CatalogAction> = emptyList(),
     onShowAll: () -> Unit,
     onPickLeagues: () -> Unit,
     onOpen: (SportsEvent) -> Unit,
@@ -138,6 +192,12 @@ internal fun SportsCatalogScreen(
     listState: LazyListState,
     firstContent: FocusRequester,
     requesterFor: (String) -> FocusRequester,
+    /** Each row's own scroll state (kept across a game page, so Back finds the card where it was). */
+    rowState: (String, Int) -> LazyListState,
+    /** My Sports: on a followed team or league row, games and results. */
+    loading: Boolean = false,
+    /** What the rows area says when there are no rows (null: the day's "nothing on" line). */
+    emptyRows: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val start = contentStartDp()
@@ -147,6 +207,7 @@ internal fun SportsCatalogScreen(
             league = heroLeague,
             emptyTitle = emptyTitle,
             emptyDesc = emptyDesc,
+            emptyActions = emptyActions,
             matches = matches,
             follows = follows,
             settings = settings,
@@ -187,6 +248,9 @@ internal fun SportsCatalogScreen(
                 playingKey = playingKey,
                 listState = listState,
                 requesterFor = requesterFor,
+                rowState = rowState,
+                loading = loading,
+                emptyRows = emptyRows,
                 onOpen = onOpen,
                 onQuickWatch = onQuickWatch,
                 modifier = Modifier.weight(1f)
@@ -203,6 +267,7 @@ private fun CatalogHero(
     league: League?,
     emptyTitle: String,
     emptyDesc: String,
+    emptyActions: List<CatalogAction>,
     matches: Map<String, List<ChannelMatch>>,
     follows: SportsFollows,
     settings: SportsSettings,
@@ -239,6 +304,12 @@ private fun CatalogHero(
     }
     val channelName = ev?.let { matches[it.id]?.firstOrNull()?.channel?.name ?: it.broadcasts.firstOrNull() }
     val playingHere = ev != null && playingKey != null && matches[ev.id]?.any { it.channel.key == playingKey } == true
+    // The bay's art uses the same monogram as the hero; a page with no game falls back to the league.
+    val bayMono = remember(mono, league) { mono.ifBlank { league?.short?.take(3)?.uppercase().orEmpty() } }
+    // The bay is the player only while a channel is actually on; otherwise it is the hero's own art.
+    val bayPlaying = playingKey != null
+    // A page with no game has no teams to paint the bay with: it only appears if something is playing.
+    val bayShown = videoOn && (ev != null || bayPlaying)
 
     Box(
         Modifier
@@ -282,7 +353,9 @@ private fun CatalogHero(
                 )
             }
     ) {
-        if (mono.isNotEmpty()) {
+        // The bay carries the monogram when it is on screen; the full-hero watermark would only
+        // double it (and poke out under the bay).
+        if (mono.isNotEmpty() && !bayShown) {
             Text(
                 text = mono,
                 color = Color.White.copy(alpha = 0.075f),
@@ -392,31 +465,47 @@ private fun CatalogHero(
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val primaryLabel = when {
-                        ev == null -> "All Events"
-                        ev.state == GameState.LIVE -> "Watch live"
-                        ev.state == GameState.POST -> "Watch replay"
-                        else -> "Watch"
-                    }
-                    HeroPill(
-                        label = primaryLabel,
-                        primary = true,
-                        focusRequester = primaryFocus,
-                        onClick = {
-                            when {
-                                ev == null -> onShowAll()
-                                // Live and already on one of your channels: straight into the window.
-                                ev.state == GameState.LIVE && matches[ev.id]?.isNotEmpty() == true -> onQuickWatch(ev)
-                                else -> onOpen(ev)
-                            }
+                    if (ev == null) {
+                        // The empty state: the ways out (Pick Your Teams / Choose Leagues, or
+                        // All Events / Choose leagues on a day with nothing on).
+                        val actions = emptyActions.ifEmpty {
+                            listOf(
+                                CatalogAction("All Events", primary = true, onClick = onShowAll),
+                                CatalogAction("Choose leagues", onClick = onPickLeagues)
+                            )
                         }
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    HeroPill(
-                        label = if (ev == null) "Choose leagues" else "More details",
-                        primary = false,
-                        onClick = { if (ev == null) onPickLeagues() else onOpen(ev) }
-                    )
+                        actions.forEachIndexed { i, action ->
+                            if (i > 0) Spacer(Modifier.width(10.dp))
+                            HeroPill(
+                                label = action.label,
+                                primary = action.primary,
+                                focusRequester = if (i == 0) primaryFocus else null,
+                                onClick = action.onClick
+                            )
+                        }
+                    } else {
+                        val primaryLabel = when {
+                            ev.state == GameState.LIVE -> "Watch live"
+                            ev.state == GameState.POST -> "Watch replay"
+                            else -> "Watch"
+                        }
+                        HeroPill(
+                            label = primaryLabel,
+                            primary = true,
+                            focusRequester = primaryFocus,
+                            onClick = {
+                                // Live and already on one of your channels: straight into the window.
+                                if (ev.state == GameState.LIVE && matches[ev.id]?.isNotEmpty() == true) onQuickWatch(ev)
+                                else onOpen(ev)
+                            }
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        HeroPill(
+                            label = "More details",
+                            primary = false,
+                            onClick = { onOpen(ev) }
+                        )
+                    }
                     if (channelName != null) {
                         Spacer(Modifier.width(13.dp))
                         LiveText(
@@ -430,15 +519,70 @@ private fun CatalogHero(
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (videoOn) {
+            if (bayShown) {
                 Box(Modifier.width(220.dp).aspectRatio(16f / 9f)) {
-                    videoSlot(Modifier.fillMaxSize())
+                    // Something on: the player window. Nothing on: the same team-colour art as
+                    // the hero behind it, never an empty black rectangle.
+                    if (bayPlaying) {
+                        videoSlot(Modifier.fillMaxSize())
+                    } else {
+                        HeroBayArt(c1 = c1, c2 = c2, mono = bayMono, modifier = Modifier.fillMaxSize())
+                    }
                     Box(
                         Modifier.matchParentSize().clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                            .border(1.dp, Color.White.copy(alpha = if (bayPlaying) 0.16f else 0.10f), RoundedCornerShape(14.dp))
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * The hero's idle bay: the teams' colours washed diagonally (and a monogram), the same art as the
+ * hero behind it. It takes the player's place only while nothing is playing.
+ */
+@Composable
+private fun HeroBayArt(c1: Color, c2: Color, mono: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .drawBehind {
+                drawRect(
+                    Brush.linearGradient(
+                        0f to bandColor(c1),
+                        1f to bandColor(c2),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, size.height * 0.85f)
+                    )
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
+                        center = Offset(size.width * 0.12f, 0f),
+                        radius = size.width * 1.05f
+                    )
+                )
+                // A quiet dark edge so the bay still reads as a window in the hero.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color(0x090A0C).copy(alpha = 0.22f),
+                        0.55f to Color.Transparent,
+                        1f to Color(0x090A0C).copy(alpha = 0.42f)
+                    )
+                )
+            }
+    ) {
+        if (mono.isNotEmpty()) {
+            Text(
+                text = mono,
+                color = Color.White.copy(alpha = 0.16f),
+                fontSize = 58.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-2).sp,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 16.dp)
+            )
         }
     }
 }
@@ -663,14 +807,25 @@ private fun CatalogRows(
     playingKey: String?,
     listState: LazyListState,
     requesterFor: (String) -> FocusRequester,
+    rowState: (String, Int) -> LazyListState,
+    loading: Boolean,
+    emptyRows: (@Composable (Modifier) -> Unit)?,
     onOpen: (SportsEvent) -> Unit,
     onQuickWatch: (SportsEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     fun playing(ev: SportsEvent) = playingKey != null && matches[ev.id]?.any { it.channel.key == playingKey } == true
     if (rows.isEmpty()) {
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LiveText("Nothing on this day. Try another day, or choose the leagues you want.", color = SportsLook.Dim, size = 12.sp)
+        if (loading) {
+            Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                com.nuvio.tv.livetv.ui.LoadingSpinner()
+            }
+        } else if (emptyRows != null) {
+            Box(modifier.fillMaxWidth()) { emptyRows(Modifier.fillMaxWidth()) }
+        } else {
+            Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LiveText("Nothing on this day. Try another day, or choose the leagues you want.", color = SportsLook.Dim, size = 12.sp)
+            }
         }
         return
     }
@@ -694,13 +849,14 @@ private fun CatalogRows(
             contentPadding = PaddingValues(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            itemsIndexed(rows, key = { _, r -> r.sport.name }) { _, row ->
+            itemsIndexed(rows, key = { _, r -> r.key }) { _, row ->
                 Column {
                     Row(
-                        Modifier.fillMaxWidth().height(20.dp).padding(start = 2.dp, end = 4.dp),
+                        Modifier.fillMaxWidth().height(22.dp).padding(start = 2.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LiveText(row.sport.label, color = Color.White, size = 18.sp, weight = FontWeight.Medium, maxLines = 1)
+                        RowMark(row)
+                        LiveText(row.title, color = Color.White, size = 18.sp, weight = FontWeight.Medium, maxLines = 1)
                         Spacer(Modifier.weight(1f))
                         LiveText(
                             row.note,
@@ -710,8 +866,16 @@ private fun CatalogRows(
                             modifier = Modifier.padding(start = 14.dp)
                         )
                     }
-                    val state = rememberLazyListState()
-                    val lastOnRow = remember(row.sport) { arrayOfNulls<String>(1) }
+                    if (row.events.isEmpty()) {
+                        LiveText(
+                            "No games in the next week yet.",
+                            color = SportsLook.Dim, size = 10.sp,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                        )
+                        return@Column
+                    }
+                    val state = rowState(row.key, row.startIndex)
+                    val lastOnRow = remember(row.key) { arrayOfNulls<String>(1) }
                     CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                     LazyRow(
                         state = state,
@@ -722,7 +886,7 @@ private fun CatalogRows(
                                 val back = lastOnRow[0]?.let { id -> row.events.indexOfFirst { it.id == id } }
                                     ?.takeIf { it >= 0 && it in visible }
                                 val idx = back ?: visible.firstOrNull()
-                                idx?.let { requesterFor(row.events[it].id) } ?: FocusRequester.Default
+                                idx?.let { requesterFor(cardFocusKey(row.key, row.events[it].id)) } ?: FocusRequester.Default
                             }
                             .focusGroup(),
                         horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
@@ -738,9 +902,9 @@ private fun CatalogRows(
                                 channel = matches[ev.id]?.firstOrNull()?.channel?.name ?: ev.broadcasts.firstOrNull(),
                                 playing = playing(ev),
                                 modifier = Modifier
-                                    .focusRequester(requesterFor(ev.id))
+                                    .focusRequester(requesterFor(cardFocusKey(row.key, ev.id)))
                                     .onFocusChanged { if (it.isFocused) lastOnRow[0] = ev.id }
-                                    .steadyRowKeys(state, i, row.events.size) { j -> requesterFor(row.events[j].id) },
+                                    .steadyRowKeys(state, i, row.events.size) { j -> requesterFor(cardFocusKey(row.key, row.events[j].id)) },
                                 onClick = { onOpen(ev) },
                                 onLongClick = { onQuickWatch(ev) }
                             )
@@ -749,6 +913,31 @@ private fun CatalogRows(
                     }
                 }
             }
+    }
+}
+
+/** What sits before a row's heading: a team's badge, a league's mark, the live dot, or a star. */
+@Composable
+private fun RowMark(row: SportCatalogRow) {
+    val team = row.team
+    val league = row.league
+    when {
+        team != null -> {
+            TeamLogo(TeamInfo(team.leagueId, team.teamId, team.name, team.name, team.abbr, null, team.color, null, team.logo), 16.dp)
+            Spacer(Modifier.width(7.dp))
+        }
+        league != null -> {
+            LeagueMark(league, 16.dp)
+            Spacer(Modifier.width(7.dp))
+        }
+        row.upcoming -> {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(SportsLook.Live))
+            Spacer(Modifier.width(7.dp))
+        }
+        row.word -> {
+            LiveText("★", color = Color(0xFFF5C400), size = 13.sp)
+            Spacer(Modifier.width(5.dp))
+        }
     }
 }
 

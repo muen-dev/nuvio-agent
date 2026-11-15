@@ -218,9 +218,6 @@ fun SportsScreen(
     // My Teams rows: where each row and the page were, and the card last highlighted.
     val rowsState = rememberLazyListState()
     val rowStates = remember { HashMap<String, androidx.compose.foundation.lazy.LazyListState>() }
-    // The card last highlighted (not page state: moving the highlight mustn't redraw the page).
-    val rowFocus = remember { arrayOfNulls<String>(1) }
-    var rowsReturning by remember { mutableStateOf(false) }
 
     // ---- the video window: the shared player, shown where the page puts its slot
     val videoOn = settings.videoWindow && hasChannels
@@ -244,7 +241,7 @@ fun SportsScreen(
     }
     LaunchedEffect(Unit) {
         // Back from watching a game: the highlight goes back on it.
-        SportsLaunch.takeFocusEvent()?.let { if (openId == null) { returnTo = it; rowsReturning = true } }
+        SportsLaunch.takeFocusEvent()?.let { if (openId == null) returnTo = it }
         if (SportsLaunch.takeOpenPicker() || viewModel.isFirstVisit()) picker = true
     }
 
@@ -332,7 +329,7 @@ fun SportsScreen(
         val opened = openId?.let { id -> known.firstOrNull { it.id == id } }
         if (openId != null && opened == null && known.isNotEmpty()) { openId = null; fromRoute = null; fromLabel = null }
         when {
-            picker -> SportsPicker(viewModel = viewModel, onClose = { picker = false; returnTo = null; rowsReturning = false; viewModel.repo.markSetUp() })
+            picker -> SportsPicker(viewModel = viewModel, onClose = { picker = false; returnTo = null; viewModel.repo.markSetUp() })
             tableReq != null -> {
                 BackHandler { tableReq = null }
                 TablesPage(
@@ -385,7 +382,7 @@ fun SportsScreen(
                         leftForOrigin = true
                         onReturnTo(back)
                     } else {
-                        returnTo = opened.id; rowsReturning = true; openId = null
+                        returnTo = opened.id; openId = null
                     }
                 }
             )
@@ -394,10 +391,6 @@ fun SportsScreen(
                 known = known,
                 rowsState = rowsState,
                 rowState = { key, start -> rowStates.getOrPut(key) { androidx.compose.foundation.lazy.LazyListState(start) } },
-                lastRowFocus = rowFocus[0],
-                onRowFocus = { rowFocus[0] = it },
-                rowsReturning = rowsReturning,
-                onRowsReturned = { rowsReturning = false },
                 matches = matches,
                 follows = follows,
                 settings = settings,
@@ -418,7 +411,7 @@ fun SportsScreen(
                 listState = listState,
                 requesterFor = ::requesterFor,
                 returnTo = returnTo,
-                onReturned = { returnTo = null; rowsReturning = false },
+                onReturned = { returnTo = null },
                 videoSlot = videoSlot,
                 heroVideoSlot = heroVideoSlot,
                 viewModel = viewModel,
@@ -506,10 +499,6 @@ private fun SportsHub(
     known: List<SportsEvent>,
     rowsState: androidx.compose.foundation.lazy.LazyListState,
     rowState: (String, Int) -> androidx.compose.foundation.lazy.LazyListState,
-    lastRowFocus: String?,
-    onRowFocus: (String) -> Unit,
-    rowsReturning: Boolean,
-    onRowsReturned: () -> Unit,
     matches: Map<String, List<ChannelMatch>>,
     follows: SportsFollows,
     settings: SportsSettings,
@@ -623,28 +612,12 @@ private fun SportsHub(
     val firstChip = remember { FocusRequester() }
     var focusedOnce by remember { mutableStateOf(false) }
     val hasContent = sections.live.isNotEmpty() || sections.upcoming.isNotEmpty() || sections.finished.isNotEmpty() || sections.weekLong.isNotEmpty()
-    LaunchedEffect(hasContent, day, effectiveChip, pageReady) {
-        if (!pageReady) return@LaunchedEffect
-        delay(120)
-        // My Teams' rows put the highlight where it belongs themselves.
-        if (rowsPage) return@LaunchedEffect
-        if (!focusedOnce) {
-            focusedOnce = true
-            val back = returnTo?.let { requesterFor(it) }
-            onReturned()
-            // The hub's hero button (or its All Events button when the day is empty). Pages with
-            // their own first stop (Tables, My Teams) ignore a requester that isn't attached.
-            runCatching { (back ?: firstContent).requestFocus() }
-                .onFailure { runCatching { firstContent.requestFocus() }.onFailure { runCatching { firstChip.requestFocus() } } }
-        }
-    }
 
     // Only a problem is worth a line (scores update quietly in the background), and it sits in
     // the bottom corner so nothing on the page moves when it comes and goes.
     // A filter picked on All Events: down to its first game (LIVE NOW comes first).
     var handledContentJump by remember { mutableIntStateOf(0) }
     LaunchedEffect(contentJump, pageReady, rowsPage) {
-        if (rowsPage) { handledContentJump = contentJump; return@LaunchedEffect }
         if (contentJump == handledContentJump || !pageReady) return@LaunchedEffect
         delay(160)
         handledContentJump = contentJump
@@ -819,98 +792,142 @@ private fun SportsHub(
         return
     }
 
-    // ---- My Teams: rows (the next big game, Live & Upcoming, a row per team and league)
-    if (rowsPage) {
-        // Always there on My Teams (the view model builds the rows with the rest of the page).
-        val page = pageData?.rows ?: MyTeamsPage(emptyList(), emptyList())
-        Box(Modifier.fillMaxSize()) {
-            MyTeamsRows(
-                page = page,
-                loading = !pageReady,
-                places = places,
-                sport = rowsSport,
-                follows = follows,
-                settings = settings,
-                matches = matches,
-                now = now,
-                use24h = use24h,
-                playingKey = playingKey,
-                videoOn = videoOn,
-                videoSlot = videoSlot,
-                header = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LiveText("Sports", size = 26.sp, weight = FontWeight.Medium)
-                        Spacer(Modifier.width(14.dp))
-                        filters(Modifier.weight(1f))
-                        FilterIcon("✎", "Follow Teams & Leagues", selected = false, withLabel = true) { onPick() }
-                    }
-                },
-                columnState = rowsState,
-                rowState = rowState,
-                requesterFor = requesterFor,
-                lastFocus = lastRowFocus,
-                onFocusKey = onRowFocus,
-                autoFocus = !focusedOnce || rowsReturning,
-                returning = rowsReturning,
-                onReturned = { focusedOnce = true; onRowsReturned(); onReturned() },
-                jumpToHero = contentJump,
-                onOpen = onOpen,
-                onQuickWatch = onQuickWatch,
-                onPick = onPick
-            )
-            LiveText(
-                if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
-                color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
-            )
-            statusLine()
-        }
-        return
-    }
-
-    // ---- the hub: hero, shortcuts, then each sport's games as catalog cards
+    // ---- the hub: hero, shortcuts, then each row's games as catalog cards.
+    // All Events: a row per sport for the day. My Sports: Live & Upcoming, then a row per followed
+    // team and league. The same frame and the same cards, so switching tabs feels like one app.
     val catalogOrder = remember(settings) { SportsCatalog.sportsOrder(settings) }
-    val catalogRows = remember(sections, catalogOrder) { sportsCatalogRows(sections, catalogOrder) }
-    val heroEvent = remember(sections) {
+    val allCatalogRows = remember(sections, catalogOrder) { sportsCatalogRows(sections, catalogOrder) }
+    val myPage = remember(pageData) { pageData?.rows ?: MyTeamsPage(emptyList(), emptyList()) }
+    val myCatalogRows = remember(myPage, places) { mySportsCatalogRows(myPage, places) }
+    val catalogRows = if (rowsPage) myCatalogRows else allCatalogRows
+    val myDistinct = remember(myCatalogRows) { myCatalogRows.flatMap { it.events }.distinctBy { it.id } }
+    val allEventsHero = remember(sections, matches) {
         sections.live.firstOrNull { matches[it.id]?.isNotEmpty() == true }
             ?: sections.live.firstOrNull()
             ?: sections.upcoming.firstOrNull()
             ?: sections.weekLong.firstOrNull()
             ?: sections.finished.firstOrNull()
     }
+    val myHero = remember(myCatalogRows, myPage.heroes) {
+        // The next big game for your teams; a followed team's next game when there isn't one.
+        myPage.heroes.firstOrNull() ?: myCatalogRows.firstNotNullOfOrNull { row ->
+            row.events.firstOrNull { it.state != GameState.POST } ?: row.events.firstOrNull()
+        }
+    }
+    val heroEvent = if (rowsPage) myHero else allEventsHero
     val heroLeague = heroEvent?.let { SportsCatalog.league(it.leagueId) }
     val activeLeagueCount = remember(settings, follows) { viewModel.repo.activeLeagues(settings, follows).size }
     val liveNow = sections.liveCount
-    val headerNote = buildString {
+    val allEventsNote = buildString {
         append(if (activeLeagueCount == 1) "1 league" else "$activeLeagueCount leagues")
         append("  ·  ")
         append(if (dayEvents.size == 1) "1 game" else "${dayEvents.size} games")
         if (liveNow > 0) append("  ·  ").append(if (liveNow == 1) "1 live" else "$liveNow live")
     }
-    val shortcutMine = when {
-        follows.teams.isNotEmpty() && follows.leagues.isNotEmpty() -> "${follows.teams.size} teams · ${follows.leagues.size} leagues"
-        follows.teams.isNotEmpty() -> if (follows.teams.size == 1) "1 team" else "${follows.teams.size} teams"
-        follows.leagues.isNotEmpty() -> if (follows.leagues.size == 1) "1 league" else "${follows.leagues.size} leagues"
-        else -> "Follow teams & leagues"
-    }
+    // A league you follow (from the picker) can sit on the top bar (a pin) or be followed whole.
+    val followedLeagueIds = remember(follows) { (follows.leagues + follows.pins).distinct() }
+    val myNote = buildString {
+        if (follows.teams.isNotEmpty()) append(if (follows.teams.size == 1) "1 team" else "${follows.teams.size} teams")
+        if (followedLeagueIds.isNotEmpty()) {
+            if (isNotEmpty()) append("  ·  ")
+            append(if (followedLeagueIds.size == 1) "1 league" else "${followedLeagueIds.size} leagues")
+        }
+        if (myDistinct.isNotEmpty()) {
+            if (isNotEmpty()) append("  ·  ")
+            append(if (myDistinct.size == 1) "1 game" else "${myDistinct.size} games")
+            val live = myDistinct.count { it.state == GameState.LIVE }
+            if (live > 0) append("  ·  ").append(if (live == 1) "1 live" else "$live live")
+        }
+    }.ifBlank { "Follow teams & leagues" }
+    val headerNote = if (rowsPage) myNote else allEventsNote
+    fun countText(n: Int, one: String, many: String): String = if (n == 1) "1 $one" else "$n $many"
+    val shortcutMine = listOfNotNull(
+        follows.teams.size.takeIf { it > 0 }?.let { countText(it, "team", "teams") },
+        followedLeagueIds.size.takeIf { it > 0 }?.let { countText(it, "league", "leagues") }
+    ).joinToString("  ·  ").ifBlank { "Follow teams & leagues" }
     val shortcuts = listOf(
         CatalogShortcut("all", "▦", "All Events", if (liveNow > 0) "$liveNow live · ${dayEvents.size} games" else "${dayEvents.size} games", effectiveChip == CHIP_ALL) { pickChip(CHIP_ALL) },
-        CatalogShortcut("mine", "★", "My Sports", shortcutMine, effectiveChip == CHIP_MINE) {
-            if (follows.isEmpty) onPick() else pickChip(CHIP_MINE)
-        },
+        // My Sports always opens My Sports; with nothing followed its empty state offers the
+        // picker (Pick Your Teams / Choose Leagues) in place of a jump into it.
+        CatalogShortcut("mine", "★", "My Sports", shortcutMine, effectiveChip == CHIP_MINE) { pickChip(CHIP_MINE) },
         CatalogShortcut("tables", "🏆", "Tables", "Your leagues' tables", effectiveChip == CHIP_TABLES) { pickChip(CHIP_TABLES) },
         CatalogShortcut("networks", "📡", "League Networks", "Each league's channel", effectiveChip == CHIP_NETWORKS) { pickChip(CHIP_NETWORKS) },
         CatalogShortcut("multiview", "⊞", "Multiview", "Up to 4 games at once", false) { onOpenMultiview() },
-        CatalogShortcut("leagues", "☰", "Choose Leagues", if (activeLeagueCount == 1) "1 league on" else "$activeLeagueCount on", false, leaguesBarReq) { leaguesOpen = true }
+        CatalogShortcut(
+            "leagues", "☰", "Choose Leagues",
+            if (rowsPage) "Follow leagues & teams" else if (activeLeagueCount == 1) "1 league on" else "$activeLeagueCount on",
+            false, leaguesBarReq
+        ) { if (rowsPage) onPick() else leaguesOpen = true }
     )
     val leagueName = leagueView?.let { SportsCatalog.league(it)?.name }
-    val emptyTitle = when {
+    val emptyTitle = if (rowsPage) {
+        when {
+            follows.isEmpty -> "Follow your teams and leagues"
+            !pageReady -> "Getting your games…"
+            else -> "Nothing coming up yet"
+        }
+    } else when {
         leagueName != null -> "Nothing in $leagueName this week"
         day == 0 -> "Nothing on today"
         day > 0 -> "Nothing scheduled"
         else -> "No games that day"
     }
-    val emptyDesc = "Try another day, or choose the leagues you want to see. Scores and times keep updating here."
+    val emptyDesc = if (rowsPage) {
+        if (follows.isEmpty) "Pick the teams and leagues you follow: what's on now, what's next and each team's latest results will show here."
+        else "Your teams and leagues have no games in the next week. Results and fixtures appear here as soon as the feeds have them."
+    } else "Try another day, or choose the leagues you want to see. Scores and times keep updating here."
+    val emptyActions = if (rowsPage) listOf(
+        CatalogAction("Pick Your Teams", primary = true, onClick = onPick),
+        CatalogAction("Choose Leagues", onClick = onPick)
+    ) else emptyList()
+    // My Sports has no day: its rows are the next week of everything you follow, so the day
+    // band explains the grouping instead.
+    val myBand: @Composable (Modifier) -> Unit = { dm ->
+        Row(dm.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LiveText(
+                "Live and upcoming first, then each team and league you follow",
+                color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Medium, maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            LiveText("Next 7 days  ·  recent results to the left", color = SportsLook.Dim, size = 9.sp, maxLines = 1)
+        }
+    }
+    // My Sports' own empty state lives in the hero (started on the picker the first time); the
+    // rows area stays quiet rather than repeating it.
+    val rowsEmpty: (@Composable (Modifier) -> Unit)? = if (rowsPage) ({ _: Modifier -> }) else null
+    val pageListState = if (rowsPage) rowsState else listState
+
+    // Where the highlight goes when the hub comes up (first visit, back from a game): back on the
+    // card you left, otherwise the hero's first button. Picking a filter jumps there too.
+    LaunchedEffect(hasContent, day, effectiveChip, pageReady) {
+        if (!pageReady) return@LaunchedEffect
+        delay(120)
+        if (!focusedOnce) {
+            focusedOnce = true
+            val back = returnTo?.let { id ->
+                // A game can sit in several My Sports rows: the one on screen is where you left it.
+                val onScreen = pageListState.layoutInfo.visibleItemsInfo.mapNotNull { catalogRows.getOrNull(it.index) }
+                (onScreen.firstOrNull { row -> row.events.any { it.id == id } }
+                    ?: catalogRows.firstOrNull { row -> row.events.any { it.id == id } })
+                    ?.let { row -> requesterFor(cardFocusKey(row.key, id)) }
+            }
+            onReturned()
+            var focusedBack = false
+            if (back != null) {
+                // The row may still be laying out after the game page: give it a few frames.
+                repeat(4) {
+                    if (!focusedBack) {
+                        focusedBack = runCatching { back.requestFocus() }.isSuccess
+                        if (!focusedBack) delay(70)
+                    }
+                }
+            }
+            if (!focusedBack) {
+                runCatching { firstContent.requestFocus() }
+                    .onFailure { runCatching { firstChip.requestFocus() } }
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         SportsCatalogScreen(
@@ -921,11 +938,12 @@ private fun SportsHub(
             headerNote = headerNote,
             emptyTitle = emptyTitle,
             emptyDesc = emptyDesc,
+            emptyActions = emptyActions,
             onShowAll = { pickChip(CHIP_ALL) },
             onPickLeagues = onPick,
             onOpen = onOpen,
             onQuickWatch = onQuickWatch,
-            dayTabs = dayBar,
+            dayTabs = if (rowsPage) myBand else dayBar,
             matches = matches,
             follows = follows,
             settings = settings,
@@ -934,9 +952,12 @@ private fun SportsHub(
             playingKey = playingKey,
             videoOn = videoOn,
             videoSlot = heroVideoSlot,
-            listState = listState,
+            listState = pageListState,
             firstContent = firstContent,
-            requesterFor = requesterFor
+            requesterFor = requesterFor,
+            rowState = rowState,
+            loading = !pageReady || (loading && events.isEmpty()),
+            emptyRows = rowsEmpty
         )
         LiveText(
             if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
