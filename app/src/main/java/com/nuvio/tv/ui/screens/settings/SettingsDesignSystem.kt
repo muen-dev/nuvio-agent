@@ -1343,12 +1343,18 @@ private fun SettingsTogglePill(
 /** Small caps group label at the top of a rail section (macOS settings style). */
 @Composable
 internal fun SettingsRailGroupHeader(text: String) {
+    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
     Text(
         text = text.uppercase(),
         color = NuvioTheme.colors.TextTertiary,
-        fontSize = 11.sp,
+        // Harness .set-group: 11 px / 500, .12em, padding 16 px 12 px 7 px.
+        fontSize = if (classic) 8.sp else 11.sp,
         fontWeight = FontWeight.Medium,
-        letterSpacing = 1.2.sp,
-        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp)
+        letterSpacing = if (classic) 1.sp else 1.2.sp,
+        modifier = if (classic) {
+            Modifier.padding(start = 6.dp, top = 8.dp, bottom = 3.5.dp)
+        } else {
+            Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp)
+        }
     )
 }
