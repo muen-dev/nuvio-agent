@@ -385,7 +385,11 @@ internal fun SettingsRailButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val zen = isFlatSettingsStyle()
-    val railShape = if (zen) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius)
+    // CLASSIC is the harness's .set-item: a 32 dp row with a 5 dp radius, flat and borderless.
+    // (HORIZON uses SettingsTopBarTab, so zen == false is CLASSIC here.)
+    val classic = !zen
+    val itemHeight = if (classic) 32.dp else SettingsRailItemHeight
+    val railShape = if (zen) SettingsZenRowShape else if (classic) RoundedCornerShape(5.dp) else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
     } else {
@@ -396,9 +400,10 @@ internal fun SettingsRailButton(
     Card(
         onClick = onClick,
         modifier = appliedModifier
-            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
+            // The harness rows sit edge to edge: no gap around a row in CLASSIC.
+            .then(if (classic) Modifier else Modifier.padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs))
             .fillMaxWidth()
-            .heightIn(min = SettingsRailItemHeight)
+            .then(if (classic) Modifier.height(itemHeight) else Modifier.heightIn(min = itemHeight))
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
@@ -413,13 +418,18 @@ internal fun SettingsRailButton(
             },
         colors = CardDefaults.colors(
             containerColor = when {
-                zen -> Color.Transparent
+                classic && showSelected -> NuvioTheme.colors.TextPrimary.copy(alpha = 0.07f)
+                zen || classic -> Color.Transparent
                 showSelected -> NuvioTheme.colors.BackgroundCard
                 else -> NuvioTheme.colors.Background
             },
-            focusedContainerColor = if (zen) settingsFocusFillColor() else NuvioTheme.colors.BackgroundCard
+            focusedContainerColor = when {
+                classic -> NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
+                zen -> settingsFocusFillColor()
+                else -> NuvioTheme.colors.BackgroundCard
+            }
         ),
-        border = if (zen) {
+        border = if (zen || classic) {
             CardDefaults.border(border = Border.None, focusedBorder = Border.None)
         } else {
             CardDefaults.border(
@@ -439,13 +449,14 @@ internal fun SettingsRailButton(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = SettingsRailItemHeight),
+                .then(if (classic) Modifier.height(itemHeight) else Modifier.heightIn(min = itemHeight)),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (zen) 14.dp else 18.dp),
+                    // Harness .set-item: padding 0 11 px.
+                    .padding(horizontal = if (zen) 14.dp else if (classic) 5.5.dp else 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -465,11 +476,12 @@ internal fun SettingsRailButton(
                         )
                         Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
                     }
+                    val iconSize = if (classic) 13.dp else 18.dp
                     if (rawIconRes != null) {
                         Image(
                             painter = rememberRawSvgPainter(rawIconRes),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(iconSize),
                             contentScale = ContentScale.Fit,
                             colorFilter = ColorFilter.tint(
                                 if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
@@ -480,12 +492,13 @@ internal fun SettingsRailButton(
                             imageVector = icon,
                             contentDescription = null,
                             tint = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(iconSize)
                         )
                     }
 
                     if (rawIconRes != null || icon != null) {
-                        Spacer(modifier = Modifier.width(10.dp))
+                        // Harness .set-item: 11 px gap between icon and label.
+                        Spacer(modifier = Modifier.width(if (classic) 5.5.dp else 10.dp))
                     }
 
                     FocusMarqueeText(
@@ -493,6 +506,7 @@ internal fun SettingsRailButton(
                         focused = isFocused,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = if (classic) 11.sp else MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
