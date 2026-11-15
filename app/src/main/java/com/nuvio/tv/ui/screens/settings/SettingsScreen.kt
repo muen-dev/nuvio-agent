@@ -852,6 +852,14 @@ internal fun SettingsScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        // Harness .set-pane: padding 34 px 56 px 40 px 40 px.
+                        .then(
+                            if (isClassicStyle) {
+                                Modifier.padding(top = 17.dp, end = 28.dp, bottom = 20.dp, start = 20.dp)
+                            } else {
+                                Modifier
+                            }
+                        )
                         .onKeyEvent { event ->
                             val toRailKey = if (isRtl) Key.DirectionRight else Key.DirectionLeft
                             if (event.type == KeyEventType.KeyDown && event.key == toRailKey) {

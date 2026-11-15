@@ -666,16 +666,20 @@ internal fun SettingsDetailHeader(
         }
         SettingsUiStyle.CLASSIC -> Column(
             modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            // Harness .set-title / .set-sub: 28 px / 500 and 14 px, 6 px apart.
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium
+                ),
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.sp),
                 color = NuvioTheme.colors.TextSecondary
             )
         }
