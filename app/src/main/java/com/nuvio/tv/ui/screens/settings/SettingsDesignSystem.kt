@@ -343,9 +343,16 @@ internal fun SettingsWorkspaceSurface(
     classicContainer: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    if (isFlatSettingsStyle() || !classicContainer) {
+    if (isFlatSettingsStyle()) {
         Box(
             modifier = modifier.padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.sm),
+            content = content
+        )
+    } else if (!classicContainer) {
+        // Harness: the default Settings page is full-bleed after the rail — no clip, background,
+        // border or padding of its own (styles.css .settings).
+        Box(
+            modifier = modifier,
             content = content
         )
     } else {

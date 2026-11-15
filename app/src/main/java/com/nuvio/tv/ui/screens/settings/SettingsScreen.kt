@@ -232,6 +232,9 @@ internal fun SettingsScreen(
 
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
+    // The harness page (styles.css .settings) is the default/CLASSIC style only. ZEN and HORIZON
+    // keep the shell they had.
+    val isClassicStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
     var selectedCategory by rememberSaveable {
         mutableStateOf(
             initialCategory
@@ -435,16 +438,21 @@ internal fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             .padding(
-                // Clear the navigation rail.
-                start = NuvioTheme.spacing.xxl + 24.dp,
-                end = NuvioTheme.spacing.xxl,
-                top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
-                bottom = NuvioTheme.spacing.xl
+                // Harness: the page starts right after the app rail (72 px there, the 72 dp
+                // compact rail here) with no outer card and no other inset; the category column
+                // and the pane carry their own padding (styles.css .set-rail / .set-pane).
+                // CLASSIC only: ZEN and HORIZON keep the shell they had.
+                start = if (isClassicStyle) 72.dp else NuvioTheme.spacing.xxl + 24.dp,
+                end = if (isClassicStyle) 0.dp else NuvioTheme.spacing.xxl,
+                top = if (isClassicStyle) 0.dp else if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
+                bottom = if (isClassicStyle) 0.dp else NuvioTheme.spacing.xl
             )
     ) {
         SettingsWorkspaceSurface(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxSize(),
+            // Harness: no rounded container behind Settings in the default style.
+            classicContainer = !isClassicStyle
         ) {
 
             val onSectionClick: (SettingsSectionSpec) -> Unit = { section ->
