@@ -3,7 +3,6 @@ package com.nuvio.tv.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,15 +48,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -66,12 +62,9 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Text
-import com.nuvio.tv.R
 import com.nuvio.tv.SidebarLabel
 import com.nuvio.tv.livetv.ui.LocalSideMenuFit
 import com.nuvio.tv.livetv.ui.shrinkToFit
-import com.nuvio.tv.ui.theme.NuvioComponents
 import com.nuvio.tv.ui.theme.NuvioStrokes
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.accentBrush
@@ -104,14 +97,6 @@ data class NavRailItem(
     val pinnedBottom: Boolean = false
 )
 
-/** The profile slot shown at the top of the expanded panel when there is more than one profile. */
-data class NavRailProfile(
-    val name: String,
-    val colorHex: String,
-    val avatarImageUrl: String? = null,
-    val onClick: () -> Unit = {}
-)
-
 /**
  * Focus requesters for the rail's entries. Created once by [rememberNavRailState]
  * so the drawer's open/close effects and the rail itself address the same list.
@@ -132,23 +117,38 @@ fun rememberNavRailState(items: List<NavRailItem>): NavRailState {
     return remember { NavRailState(requesters) }
 }
 
-/** Height of a menu row: the same in both states, so the icon column never moves. */
-private val NavRailRowHeight = 42.dp
+/**
+ * Geometry from the owner's reference capture (normalised to 1920 wide, dp = px / 2): a 36 dp
+ * row pitch, a 22 px icon glyph (14 dp box), labels 56 dp from the panel's left edge and 11 sp
+ * labels. The capture is cropped at the panel's left edge (the focus chip touches x=0), so the
+ * icon inset here is the one the reference's own 24 dp tile implies.
+ */
+private val NavRailRowHeight = 32.dp
 private val NavRailRowGap = 4.dp
 private val NavRailRowPitch = NavRailRowHeight + NavRailRowGap
+/** The icon glyph (the reference's icons are smaller than the page type). */
+private val NavRailIconSize = 14.dp
+/** Icon inset inside the icon cell, after the 6 dp highlight inset. */
+private val NavRailIconInset = 12.dp
+/** Horizontal room the row highlight keeps from the panel edge. */
+private val NavRailRowInset = 6.dp
+/** The reference's labels measure ~11 sp (16 px cap height at the 1920 normalisation). */
+private val NavRailLabelSize = 11.sp
 
 /**
  * The side menu, in one place.
  *
- * Collapsed it is a 72 dp icon rail; expanded the labelled panel grows to the right of it, over
- * the page. The icon column is the *same composition* in both states (same tile size, same
+ * Collapsed it is a 62 dp icon rail; expanded the labelled panel grows to the right of it, over
+ * the page. The icon column is the *same composition* in both states (same icon size, same
  * position, same active styling): opening the menu never re-lays-out or shifts the icons, it
  * only adds the label panel beside them.
  *
+ * There is no wordmark or profile header above the items (the reference has none), and the list
+ * is one continuous column: no separators. A page is never highlighted by a filled row; only
+ * the D-pad focus draws the faint row tint the TV needs to show where it is.
+ *
  * Both states are fed by the same [NavRailItem] list, and each menu row is drawn as one Row of
- * [icon][label], so the labels can never drift out of line with the icons. Pages that need a
- * different top offset, profile slot or wordmark pass a parameter instead of writing their own
- * menu.
+ * [icon][label], so the labels can never drift out of line with the icons.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -159,22 +159,16 @@ fun NavRail(
     state: NavRailState,
     onItemClick: (NavRailItem) -> Unit,
     modifier: Modifier = Modifier,
-    profile: NavRailProfile? = null,
-    showWordmark: Boolean = true,
-    expandedWidth: Dp = 196.dp,
-    collapsedWidth: Dp = 72.dp,
-    itemWidthExpanded: Dp = 138.dp,
-    itemWidthCollapsed: Dp = 48.dp,
-    headerTopPadding: Dp = 30.dp,
-    contentTopPadding: Dp = 92.dp,
+    expandedWidth: Dp = 104.dp,
+    collapsedWidth: Dp = 62.dp,
+    contentTopPadding: Dp = 32.dp,
     bottomPadding: Dp = 8.dp,
     onRequestClose: () -> Unit = {},
     onInteraction: () -> Unit = {}
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val sidebarTokens = NuvioComponents.tokens.sidebar
-    // The labelled panel is drawn to the right of the 72 dp icon column; the column itself keeps
-    // its own width, padding and row geometry no matter which state the menu is in.
+    // The labelled panel is drawn to the right of the icon column; the column itself keeps its
+    // own width, padding and row geometry no matter which state the menu is in.
     val labelPanelWidth = expandedWidth
     val railWidth = if (expanded) collapsedWidth + labelPanelWidth else collapsedWidth
 
@@ -204,31 +198,11 @@ fun NavRail(
             val pinnedItems = items.filter { it.pinnedBottom }
             val fitMenu = LocalSideMenuFit.current
 
-            // The top band holds the wordmark (or the profile slot) in the label panel. It takes
-            // the same room as the old content top inset, in both states, so the icons' vertical
-            // layout is untouched when the panel opens.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(contentTopPadding)
-            ) {
-                if (expanded) {
-                    Row(Modifier.fillMaxSize()) {
-                        Spacer(Modifier.width(collapsedWidth))
-                        Box(Modifier.fillMaxHeight().width(labelPanelWidth)) {
-                            NavRailHeader(
-                                itemWidth = itemWidthExpanded,
-                                profile = profile,
-                                showWordmark = showWordmark,
-                                topPadding = headerTopPadding,
-                                itemHeight = sidebarTokens.itemHeight
-                            )
-                        }
-                    }
-                }
-            }
+            // No header: the menu has no wordmark and no profile block. The small top band just
+            // keeps the cluster off the very top of the screen in both states.
+            Spacer(Modifier.height(contentTopPadding))
 
-            // macOS-style nav: centre the page cluster between the header and the pinned
+            // macOS-style nav: centre the page cluster between the top band and the pinned
             // Settings row when every page fits. The room, the pitch and the centring are shared
             // by the icons and the labels: one cluster of rows, each row holding both.
             BoxWithConstraints(
@@ -263,7 +237,6 @@ fun NavRail(
                                 expanded = expanded,
                                 collapsedWidth = collapsedWidth,
                                 labelPanelWidth = labelPanelWidth,
-                                itemWidth = itemWidthCollapsed,
                                 focusRequester = state.focusRequester(item.route),
                                 onClick = { onItemClick(item) }
                             )
@@ -284,7 +257,6 @@ fun NavRail(
                         expanded = expanded,
                         collapsedWidth = collapsedWidth,
                         labelPanelWidth = labelPanelWidth,
-                        itemWidth = itemWidthCollapsed,
                         focusRequester = state.focusRequester(item.route),
                         onClick = { onItemClick(item) }
                     )
@@ -296,9 +268,9 @@ fun NavRail(
 }
 
 /**
- * One menu row. The icon cell is always the 72 dp column, drawn exactly as the closed rail draws
- * it; the label cell is added to its right when the menu is open. Both are children of the same
- * Row, so a label always sits level with its icon.
+ * One menu row. The icon cell is always the collapsed icon column, drawn exactly as the closed
+ * rail draws it; the label cell is added to its right when the menu is open. Both are children of
+ * the same Row, so a label always sits level with its icon.
  */
 @Composable
 private fun NavRailRow(
@@ -309,27 +281,22 @@ private fun NavRailRow(
     expanded: Boolean,
     collapsedWidth: Dp,
     labelPanelWidth: Dp,
-    itemWidth: Dp,
     focusRequester: FocusRequester?,
     onClick: () -> Unit
 ) {
     key(item.route) {
         var rowFocused by remember { mutableStateOf(false) }
-        // The highlight covers the icon and the label as one unit; the icon column is not a
-        // separate chip. Selected is a quiet fill, focused is the stronger one.
+        // No fill marks the current page. Only the D-pad focus draws a tint, and it is very
+        // light: a focus cue, never a pill or a filled row.
         val rowFill by animateColorAsState(
-            targetValue = when {
-                rowFocused -> NuvioTheme.colors.FocusBackground
-                selected -> Color.White.copy(alpha = 0.07f)
-                else -> Color.Transparent
-            },
+            targetValue = if (rowFocused) Color.White.copy(alpha = 0.06f) else Color.Transparent,
             label = "navRailRowFill"
         )
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(NavRailRowHeight)
-                .padding(horizontal = 6.dp)
+                .padding(horizontal = NavRailRowInset)
                 .clip(NuvioTheme.shapes.navItem)
                 .background(rowFill)
         ) {
@@ -338,9 +305,11 @@ private fun NavRailRow(
                 iconRes = item.iconRes,
                 icon = item.icon,
                 selected = selected,
+                focused = rowFocused,
                 badge = item.badge,
-                itemWidth = itemWidth,
-                modifier = Modifier.width(collapsedWidth).fillMaxHeight()
+                modifier = Modifier
+                    .width(collapsedWidth - NavRailRowInset * 2)
+                    .fillMaxHeight()
             )
             if (expanded) {
                 NavRailLabelCell(
@@ -359,7 +328,7 @@ private fun NavRailRow(
 }
 
 /**
- * The icon half of a row: the closed rail's icon tile, at the same x and y in both states. Not
+ * The icon half of a row: the collapsed rail's icon, at the same x and y in both states. Not
  * focusable and never a focus target, so opening the menu cannot change a single pixel of it.
  */
 @Composable
@@ -368,24 +337,26 @@ private fun NavRailIconCell(
     iconRes: Int?,
     icon: ImageVector?,
     selected: Boolean,
+    focused: Boolean,
     badge: Boolean,
-    itemWidth: Dp,
     modifier: Modifier = Modifier
 ) {
-    // The closed rail's geometry, exactly: the item's card starts 24 dp into the 72 dp column
-    // (12 dp rail padding + the card's own 12 dp offset) and is one item wide.
-    val iconTint = if (selected) NuvioTheme.colors.Secondary else NuvioTheme.colors.TextTertiary
-    val selectedIconBrush = if (selected) NuvioTheme.palette.accentBrush() else null
-    val tileIconSize = NuvioComponents.tokens.sidebar.iconSize
-    val tileIconOffset = 13.dp
+    // The reference puts the icon tile flush to the panel edge: 12 dp of highlight inset, then
+    // the 14 dp glyph; the label starts one icon column in, at 56 dp.
+    val iconTint = when {
+        focused -> NuvioTheme.colors.TextPrimary
+        selected -> NuvioTheme.colors.Secondary
+        else -> NuvioTheme.colors.TextTertiary
+    }
+    val selectedIconBrush = if (selected && !focused) NuvioTheme.palette.accentBrush() else null
     Box(
-        modifier = modifier.padding(start = 24.dp),
+        modifier = modifier,
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
-                .width(itemWidth)
-                .fillMaxHeight()
+                .padding(start = NavRailIconInset)
+                .size(NavRailIconSize)
                 .semantics {
                     contentDescription = label
                     role = Role.Tab
@@ -397,18 +368,15 @@ private fun NavRailIconCell(
                 icon = icon,
                 tint = iconTint,
                 brush = selectedIconBrush,
-                modifier = Modifier
-                    .size(tileIconSize)
-                    .align(Alignment.CenterStart)
-                    .offset(x = tileIconOffset)
+                modifier = Modifier.fillMaxSize()
             )
             if (badge) {
                 // Something is recording: a small red dot on the icon.
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = tileIconOffset + tileIconSize - 6.dp, y = (-9).dp)
-                        .size(9.dp)
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp)
+                        .size(8.dp)
                         .background(Color(0xFFE53935), CircleShape)
                 )
             }
@@ -491,83 +459,10 @@ private fun NavRailLabelCell(
                 color = contentColor,
                 textAlign = TextAlign.Start,
                 key = item.label,
-                fontSize = 12.sp,
+                fontSize = NavRailLabelSize,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 2.dp, end = 10.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun NavRailHeader(
-    itemWidth: Dp,
-    profile: NavRailProfile?,
-    showWordmark: Boolean,
-    topPadding: Dp,
-    itemHeight: Dp
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NuvioTheme.spacing.card.outer)
-    ) {
-        Spacer(modifier = Modifier.height(topPadding))
-        if (profile != null && profile.name.isNotEmpty()) {
-            var isProfileFocused by remember { mutableStateOf(false) }
-            val profileItemShape = NuvioTheme.shapes.navItem
-            val profileLeadingInset = NuvioTheme.spacing.lg + NuvioTheme.spacing.xxs
-            val profileAvatarSize = NuvioTheme.sizes.sidebar.leadingVisual
-            val profileLabelStart = 60.dp
-            val profileGapAfterAvatar =
-                (profileLabelStart - profileLeadingInset - profileAvatarSize)
-                    .coerceAtLeast(NuvioTheme.spacing.none)
-            val profileBgColor =
-                if (isProfileFocused) NuvioTheme.colors.FocusBackground else Color.Transparent
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .width(itemWidth)
-                        .height(itemHeight)
-                        .background(color = profileBgColor, shape = profileItemShape)
-                        .onFocusChanged { isProfileFocused = it.isFocused }
-                        .clickable { profile.onClick() }
-                        .semantics { role = Role.Button },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Spacer(modifier = Modifier.width(profileLeadingInset))
-                    ProfileAvatarCircle(
-                        name = profile.name,
-                        colorHex = profile.colorHex,
-                        size = profileAvatarSize,
-                        avatarImageUrl = profile.avatarImageUrl,
-                        imageCrossfade = false
-                    )
-                    Spacer(modifier = Modifier.width(profileGapAfterAvatar))
-                    Text(
-                        text = profile.name,
-                        color = if (isProfileFocused) {
-                            NuvioTheme.colors.TextPrimary
-                        } else {
-                            NuvioTheme.colors.TextSecondary
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        } else if (showWordmark) {
-            BrandWordmark(
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(42.dp)
+                    .padding(start = 0.dp, end = 8.dp)
             )
         }
     }

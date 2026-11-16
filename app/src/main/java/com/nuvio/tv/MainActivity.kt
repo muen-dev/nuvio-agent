@@ -187,7 +187,6 @@ import com.nuvio.tv.domain.model.resolveCustomThemeColors
 import com.nuvio.tv.domain.deeplink.AppDeepLink
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.ui.components.NavRail
-import com.nuvio.tv.ui.components.NavRailProfile
 import com.nuvio.tv.ui.components.NuvioScrollDefaults
 import com.nuvio.tv.ui.components.rememberNavRailState
 import com.nuvio.tv.ui.components.BrandWordmark
@@ -1715,7 +1714,6 @@ private fun LegacySidebarScaffold(
     }
     val openDrawerWidth =
         if (dockedPanel) sidebarTokens.dockedWidth else sidebarTokens.legacyExpandedWidth
-    val openDrawerItemWidth = sidebarTokens.itemWidth
 
     val focusManager = LocalFocusManager.current
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -1817,27 +1815,10 @@ private fun LegacySidebarScaffold(
                         drawerState.setValue(DrawerValue.Closed)
                         pendingContentFocusTransfer = currentRoute == item.route
                     },
-                    profile = if (showProfileSelector && activeProfileName.isNotEmpty()) {
-                        NavRailProfile(
-                            name = activeProfileName,
-                            colorHex = activeProfileColorHex,
-                            avatarImageUrl = activeProfileAvatarImageUrl,
-                            onClick = {
-                                onSwitchProfile()
-                                drawerState.setValue(DrawerValue.Closed)
-                            }
-                        )
-                    } else {
-                        null
-                    },
-                    // The rail owns 72 dp / 196 dp; the shell only says whether the
-                    // collapsed rail is hidden by the setting.
+                    // The rail owns the 62 dp icon column / 104 dp label panel; the shell only
+                    // says whether the collapsed rail is hidden by the setting.
                     expandedWidth = openDrawerWidth,
                     collapsedWidth = closedDrawerWidth,
-                    itemWidthExpanded = openDrawerItemWidth,
-                    itemWidthCollapsed = NuvioTheme.sizes.avatars.md,
-                    // Page-specific presentation is a parameter, not a second menu.
-                    showWordmark = !dockedPanel,
                     onRequestClose = {
                         drawerState.setValue(DrawerValue.Closed)
                         pendingContentFocusTransfer = false
@@ -1981,8 +1962,8 @@ private fun ModernSidebarScaffold(
     val keepFloatingPillExpanded = false
     val keepSidebarFocusDuringCollapse =
         isSidebarExpanded || sidebarCollapsePending || pendingContentFocusTransfer
-    val hasSidebarProfileItem = showProfileSelector && activeProfileName.isNotEmpty()
-    val sidebarTopBoundaryIndex = if (hasSidebarProfileItem) drawerItems.size else 0
+    // The menu has no profile row above the pages (the reference has none).
+    val sidebarTopBoundaryIndex = 0
 
     LaunchedEffect(showSidebar) {
         if (!showSidebar) {
@@ -2317,14 +2298,6 @@ private fun ModernSidebarScaffold(
                             Key.DirectionDown -> {
                                 if (focusedDrawerIndex == drawerItems.lastIndex) {
                                     // Already at the bottom drawer item — stay put.
-                                    true
-                                } else if (focusedDrawerIndex == drawerItems.size && hasSidebarProfileItem) {
-                                    // Profile → first drawer item: skip moveFocus (the
-                                    // Spacer gap causes it to land in content) and
-                                    // request the first drawer item directly.
-                                    drawerItems.firstOrNull()?.route?.let { route ->
-                                        drawerItemFocusRequesters[route]?.requestFocus()
-                                    }
                                     true
                                 } else if (focusedDrawerIndex in 0 until drawerItems.lastIndex) {
                                     // Live TV fork: straight to the next item. Settings sits at
