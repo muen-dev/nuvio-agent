@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -313,7 +314,25 @@ private fun NavRailRow(
     onClick: () -> Unit
 ) {
     key(item.route) {
-        Row(Modifier.fillMaxWidth().height(NavRailRowHeight)) {
+        var rowFocused by remember { mutableStateOf(false) }
+        // The highlight covers the icon and the label as one unit; the icon column is not a
+        // separate chip. Selected is a quiet fill, focused is the stronger one.
+        val rowFill by animateColorAsState(
+            targetValue = when {
+                rowFocused -> NuvioTheme.colors.FocusBackground
+                selected -> Color.White.copy(alpha = 0.07f)
+                else -> Color.Transparent
+            },
+            label = "navRailRowFill"
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(NavRailRowHeight)
+                .padding(horizontal = 6.dp)
+                .clip(NuvioTheme.shapes.navItem)
+                .background(rowFill)
+        ) {
             NavRailIconCell(
                 label = item.label,
                 iconRes = item.iconRes,
@@ -331,7 +350,8 @@ private fun NavRailRow(
                     selected = selected,
                     focusRequester = focusRequester,
                     modifier = Modifier.width(labelPanelWidth).fillMaxHeight(),
-                    onClick = onClick
+                    onClick = onClick,
+                    onFocusChanged = { rowFocused = it }
                 )
             }
         }
@@ -410,14 +430,11 @@ private fun NavRailLabelCell(
     selected: Boolean,
     focusRequester: FocusRequester?,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit = {}
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val itemShape = NuvioTheme.shapes.navItem
-    val backgroundColor by animateColorAsState(
-        targetValue = if (isFocused) NuvioTheme.colors.FocusBackground else Color.Transparent,
-        label = "navRailLabelBackground"
-    )
     val contentColor by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.TextPrimary
@@ -429,9 +446,9 @@ private fun NavRailLabelCell(
     Card(
         onClick = onClick,
         modifier = modifier
-            // The panel's own inset: the card starts to the right of the icon column and can
-            // never draw over it.
-            .padding(horizontal = 8.dp)
+            // Label sits close to its icon: the row already draws the fill, so the cell keeps
+            // only a small end inset.
+            .padding(start = 0.dp, end = 8.dp)
             .height(NavRailRowHeight)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             // Up / Down go to the item above / below, so the pinned row is reachable from the
@@ -445,10 +462,10 @@ private fun NavRailLabelCell(
                         ?.let { p -> state.focusRequester(p.route)?.let { up = it } }
                 }
             }
-            .onFocusChanged { isFocused = it.hasFocus },
+            .onFocusChanged { isFocused = it.hasFocus; onFocusChanged(it.hasFocus) },
         colors = CardDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = backgroundColor
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent
         ),
         border = CardDefaults.border(
             border = androidx.tv.material3.Border.None,
@@ -477,7 +494,7 @@ private fun NavRailLabelCell(
                 fontSize = 12.sp,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 14.dp, end = 10.dp)
+                    .padding(start = 2.dp, end = 10.dp)
             )
         }
     }
