@@ -700,13 +700,14 @@ internal fun SettingsDetailHeader(
         }
         SettingsUiStyle.CLASSIC -> Column(
             modifier = modifier.fillMaxWidth(),
-            // Harness .set-title / .set-sub: 28 px / 500 and 14 px, 6 px apart.
+            // Harness .set-title / .set-sub: 28 px / 500 and 14 px, 6 px apart. Bumped down from
+            // 20 sp at the owner's request.
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 20.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
                 ),
                 color = NuvioTheme.colors.TextPrimary

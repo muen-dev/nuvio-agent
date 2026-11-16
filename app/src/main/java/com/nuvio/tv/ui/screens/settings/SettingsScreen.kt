@@ -735,11 +735,13 @@ internal fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
                     if (isClassicStyle) {
-                        // Harness .set-head: 30 px / 500, padding 0 10 px 20 px.
+                        // Harness .set-head: 30 px / 500, padding 0 10 px 20 px. Bumped down from
+                        // 22 sp at the owner's request — the column heading read too heavy next to
+                        // the pane title.
                         Text(
                             text = stringResource(R.string.nav_settings),
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 22.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = NuvioTheme.colors.TextPrimary,
