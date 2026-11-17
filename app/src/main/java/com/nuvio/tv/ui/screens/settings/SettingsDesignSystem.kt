@@ -422,7 +422,7 @@ internal fun SettingsRailButton(
     // CLASSIC is the harness's .set-item: a 32 dp row with a 5 dp radius, flat and borderless.
     // (HORIZON uses SettingsTopBarTab, so zen == false is CLASSIC here.)
     val classic = !zen
-    val itemHeight = if (classic) 36.dp else SettingsRailItemHeight
+    val itemHeight = if (classic) 40.dp else SettingsRailItemHeight
     val railShape = if (zen) SettingsZenRowShape else if (classic) RoundedCornerShape(5.dp) else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
@@ -540,7 +540,7 @@ internal fun SettingsRailButton(
                         focused = isFocused,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (classic) 12.5.sp else MaterialTheme.typography.titleMedium.fontSize,
+                            fontSize = if (classic) 16.sp else MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,

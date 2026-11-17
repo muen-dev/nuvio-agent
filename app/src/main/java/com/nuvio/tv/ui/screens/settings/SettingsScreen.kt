@@ -719,7 +719,7 @@ internal fun SettingsScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(if (isClassicStyle) 150.dp else 220.dp)
+                        .width(if (isClassicStyle) 210.dp else 220.dp)
                         .fillMaxHeight()
                         .then(if (isClassicStyle) Modifier.drawBehind {
                             // Harness .set-rail: 1 px right border rgba(255,255,255,.07).
