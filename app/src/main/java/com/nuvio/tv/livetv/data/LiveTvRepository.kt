@@ -1601,8 +1601,15 @@ class LiveTvRepository @Inject constructor(
     /** One guide file as the fingerprint sees it (also the format of the Assign EPG lists' stamp). */
     private fun targetStamp(t: EpgTarget): String {
         val f = epgFile(t.fileId)
-        return t.fileId + ":" + f.length() + ":" + contentStamp(f) + (if (t.shiftMs != 0L) ":s=${t.shiftMs / 60_000L}" else "")
+        // The stamp decides whether a guide's stored listings (and their channel links) are reused.
+        // Bump MATCHER_VERSION when the matching rules change so every install re-matches once
+        // instead of keeping links made by the old rules.
+        return t.fileId + ":m" + MATCHER_VERSION + ":" + f.length() + ":" + contentStamp(f) +
+            (if (t.shiftMs != 0L) ":s=${t.shiftMs / 60_000L}" else "")
     }
+
+    /** Matching rules version, see [targetStamp]. */
+    private val MATCHER_VERSION = 2
 
     /** The channels' tvg-shifts as the fingerprint sees them (null when no channel has one: older stamps stay valid). */
     private fun tvgShiftStamp(): String? {
@@ -2206,24 +2213,36 @@ class LiveTvRepository @Inject constructor(
             val pinnedIds = overrides.values.filter { it.sourceId == target.fileId }.mapTo(HashSet()) { it.xmltvId }
             val idHits = HashMap<String, MutableSet<LiveChannel>>()
             val nameHits = HashMap<String, MutableSet<LiveChannel>>()
+            // A playlist's own guide only maps onto that playlist's channels. Without this a guide
+            // channel named "ABC" fed the US "ABC" (and every other "ABC" in the world), which is
+            // how Japanese listings ended up on KSTV's US channels. A hand-added guide (owner null)
+            // is still matched across the whole list, which is what makes a shared guide useful.
+            val owner = target.playlistId
+            fun scoped(list: MutableList<LiveChannel>?): List<LiveChannel> = when {
+                list == null -> emptyList()
+                owner == null -> list
+                else -> list.filter { it.sourceId == owner }
+            }
             fun matchList(xmlChannels: Collection<Pair<String, List<String>>>) {
                 xmlChannels.forEach { (id, names) ->
-                    byTvgId[id.lowercase()]?.let { idHits.getOrPut(id) { LinkedHashSet() }.addAll(it) }
+                    scoped(byTvgId[id.lowercase()]).forEach { idHits.getOrPut(id) { LinkedHashSet() }.add(it) }
                     (names.map { normalize(it) } + normalize(id) + idName(id)).distinct().forEach { k ->
-                        byName[k]?.let { nameHits.getOrPut(id) { LinkedHashSet() }.addAll(it) }
+                        scoped(byName[k]).forEach { nameHits.getOrPut(id) { LinkedHashSet() }.add(it) }
                     }
                 }
             }
             // A guide with no channel list: a guide channel is wanted when a playlist channel could
             // use it (the same id / name test the matching uses) or it's picked by hand.
             fun wantedUnlisted(id: String): Boolean =
-                byTvgId.containsKey(id.lowercase()) || byName.containsKey(normalize(id)) || byName.containsKey(idName(id)) || id in pinnedIds
+                scoped(byTvgId[id.lowercase()]).isNotEmpty() ||
+                    scoped(byName[normalize(id)]).isNotEmpty() ||
+                    scoped(byName[idName(id)]).isNotEmpty() || id in pinnedIds
             fun done(entries: List<EpgChannelEntry>, meta: Map<String, EpgDatabase.StagedMeta>, reused: Boolean): GuideRead {
                 if (idHits.isEmpty() && nameHits.isEmpty()) {
                     // Guide had no <channel> list before programs: match program channel ids directly.
                     meta.keys.forEach { id ->
-                        byTvgId[id.lowercase()]?.let { idHits.getOrPut(id) { LinkedHashSet() }.addAll(it) }
-                        (byName[normalize(id)] ?: byName[idName(id)])?.let { nameHits.getOrPut(id) { LinkedHashSet() }.addAll(it) }
+                        scoped(byTvgId[id.lowercase()]).forEach { idHits.getOrPut(id) { LinkedHashSet() }.add(it) }
+                        scoped(byName[normalize(id)] ?: byName[idName(id)]).forEach { nameHits.getOrPut(id) { LinkedHashSet() }.add(it) }
                     }
                 }
                 return GuideRead(target, order, entries, meta, idHits, nameHits, reused)
