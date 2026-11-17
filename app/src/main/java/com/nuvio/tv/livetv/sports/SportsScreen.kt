@@ -297,7 +297,10 @@ fun SportsScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .guideBackdrop(backdrop)
+            // Flat page colour, like the guide and the rest of the app. The old guide backdrop
+            // (a wallpaper plus five full-screen gradients) is what read as a grey wash here;
+            // the hero keeps its own scrims and team-colour art.
+            .background(NuvioTheme.colors.Background)
             .onGloballyPositioned { root = it.boundsInRoot() }
             .onPreviewKeyEvent { e ->
                 if (e.key != Key.Back) return@onPreviewKeyEvent false
