@@ -81,7 +81,7 @@ class NewsRepository @Inject constructor(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
-                finish(Fetch(emptyList(), NEWS_PLAYLISTS.map { it.first }.toSet(), 0))
+                finish(Fetch(emptyList(), NEWS_PLAYLISTS.map { it.id }.toSet(), 0))
             } finally {
                 // finish() clears it too; this covers the cancelled path.
                 refreshing.set(false)
@@ -91,10 +91,10 @@ class NewsRepository @Inject constructor(
     }
 
     private suspend fun fetchAll(): Fetch = supervisorScope {
-        val jobs = NEWS_PLAYLISTS.map { (id, url) ->
-            id to async(Dispatchers.IO) {
+        val jobs = NEWS_PLAYLISTS.map { playlist ->
+            playlist.id to async(Dispatchers.IO) {
                 try {
-                    Result.success(NewsFeed.fetch(id, url))
+                    Result.success(NewsFeed.fetch(playlist.id, playlist.url))
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (t: Throwable) {

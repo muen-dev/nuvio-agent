@@ -96,9 +96,7 @@ fun NewsScreen(
     val topic = NewsTopic.TILES.firstOrNull { it.id == topicId } ?: NewsTopic.TOP
     val stories = state.stories
     // The hero follows the filter, so picking Tech shows the newest Tech story above Tech's row.
-    val hero = remember(stories, topic.id) {
-        if (topic == NewsTopic.TOP) stories.firstOrNull() else stories.firstOrNull { it.inTopic(topic) }
-    }
+    val hero = remember(stories, topic.id) { newsHero(stories, topic) }
     val rows = remember(stories, topic.id) { newsRows(stories, topic) }
 
     // Focus: the hero -> the shortcuts -> a topic's cards; Back climbs one step at a time.

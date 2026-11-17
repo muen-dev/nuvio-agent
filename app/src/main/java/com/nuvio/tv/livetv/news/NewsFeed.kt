@@ -41,7 +41,8 @@ internal object NewsFeed {
     /**
      * Parses a playlist body. Channels that are geo-blocked, that aren't HTTPS, or that aren't
      * HLS are skipped: they are the ones that fail on a TV in another country. Junk lines are
-     * tolerated.
+     * tolerated. A channel that lands on no shelf (see topicsFor) is skipped too, which is what
+     * keeps the page to the brands and the regions instead of all ~3000 entries.
      */
     internal fun parse(playlistId: String, body: String, nowMs: Long): List<NewsStory> {
         val out = ArrayList<NewsStory>(256)
@@ -81,11 +82,9 @@ internal object NewsFeed {
                     if (title.isEmpty()) return@forEach
                     val quality = QUALITY.find(entry.first)?.groupValues?.get(1).orEmpty()
 
-                    val topics = buildSet {
-                        add(NewsTopic.WORLD.id)
-                        addAll(regionTopics(country.code))
-                        if (playlistId == "business") add(NewsTopic.BUSINESS.id)
-                    }
+                    // A channel with no shelf at all is not popular enough to show.
+                    val topics = topicsFor(title, country.code, entry.third, playlistId)
+                    if (topics.isEmpty()) return@forEach
                     out += NewsStory(
                         videoId = key,
                         title = title,
