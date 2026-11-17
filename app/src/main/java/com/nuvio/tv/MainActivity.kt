@@ -1802,6 +1802,10 @@ private fun LegacySidebarScaffold(
                 NavRail(
                     items = drawerItems,
                     selectedRoute = selectedDrawerRoute,
+                    profileName = activeProfileName,
+                    profileColorHex = activeProfileColorHex,
+                    profileAvatarUrl = activeProfileAvatarImageUrl,
+                    onProfileClick = if (showProfileSelector) onSwitchProfile else null,
                     expanded = drawerValue == DrawerValue.Open || dockedPanel,
                     state = navRailState,
                     onItemClick = { item ->

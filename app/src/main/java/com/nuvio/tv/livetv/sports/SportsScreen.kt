@@ -327,6 +327,34 @@ fun SportsScreen(
                 }
             }
     ) {
+        // Photographic backdrop behind the hero, like a streaming service's sports page: the
+        // picture, then a vertical scrim into the page colour and a left-to-right scrim so the
+        // fixture text stays readable. Source: Wikimedia Commons, "A floodlit Stadium of Light",
+        // CC BY-SA 3.0 (see the attributions screen).
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.sports_backdrop),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.72f),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alignment = androidx.compose.ui.Alignment.TopCenter
+        )
+        Box(
+            Modifier.fillMaxWidth().fillMaxHeight(0.72f).background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to androidx.compose.ui.graphics.Color.Transparent,
+                    0.45f to NuvioTheme.colors.Background.copy(alpha = 0.55f),
+                    1f to NuvioTheme.colors.Background
+                )
+            )
+        )
+        Box(
+            Modifier.fillMaxWidth().fillMaxHeight(0.72f).background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    0f to NuvioTheme.colors.Background.copy(alpha = 0.88f),
+                    0.55f to androidx.compose.ui.graphics.Color.Transparent
+                )
+            )
+        )
         // The same soft glow in the theme colour as the top of the guide.
         ThemeGlow(Modifier.fillMaxWidth().height(SPORTS_GLOW_HEIGHT))
         val opened = openId?.let { id -> known.firstOrNull { it.id == id } }

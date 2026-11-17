@@ -2,6 +2,8 @@ package com.nuvio.tv.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import com.nuvio.tv.ui.components.ProfileAvatarCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,7 +166,12 @@ fun NavRail(
     contentTopPadding: Dp = 32.dp,
     bottomPadding: Dp = 8.dp,
     onRequestClose: () -> Unit = {},
-    onInteraction: () -> Unit = {}
+    onInteraction: () -> Unit = {},
+    /** The signed-in profile, shown as a small avatar at the top of the open panel. */
+    profileName: String = "",
+    profileColorHex: String = "#1E88E5",
+    profileAvatarUrl: String? = null,
+    onProfileClick: (() -> Unit)? = null
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The labelled panel is drawn to the right of the icon column; the column itself keeps its
@@ -198,8 +205,26 @@ fun NavRail(
             val pinnedItems = items.filter { it.pinnedBottom }
             val fitMenu = LocalSideMenuFit.current
 
-            // No header: the menu has no wordmark and no profile block. The small top band just
-            // keeps the cluster off the very top of the screen in both states.
+            // No wordmark: the menu has no brand header. A signed-in profile gets a small
+            // avatar at the top of the open panel (nothing in the collapsed rail, which keeps
+            // the reference geometry).
+            if (expanded && profileName.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .padding(start = collapsedWidth + 10.dp, top = 4.dp, bottom = 6.dp)
+                        .then(if (onProfileClick != null) Modifier.clickable { onProfileClick() } else Modifier),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    ProfileAvatarCircle(
+                        name = profileName,
+                        colorHex = profileColorHex,
+                        size = 30.dp,
+                        avatarImageUrl = profileAvatarUrl,
+                        imageCrossfade = false
+                    )
+                }
+            }
+            // The small top band keeps the cluster off the very top of the screen in both states.
             Spacer(Modifier.height(contentTopPadding))
 
             // macOS-style nav: centre the page cluster between the top band and the pinned
