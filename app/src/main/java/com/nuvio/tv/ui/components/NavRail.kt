@@ -123,17 +123,17 @@ fun rememberNavRailState(items: List<NavRailItem>): NavRailState {
  * labels. The capture is cropped at the panel's left edge (the focus chip touches x=0), so the
  * icon inset here is the one the reference's own 24 dp tile implies.
  */
-private val NavRailRowHeight = 32.dp
+private val NavRailRowHeight = 36.dp
 private val NavRailRowGap = 4.dp
 private val NavRailRowPitch = NavRailRowHeight + NavRailRowGap
 /** The icon glyph (the reference's icons are smaller than the page type). */
-private val NavRailIconSize = 14.dp
+private val NavRailIconSize = 17.dp
 /** Icon inset inside the icon cell, after the 6 dp highlight inset. */
 private val NavRailIconInset = 12.dp
 /** Horizontal room the row highlight keeps from the panel edge. */
 private val NavRailRowInset = 6.dp
 /** The reference's labels measure ~11 sp (16 px cap height at the 1920 normalisation). */
-private val NavRailLabelSize = 11.sp
+private val NavRailLabelSize = 13.sp
 
 /**
  * The side menu, in one place.

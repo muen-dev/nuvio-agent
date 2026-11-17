@@ -218,7 +218,7 @@ private fun SettingsRowLeadingIcon(
         // Harness .set-ic: 36 px tile, 9 px radius, white 6%, 18 px icon.
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(29.dp)
                 .clip(RoundedCornerShape(6.5.dp))
                 .background(NuvioTheme.colors.TextPrimary.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center
@@ -228,7 +228,7 @@ private fun SettingsRowLeadingIcon(
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier
-                    .size(13.dp)
+                    .size(15.dp)
                     .testTag(SettingsTestTags.ROW_ICON)
             )
         }
@@ -422,7 +422,7 @@ internal fun SettingsRailButton(
     // CLASSIC is the harness's .set-item: a 32 dp row with a 5 dp radius, flat and borderless.
     // (HORIZON uses SettingsTopBarTab, so zen == false is CLASSIC here.)
     val classic = !zen
-    val itemHeight = if (classic) 32.dp else SettingsRailItemHeight
+    val itemHeight = if (classic) 36.dp else SettingsRailItemHeight
     val railShape = if (zen) SettingsZenRowShape else if (classic) RoundedCornerShape(5.dp) else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
@@ -540,7 +540,7 @@ internal fun SettingsRailButton(
                         focused = isFocused,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (classic) 11.sp else MaterialTheme.typography.titleMedium.fontSize,
+                            fontSize = if (classic) 12.5.sp else MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
@@ -859,7 +859,7 @@ internal fun SettingsToggleRow(
                         style = if (classic) {
                             // Harness .set-rt: 16 px / 500.
                             MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 11.5.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         } else {
@@ -886,7 +886,7 @@ internal fun SettingsToggleRow(
                         text = subtitle,
                         // Harness .set-rs: 13 px, line-height 1.45.
                         style = if (classic) {
-                            MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp)
+                            MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp)
                         } else {
                             MaterialTheme.typography.bodySmall
                         },
@@ -961,7 +961,7 @@ internal fun SettingsActionRow(
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val artworkSize = if (classic) 26.dp else leadingArtworkSize
+            val artworkSize = if (classic) 29.dp else leadingArtworkSize
             if (leadingRawIconRes != null) {
                 Image(
                     painter = rememberRawSvgPainter(leadingRawIconRes, artworkSize),
@@ -983,7 +983,7 @@ internal fun SettingsActionRow(
                         style = if (classic) {
                             // Harness .set-rt: 16 px / 500.
                             MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 11.5.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         } else {
@@ -1010,7 +1010,7 @@ internal fun SettingsActionRow(
                         text = subtitle,
                         // Harness .set-rs: 13 px, line-height 1.45.
                         style = if (classic) {
-                            MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp)
+                            MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp)
                         } else {
                             MaterialTheme.typography.bodySmall
                         },
@@ -1430,7 +1430,7 @@ internal fun SettingsRailGroupHeader(text: String) {
         text = text.uppercase(),
         color = NuvioTheme.colors.TextTertiary,
         // Harness .set-group: 11 px / 500, .12em, padding 16 px 12 px 7 px.
-        fontSize = if (classic) 8.sp else 11.sp,
+        fontSize = if (classic) 9.sp else 11.sp,
         fontWeight = FontWeight.Medium,
         letterSpacing = if (classic) 1.sp else 1.2.sp,
         modifier = if (classic) {
