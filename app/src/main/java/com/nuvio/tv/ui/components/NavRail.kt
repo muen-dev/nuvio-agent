@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,7 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
+import androidx.tv.material3.Text
 import com.nuvio.tv.SidebarLabel
 import com.nuvio.tv.livetv.ui.LocalSideMenuFit
 import com.nuvio.tv.livetv.ui.shrinkToFit
@@ -136,6 +138,8 @@ private val NavRailIconInset = 12.dp
 private val NavRailRowInset = 6.dp
 /** The reference's labels measure ~11 sp (16 px cap height at the 1920 normalisation). */
 private val NavRailLabelSize = 16.sp
+/** Space between the profile avatar and its name label in the open panel. */
+private val NavRailProfileGap = 10.dp
 
 /**
  * The side menu, in one place.
@@ -206,14 +210,15 @@ fun NavRail(
             val fitMenu = LocalSideMenuFit.current
 
             // No wordmark: the menu has no brand header. A signed-in profile gets a small
-            // avatar at the top of the open panel (nothing in the collapsed rail, which keeps
-            // the reference geometry).
+            // avatar and its name at the top of the open panel (nothing in the collapsed rail,
+            // which keeps the reference geometry). The name is a label like any other row's, so
+            // the header reads as part of the menu instead of a stray circle.
             if (expanded && profileName.isNotBlank()) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .padding(start = collapsedWidth + 10.dp, top = 4.dp, bottom = 6.dp)
+                        .padding(start = collapsedWidth + 10.dp, top = 4.dp, end = 8.dp, bottom = 6.dp)
                         .then(if (onProfileClick != null) Modifier.clickable { onProfileClick() } else Modifier),
-                    contentAlignment = Alignment.CenterStart
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     ProfileAvatarCircle(
                         name = profileName,
@@ -221,6 +226,15 @@ fun NavRail(
                         size = 30.dp,
                         avatarImageUrl = profileAvatarUrl,
                         imageCrossfade = false
+                    )
+                    Spacer(Modifier.width(NavRailProfileGap))
+                    Text(
+                        text = profileName,
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = NavRailLabelSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
             }
