@@ -119,6 +119,8 @@ class AgentApiServer @Inject constructor(
             session.method == Method.GET && uri == "/v1/livetv/epgs" -> liveTvEpgs()
             session.method == Method.POST && uri == "/v1/livetv/epgs" -> addLiveTvEpg(session)
             session.method == Method.DELETE && uri == "/v1/livetv/epgs" -> removeLiveTvEpg(session)
+            session.method == Method.GET && uri == "/v1/livetv/settings" -> liveTvSettingsJson()
+            session.method == Method.POST && uri == "/v1/livetv/settings" -> setLiveTvSettings(session)
             session.method == Method.GET && uri == "/v1/livetv/report" -> liveTvReport()
             session.method == Method.GET && uri == "/v1/livetv/name-editor" -> liveTvNameEditor()
             session.method == Method.POST && uri == "/v1/livetv/name-editor" -> setLiveTvNameEditor(session)
@@ -644,6 +646,77 @@ class AgentApiServer @Inject constructor(
         liveTvRepository.removeEpg(id)
         AgentRuntime.emit("livetv_epg_removed", mapOf("id" to id))
         json(Response.Status.OK, mapOf("removed" to true, "id" to id))
+    }
+
+    /** The guide-window knobs an agent needs to script (a 7-day source with a 3-day window
+     *  silently loses days). Only the listed keys are writable; unknown ones are refused. */
+    private fun liveTvSettingsJson(): Response = runBlocking(Dispatchers.IO) {
+        val s = liveTvPreferences.currentSettings()
+        json(
+            Response.Status.OK,
+            mapOf(
+                "epg_future_days" to s.epgFutureDays,
+                "epg_past_hours" to s.epgPastHours,
+                "epg_refresh_hours" to s.epgRefreshHours,
+                "playlist_refresh_hours" to s.playlistRefreshHours
+            )
+        )
+    }
+
+    private fun setLiveTvSettings(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
+        // parseBody stringifies JSON numbers through Gson ("7.0"), which toIntOrNull rejects;
+        // this endpoint takes plain integers, so read the raw object instead.
+        val json = jsonObjectBody(session)
+        fun intOf(key: String) = json?.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.toIntOrNull()
+        val future = intOf("epg_future_days")
+        val past = intOf("epg_past_hours")
+        val epgRefresh = intOf("epg_refresh_hours")
+        val plRefresh = intOf("playlist_refresh_hours")
+        if (future == null && past == null && epgRefresh == null && plRefresh == null) {
+            return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "nothing_to_change",
+                "body needs any of epg_future_days (1,2,3,5,7,10,14), epg_past_hours (6,12,24,48,72,168), epg_refresh_hours / playlist_refresh_hours (3,6,12,24,48,72,168)"
+            )
+        }
+        if (future != null && future !in listOf(1, 2, 3, 5, 7, 10, 14)) {
+            return@runBlocking error(Response.Status.BAD_REQUEST, "invalid_epg_future_days", "allowed: 1,2,3,5,7,10,14")
+        }
+        if (past != null && past !in listOf(6, 12, 24, 48, 72, 168)) {
+            return@runBlocking error(Response.Status.BAD_REQUEST, "invalid_epg_past_hours", "allowed: 6,12,24,48,72,168")
+        }
+        val refreshAllowed = listOf(3, 6, 12, 24, 48, 72, 168)
+        if (epgRefresh != null && epgRefresh !in refreshAllowed) {
+            return@runBlocking error(Response.Status.BAD_REQUEST, "invalid_epg_refresh_hours", "allowed: 3,6,12,24,48,72,168")
+        }
+        if (plRefresh != null && plRefresh !in refreshAllowed) {
+            return@runBlocking error(Response.Status.BAD_REQUEST, "invalid_playlist_refresh_hours", "allowed: 3,6,12,24,48,72,168")
+        }
+        liveTvPreferences.updateSettings { cur ->
+            cur.copy(
+                epgFutureDays = future ?: cur.epgFutureDays,
+                epgPastHours = past ?: cur.epgPastHours,
+                epgRefreshHours = epgRefresh ?: cur.epgRefreshHours,
+                playlistRefreshHours = plRefresh ?: cur.playlistRefreshHours
+            )
+        }
+        // Rebuild the stored listings under the new window right away.
+        liveTvRepository.refreshAll(force = true)
+        val s = liveTvPreferences.currentSettings()
+        AgentRuntime.emit(
+            "livetv_settings_changed",
+            mapOf("epg_future_days" to s.epgFutureDays, "epg_past_hours" to s.epgPastHours, "epg_refresh_hours" to s.epgRefreshHours)
+        )
+        json(
+            Response.Status.OK,
+            mapOf(
+                "epg_future_days" to s.epgFutureDays,
+                "epg_past_hours" to s.epgPastHours,
+                "epg_refresh_hours" to s.epgRefreshHours,
+                "playlist_refresh_hours" to s.playlistRefreshHours,
+                "refreshing" to true
+            )
+        )
     }
 
     private fun liveTvReport(): Response = json(
