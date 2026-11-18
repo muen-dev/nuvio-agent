@@ -124,6 +124,18 @@ val releaseKeyPasswordValue = env("NUVIO_RELEASE_KEY_PASSWORD")
     ?: localProperties.getProperty("NUVIO_RELEASE_KEY_PASSWORD", "815787")
 val releaseStorePasswordValue = env("NUVIO_RELEASE_STORE_PASSWORD")
     ?: localProperties.getProperty("NUVIO_RELEASE_STORE_PASSWORD", "815787")
+// A fresh clone has no release keystore. Rather than failing, both build types fall back to the
+// Android debug key (with a warning), so anyone can build and install their own copy. When a
+// keystore is configured, signing is exactly as before.
+// Resolved the same way as signingConfigs.release.storeFile below.
+val releaseStoreFileResolved = releaseStoreFilePath?.let(::file) ?: file("../nuviotv.jks")
+val hasReleaseKeystore = releaseStoreFileResolved.isFile
+if (!hasReleaseKeystore) {
+    logger.warn(
+        "Nuvio: no release keystore found (set NUVIO_RELEASE_STORE_FILE in local.properties). " +
+            "Signing with the Android debug key; see README > Building."
+    )
+}
 
 android {
     namespace = "com.nuvio.tv"
@@ -230,7 +242,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
@@ -266,7 +278,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (useDebugReleaseSigning) {
+            signingConfig = if (useDebugReleaseSigning || !hasReleaseKeystore) {
                 signingConfigs.getByName("debug")
             } else {
                 signingConfigs.getByName("release")
