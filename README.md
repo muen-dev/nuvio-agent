@@ -16,12 +16,12 @@ Nuvio Agent is an unofficial fork of [Nuvio + IPTV](https://github.com/homelessb
 
 ## Screenshots
 
-<!-- Screenshots are taken from an emulator with a test playlist; no real accounts are shown. -->
-| Home | Live TV guide |
+<!-- Taken on the Android TV emulator from a fresh build: no account, no playlist, default public catalog. -->
+| Home | News |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![Live TV guide](docs/screenshots/live-tv.png) |
-| **Sports** | **News** |
-| ![Sports](docs/screenshots/sports.png) | ![News](docs/screenshots/news.png) |
+| ![Home](docs/screenshots/home.png) | ![News](docs/screenshots/news.png) |
+| **Sports** | **Settings** |
+| ![Sports](docs/screenshots/sports.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## What is in it
 
@@ -92,7 +92,7 @@ Then fill in the four `NUVIO_RELEASE_*` lines in `local.properties` (the path is
 
 ## First run
 
-1. Pick or create a profile.
+1. The first screen offers a Nuvio account sign-in. A build without `NUVIO_SUPABASE_URL` / `NUVIO_SUPABASE_ANON_KEY` shows "QR unavailable" there; that is expected. Choose **Continue without account** (everything except Nuvio account sync works), then pick a layout.
 2. **Live TV**: Settings → Live TV → *Add M3U Playlist* or *Add Xtream Codes Login*, with your own provider's details. Optionally *Add EPG Source*.
 3. **Movies and series**: Settings → Addons, add your own Stremio-compatible addon URLs (for example `<your-stremio-addon-url>/manifest.json`).
 4. **Optional accounts**: debrid, Trakt, Simkl, MDBList, all under Settings.
