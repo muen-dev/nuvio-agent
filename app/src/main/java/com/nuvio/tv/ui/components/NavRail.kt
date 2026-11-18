@@ -138,8 +138,8 @@ private val NavRailIconInset = 12.dp
 private val NavRailRowInset = 6.dp
 /** The reference's labels measure ~11 sp (16 px cap height at the 1920 normalisation). */
 private val NavRailLabelSize = 16.sp
-/** Space between the profile avatar and its name label in the open panel. */
-private val NavRailProfileGap = 10.dp
+/** Space between the avatar and its name: the 36 dp icon inset + this gap is the label column. */
+private val NavRailProfileGap = 8.dp
 
 /**
  * The side menu, in one place.
@@ -211,13 +211,15 @@ fun NavRail(
 
             // No wordmark: the menu has no brand header. A signed-in profile gets a small
             // avatar and its name at the top of the open panel (nothing in the collapsed rail,
-            // which keeps the reference geometry). The header starts where the row labels start,
-            // so the avatar is left-justified with the menu instead of floating inside the panel.
+            // which keeps the reference geometry). The avatar sits on the icons' left edge and
+            // the name on the labels' left edge, so the header reads as a row of the menu:
+            // 6 dp row inset + 12 dp icon inset = the icons; the 8 dp gap lands the name at the
+            // label column (collapsedWidth - 6 dp).
             if (expanded && profileName.isNotBlank()) {
                 Row(
                     modifier = Modifier
                         .padding(
-                            start = collapsedWidth - NavRailRowInset,
+                            start = NavRailRowInset + NavRailIconInset,
                             top = 4.dp,
                             end = 8.dp,
                             bottom = 6.dp
