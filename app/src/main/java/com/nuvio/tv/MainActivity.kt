@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GridView
@@ -1203,6 +1204,8 @@ open class MainActivity : ComponentActivity() {
                         navController.previousBackStackEntry?.destination?.route == Screen.LiveTv.route
                     // Live TV fork: the Sports page (on unless switched off in Settings → Menu & Features).
                     val sportsInSidebar = sportsRepository.settings.collectAsState().value.showInSidebar
+                    // Live TV fork: News (free public IPTV channels) is a normal menu page, on unless switched off.
+                    val newsInSidebar = liveTvSettingsNow.newsInSidebar
                     // Live TV fork: the Calendar is a normal menu page: in the side menu unless it
                     // was switched off in Settings → Menu & Features. (It used to appear only once a
                     // show's bell was rung or your shows had episodes coming — the owner could not
@@ -1249,6 +1252,7 @@ open class MainActivity : ComponentActivity() {
                             // checked or updated; only its menu entry depends on having content.
                             add(Screen.OnDemand.route)
                             add(Screen.Sports.route)
+                            add(Screen.News.route)
                             add(Screen.Calendar.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
@@ -1278,6 +1282,7 @@ open class MainActivity : ComponentActivity() {
                         recordingNow,
                         recordingsInSidebar,
                         sportsInSidebar,
+                        newsInSidebar,
                         calendarInSidebar,
                         homeHidden,
                         sideMenuOrder,
@@ -1297,6 +1302,7 @@ open class MainActivity : ComponentActivity() {
                             pages.LIVE_TV -> if (liveTvInSidebar) DrawerItem(route = Screen.LiveTv.route, label = "Live TV", icon = Icons.Default.LiveTv, badge = recordingNow && !recordingsInSidebar) else null
                             pages.RECORDINGS -> if (recordingsInSidebar) DrawerItem(route = Screen.Recordings.route, label = "Recordings", icon = Icons.Default.RadioButtonChecked, badge = recordingNow) else null
                             pages.SPORTS -> if (sportsInSidebar) DrawerItem(route = Screen.Sports.route, label = "Sports", icon = Icons.Default.EmojiEvents) else null
+                            pages.NEWS -> if (newsInSidebar) DrawerItem(route = Screen.News.route, label = "News", icon = Icons.Default.Newspaper) else null
                             pages.ON_DEMAND -> if (onDemandInSidebar) DrawerItem(route = Screen.OnDemand.route, label = "On Demand", icon = Icons.Default.VideoLibrary) else null
                             else -> null
                         }

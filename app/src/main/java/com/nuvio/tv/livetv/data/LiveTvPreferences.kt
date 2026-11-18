@@ -138,6 +138,7 @@ class LiveTvPreferences @Inject constructor(
         val onDemandInSidebar = booleanPreferencesKey("on_demand_in_sidebar")
         val onDemandEnabled = booleanPreferencesKey("on_demand_enabled")
         val recordingsInSidebar = booleanPreferencesKey("recordings_in_sidebar")
+        val newsInSidebar = booleanPreferencesKey("news_in_sidebar")
         val sideMenuOrder = stringPreferencesKey("side_menu_order")
         val sideMenuHidden = stringPreferencesKey("side_menu_hidden")
         val calendarInMenu = booleanPreferencesKey("calendar_in_menu")
@@ -465,6 +466,7 @@ class LiveTvPreferences @Inject constructor(
             // Missing on older setups: On, so "off" from before becomes "Off the menu only" (stream list and Search come back).
             onDemandEnabled = p[Keys.onDemandEnabled] ?: d.onDemandEnabled,
             recordingsInSidebar = p[Keys.recordingsInSidebar] ?: d.recordingsInSidebar,
+            newsInSidebar = p[Keys.newsInSidebar] ?: d.newsInSidebar,
             sideMenuOrder = p[Keys.sideMenuOrder] ?: d.sideMenuOrder,
             sideMenuHidden = p[Keys.sideMenuHidden] ?: d.sideMenuHidden,
             calendarInMenu = p[Keys.calendarInMenu] ?: d.calendarInMenu,
@@ -800,6 +802,7 @@ class LiveTvPreferences @Inject constructor(
         p[Keys.onDemandInSidebar] = s.onDemandInSidebar
         p[Keys.onDemandEnabled] = s.onDemandEnabled
         p[Keys.recordingsInSidebar] = s.recordingsInSidebar
+        p[Keys.newsInSidebar] = s.newsInSidebar
         p[Keys.sideMenuOrder] = s.sideMenuOrder
         val me = currentProfile
         if (me <= 1) {

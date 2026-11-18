@@ -119,6 +119,12 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.SPORTS -> PageRow("Sports", "The Sports page, game reminders and scores on the info bar", sportsSettings.showInSidebar) {
             sports.updateSettings { it.copy(showInSidebar = !it.showInSidebar) }
         }
+        SideMenuPages.NEWS -> PageRow(
+            "News",
+            if (s.newsInSidebar) "Free live news channels from public IPTV playlists. No account, no key"
+            else "Off: the News page leaves the menu. Its IPTV channels are free and need no account",
+            s.newsInSidebar
+        ) { update { it.copy(newsInSidebar = !it.newsInSidebar) } }
         SideMenuPages.ON_DEMAND -> {
             val mode = when { !s.onDemandEnabled -> "OFF"; s.onDemandInSidebar -> "ON"; else -> "NO_MENU" }
             PageRow(

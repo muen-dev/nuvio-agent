@@ -159,6 +159,8 @@ sealed class Screen(val route: String) {
     data object Calendar : Screen("calendar")
     /** Live TV fork: scores, schedules and where to watch. */
     data object Sports : Screen("sports")
+    /** Live TV fork: free live news channels from public IPTV playlists (no key, no account). */
+    data object News : Screen("news")
     data object Tracking : Screen("trakt")
     data object WatchParty : Screen("watch_party?code={code}") {
         fun createRoute(code: String = ""): String = "watch_party?code=$code"

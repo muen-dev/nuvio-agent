@@ -438,6 +438,8 @@ data class LiveTvSettings(
     val sideMenuOrder: String = "",
     /** Pages taken off the side menu (ids as above; Live TV, Sports and On Demand use their own switches). */
     val sideMenuHidden: String = "",
+    /** The News page is in the side menu (Settings → Menu & Features → News). */
+    val newsInSidebar: Boolean = true,
     /**
      * Retired: the Calendar is in the side menu like any other page (only Settings → Menu &
      * Features → Calendar Off takes it out). Kept so an old saved setting still reads back.
