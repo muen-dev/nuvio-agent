@@ -116,6 +116,9 @@ class AgentApiServer @Inject constructor(
             session.method == Method.GET && uri == "/v1/livetv/playlists" -> liveTvPlaylists()
             session.method == Method.POST && uri == "/v1/livetv/playlists" -> addLiveTvPlaylist(session)
             session.method == Method.DELETE && uri == "/v1/livetv/playlists" -> removeLiveTvPlaylist(session)
+            session.method == Method.GET && uri == "/v1/livetv/epgs" -> liveTvEpgs()
+            session.method == Method.POST && uri == "/v1/livetv/epgs" -> addLiveTvEpg(session)
+            session.method == Method.DELETE && uri == "/v1/livetv/epgs" -> removeLiveTvEpg(session)
             session.method == Method.GET && uri == "/v1/livetv/report" -> liveTvReport()
             session.method == Method.GET && uri == "/v1/livetv/name-editor" -> liveTvNameEditor()
             session.method == Method.POST && uri == "/v1/livetv/name-editor" -> setLiveTvNameEditor(session)
@@ -513,6 +516,68 @@ class AgentApiServer @Inject constructor(
 
     private fun addLiveTvPlaylist(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
         val body = parseBody(session)
+        val name = body["name"]?.trim().orEmpty()
+        // One endpoint, three source kinds; "m3u" stays the default so old callers are unaffected.
+        val type = body["type"]?.trim()?.lowercase().orEmpty().ifBlank { "m3u" }
+        val importVod = when (body["import_vod"]?.trim()?.lowercase()) {
+            null, "", "true", "1", "yes" -> true
+            else -> false
+        }
+        val importLive = when (body["import_live"]?.trim()?.lowercase()) {
+            null, "", "true", "1", "yes" -> true
+            else -> false
+        }
+        when (type) {
+            "xtream" -> {
+                val server = (body["server"] ?: body["url"]).orEmpty().trim()
+                val user = body["username"].orEmpty().trim()
+                val pass = body["password"].orEmpty().trim()
+                if (server.isBlank() || user.isBlank() || pass.isBlank()) {
+                    return@runBlocking error(
+                        Response.Status.BAD_REQUEST,
+                        "invalid_xtream_login",
+                        "type=xtream needs server, username and password (a pasted get_m3u_plus link also works as server)"
+                    )
+                }
+                val id = liveTvRepository.addXtream(name, server, user, pass, importVod, importLive)
+                AgentRuntime.emit("livetv_playlist_added", mapOf("id" to id, "name" to name.ifBlank { "Xtream" }, "type" to "xtream"))
+                return@runBlocking json(
+                    Response.Status.CREATED,
+                    mapOf("added" to true, "id" to id, "name" to name.ifBlank { "Xtream" }, "type" to "xtream", "refreshing" to true)
+                )
+            }
+            "stalker" -> {
+                val portal = (body["portal"] ?: body["portal_url"] ?: body["url"]).orEmpty().trim()
+                val mac = body["mac"].orEmpty().trim()
+                if (portal.isBlank() || mac.isBlank()) {
+                    return@runBlocking error(
+                        Response.Status.BAD_REQUEST,
+                        "invalid_stalker_portal",
+                        "type=stalker needs portal and mac"
+                    )
+                }
+                val config = com.nuvio.stalker.StalkerConfig(
+                    portalUrl = portal,
+                    mac = mac,
+                    username = body["username"].orEmpty().trim(),
+                    password = body["password"].orEmpty().trim(),
+                    serialNumber = body["serial"].orEmpty().trim(),
+                    deviceId = body["device_id"].orEmpty().trim()
+                )
+                val id = liveTvRepository.addStalker(name, config, importVod, importLive)
+                AgentRuntime.emit("livetv_playlist_added", mapOf("id" to id, "name" to name.ifBlank { "Stalker" }, "type" to "stalker"))
+                return@runBlocking json(
+                    Response.Status.CREATED,
+                    mapOf("added" to true, "id" to id, "name" to name.ifBlank { "Stalker" }, "type" to "stalker", "refreshing" to true)
+                )
+            }
+            "m3u" -> Unit
+            else -> return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "unknown_playlist_type",
+                "type must be m3u, xtream or stalker"
+            )
+        }
         val url = body["url"]?.trim().orEmpty()
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             return@runBlocking error(
@@ -521,7 +586,6 @@ class AgentApiServer @Inject constructor(
                 "url must start with http:// or https://"
             )
         }
-        val name = body["name"]?.trim().orEmpty().ifBlank { "Playlist" }
         val userAgent = body["user_agent"]?.trim().orEmpty()
         val id = liveTvRepository.addPlaylist(name, url, userAgent)
         AgentRuntime.emit("livetv_playlist_added", mapOf("id" to id, "name" to name, "url" to url))
@@ -536,6 +600,49 @@ class AgentApiServer @Inject constructor(
             ?: return@runBlocking error(Response.Status.BAD_REQUEST, "missing_id", "Pass ?id=")
         liveTvRepository.removePlaylist(id)
         AgentRuntime.emit("livetv_playlist_removed", mapOf("id" to id))
+        json(Response.Status.OK, mapOf("removed" to true, "id" to id))
+    }
+
+    // EPG guides follow the same shape as playlists: list, add (name + url), remove (id).
+    private fun liveTvEpgs(): Response = runBlocking(Dispatchers.IO) {
+        val epgs = liveTvPreferences.currentEpgSources()
+        json(Response.Status.OK, mapOf("epgs" to epgs.map { e ->
+            mapOf(
+                "id" to e.id,
+                "name" to e.name,
+                "url" to e.url,
+                "enabled" to e.enabled,
+                "program_count" to e.programCount,
+                "last_updated" to e.lastUpdatedMs,
+                "last_error" to e.lastError
+            )
+        }))
+    }
+
+    private fun addLiveTvEpg(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
+        val body = parseBody(session)
+        val url = body["url"]?.trim().orEmpty()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            return@runBlocking error(
+                Response.Status.BAD_REQUEST,
+                "invalid_epg_url",
+                "url must start with http:// or https://"
+            )
+        }
+        val name = body["name"]?.trim().orEmpty().ifBlank { "EPG" }
+        val id = liveTvRepository.addEpg(name, url)
+        AgentRuntime.emit("livetv_epg_added", mapOf("id" to id, "name" to name, "url" to url))
+        json(
+            Response.Status.CREATED,
+            mapOf("added" to true, "id" to id, "name" to name, "url" to url, "refreshing" to true)
+        )
+    }
+
+    private fun removeLiveTvEpg(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
+        val id = param(session, "id") ?: parseBody(session)["id"]?.trim()
+            ?: return@runBlocking error(Response.Status.BAD_REQUEST, "missing_id", "Pass ?id=")
+        liveTvRepository.removeEpg(id)
+        AgentRuntime.emit("livetv_epg_removed", mapOf("id" to id))
         json(Response.Status.OK, mapOf("removed" to true, "id" to id))
     }
 
@@ -619,6 +726,12 @@ class AgentApiServer @Inject constructor(
         "id" to playlist.id,
         "name" to playlist.name,
         "url" to playlist.url,
+        // The kind only; server/user/password stay inside the app's storage, never over HTTP.
+        "type" to when {
+            playlist.isStalker -> "stalker"
+            playlist.isXtream -> "xtream"
+            else -> "m3u"
+        },
         "enabled" to playlist.enabled,
         "channel_count" to playlist.channelCount,
         "last_updated" to playlist.lastUpdatedMs,
