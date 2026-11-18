@@ -211,12 +211,17 @@ fun NavRail(
 
             // No wordmark: the menu has no brand header. A signed-in profile gets a small
             // avatar and its name at the top of the open panel (nothing in the collapsed rail,
-            // which keeps the reference geometry). The name is a label like any other row's, so
-            // the header reads as part of the menu instead of a stray circle.
+            // which keeps the reference geometry). The header starts where the row labels start,
+            // so the avatar is left-justified with the menu instead of floating inside the panel.
             if (expanded && profileName.isNotBlank()) {
                 Row(
                     modifier = Modifier
-                        .padding(start = collapsedWidth + 10.dp, top = 4.dp, end = 8.dp, bottom = 6.dp)
+                        .padding(
+                            start = collapsedWidth - NavRailRowInset,
+                            top = 4.dp,
+                            end = 8.dp,
+                            bottom = 6.dp
+                        )
                         .then(if (onProfileClick != null) Modifier.clickable { onProfileClick() } else Modifier),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
