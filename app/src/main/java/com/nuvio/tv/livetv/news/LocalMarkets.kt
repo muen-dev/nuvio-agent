@@ -1,0 +1,41 @@
+package com.nuvio.tv.livetv.news
+
+/** ZIP prefix (first three digits) -> the local market whose station carries that area.
+ *  Generated from the public US zip/city list, keeping only the markets a free local
+ *  news channel actually serves. */
+internal val ZIP3_MARKETS: Map<String, String> = mapOf(
+    "021" to "Boston",
+    "022" to "Boston",
+    "062" to "New York",
+    "100" to "New York",
+    "101" to "New York",
+    "102" to "New York",
+    "103" to "New York",
+    "104" to "New York",
+    "112" to "New York",
+    "152" to "Pittsburgh",
+    "190" to "Philadelphia",
+    "191" to "Philadelphia",
+    "192" to "Philadelphia",
+    "212" to "Baltimore",
+    "330" to "Miami",
+    "331" to "Miami",
+    "332" to "Miami",
+    "482" to "Detroit",
+    "551" to "Minnesota",
+    "554" to "Minnesota",
+    "606" to "Chicago",
+    "607" to "Chicago",
+    "802" to "Colorado",
+    "809" to "Colorado",
+    "900" to "Los Angeles",
+    "901" to "Los Angeles",
+    "940" to "Bay Area",
+    "941" to "Bay Area",
+    "942" to "Sacramento",
+    "945" to "Bay Area",
+    "946" to "Bay Area",
+    "947" to "Bay Area",
+    "951" to "Bay Area",
+    "958" to "Sacramento",
+)

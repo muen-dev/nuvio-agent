@@ -139,7 +139,13 @@ class NewsRepository @Inject constructor(
         // A playlist that didn't answer keeps the channels the page already had from it.
         previous.stories.forEach { s ->
             val fromFailed = fetch.failedIds.any { id ->
-                if (id == "business") s.inTopic(NewsTopic.BUSINESS) else s.inTopic(NewsTopic.WORLD)
+                when (id) {
+                    "business" -> s.inTopic(NewsTopic.GLOBAL_BUSINESS)
+                    "science" -> s.inTopic(NewsTopic.TECH)
+                    "sports", "entertainment" -> s.inTopic(NewsTopic.SPORTS_ENT)
+                    "us" -> s.inTopic(NewsTopic.LOCAL)
+                    else -> s.inTopic(NewsTopic.GLOBAL_BUSINESS) || s.inTopic(NewsTopic.NATIONAL)
+                }
             }
             if (fromFailed) merged.putIfAbsent(s.videoId, s)
         }

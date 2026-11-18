@@ -3,6 +3,7 @@ package com.nuvio.tv.livetv.news
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -96,8 +97,12 @@ fun NewsScreen(
     val topic = NewsTopic.TILES.firstOrNull { it.id == topicId } ?: NewsTopic.TOP
     val stories = state.stories
     // The hero follows the filter, so picking Tech shows the newest Tech story above Tech's row.
-    val hero = remember(stories, topic.id) { newsHero(stories, topic) }
-    val rows = remember(stories, topic.id) { newsRows(stories, topic) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Local: the market the typed ZIP belongs to (Prime opens the page on the market's station).
+    var market by remember { mutableStateOf(NewsLocal.marketOf(NewsLocal.zip(context))) }
+    var zipOpen by remember { mutableStateOf(false) }
+    val hero = remember(stories, topic.id, market) { newsHero(stories, topic, market) }
+    val rows = remember(stories, topic.id, market) { newsRows(stories, topic, market) }
 
     // Focus: the hero -> the shortcuts -> a topic's cards; Back climbs one step at a time.
     val heroFocus = remember { FocusRequester() }
@@ -198,6 +203,19 @@ fun NewsScreen(
                     onClick = viewModel::refresh,
                     modifier = Modifier.weight(1f)
                 )
+                // Local: until a ZIP is set, the shelf offers to take one (Prime's market step).
+                if (market == null) {
+                    NewsShortcutTile(
+                        icon = "⌂",
+                        label = "Enter ZIP",
+                        detail = "Local news",
+                        current = false,
+                        requester = tileReq("zip"),
+                        onFocused = { level = LEVEL_TILES },
+                        onClick = { zipOpen = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
             Spacer(Modifier.height(4.dp))
             NewsRows(
@@ -767,5 +785,76 @@ internal fun newsAgo(atMs: Long, nowMs: Long): String {
             val days = min / (24 * 60)
             if (days == 1L) "1 day ago" else "$days days ago"
         }
+    }
+}
+/**
+ * The ZIP step: type a ZIP, and the page opens on that ZIP market's own station next load.
+ * Kept as a plain dialog so it works with the TV remote's keyboard.
+ */
+@Composable
+private fun ZipDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    val field = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .width(360.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF16181C))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LiveText("Your ZIP code", color = Color.White, size = 18.sp, weight = FontWeight.Medium)
+            LiveText(
+                "Local news comes from the station that covers this ZIP.",
+                color = NewsLook.Dim,
+                size = 11.sp
+            )
+            androidx.compose.foundation.text.BasicTextField(
+                value = text,
+                onValueChange = { v -> text = v.filter { it.isDigit() }.take(5) },
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    color = Color.White,
+                    fontSize = 20.sp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(field)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF22262E))
+                    .padding(14.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ZipButton("Start over", primary = false, onClick = { text = "" })
+                ZipButton("Cancel", primary = false, onClick = onDismiss)
+                ZipButton("Save", primary = true, onClick = { onConfirm(text) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZipButton(label: String, primary: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Box(
+        Modifier
+            .height(36.dp)
+            .clip(shape)
+            .background(if (primary) Color.White else Color(0xFF2A2F38))
+            .onFocusChanged { focused = it.hasFocus }
+            .focusable()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        LiveText(
+            label,
+            color = if (primary) Color(0xFF0B0C0E) else Color.White,
+            size = 12.sp,
+            weight = FontWeight.Medium
+        )
     }
 }

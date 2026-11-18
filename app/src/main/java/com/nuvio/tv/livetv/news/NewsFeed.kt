@@ -83,7 +83,7 @@ internal object NewsFeed {
                     val quality = QUALITY.find(entry.first)?.groupValues?.get(1).orEmpty()
 
                     // A channel with no shelf at all is not popular enough to show.
-                    val topics = topicsFor(title, country.code, entry.third, playlistId)
+                    val topics = topicsFor(title, country.code, playlistId)
                     if (topics.isEmpty()) return@forEach
                     out += NewsStory(
                         videoId = key,
