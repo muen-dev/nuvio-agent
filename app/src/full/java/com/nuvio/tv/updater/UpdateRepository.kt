@@ -79,6 +79,8 @@ class UpdateRepository @Inject constructor(
         val key = BuildConfig.TESTER_KEY
         if (key.isBlank()) throw NoEligibleUpdateException(channel)
         val base = BuildConfig.TEST_UPDATES_URL.trimEnd('/')
+        // No update service configured for this build (TEST_UPDATES_URL in local.properties).
+        if (base.isBlank()) throw NoEligibleUpdateException(channel)
         val request = Request.Builder()
             .url("$base/v1/updates/test/latest")
             .header("X-Tester-Key", key)

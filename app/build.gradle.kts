@@ -423,7 +423,9 @@ val livetvTesterKey = if (livetvIsTestBuild) {
     (System.getenv("LIVETV_TESTER_KEY") ?: localProperties.getProperty("LIVETV_TESTER_KEY", "")).trim()
 } else ""
 android.defaultConfig.buildConfigField("String", "NUVIO_CHANNEL", "\"${if (livetvIsTestBuild) "test" else "stable"}\"")
-android.defaultConfig.buildConfigField("String", "TEST_UPDATES_URL", "\"https://livetv-cloud.nuvioplusiptv.workers.dev\"")
+// Agent fork: test builds have no update service unless you run your own (TEST_UPDATES_URL in
+// local.properties). The upstream fork's service is not ours to point users at.
+android.defaultConfig.buildConfigField("String", "TEST_UPDATES_URL", buildConfigString(localProperties.getProperty("TEST_UPDATES_URL", "")))
 android.defaultConfig.buildConfigField("String", "TESTER_KEY", buildConfigString(livetvTesterKey))
 if (livetvIsTestBuild) {
     // 1767225600 = 2026-01-01 00:00 UTC, in seconds.
