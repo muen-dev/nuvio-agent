@@ -1,5 +1,6 @@
 package com.nuvio.tv.livetv.sync
 
+import com.nuvio.tv.BuildConfig
 import android.content.Context
 import androidx.annotation.StringRes
 import com.nuvio.tv.R
@@ -102,8 +103,12 @@ class LiveTvCloudSync @Inject constructor(
         .build()
     private val json = "application/json; charset=utf-8".toMediaType()
 
+    // Agent fork: off unless this build names its own sync service (LIVETV_CLOUD_URL in
+    // local.properties). The upstream fork's Worker is a third party for this app's users, and the
+    // setup it would receive includes playlist logins and VPN profiles.
     private val available: Boolean =
-        !serverConfiguration.isCustom &&
+        CLOUD_URL.isNotBlank() &&
+            !serverConfiguration.isCustom &&
             serverConfiguration.backendUrl.toHttpUrlOrNull()?.host.equals("api.nuvio.tv", ignoreCase = true)
 
     private val _state = MutableStateFlow(
@@ -646,7 +651,7 @@ class LiveTvCloudSync @Inject constructor(
 
     companion object {
         /** Our own small service (the livetv-cloud Worker). */
-        const val CLOUD_URL = "https://livetv-cloud.nuvioplusiptv.workers.dev"
+        val CLOUD_URL: String = BuildConfig.LIVETV_CLOUD_URL.trimEnd('/')
         private const val KEY_ENABLED = "enabled_"
         private const val KEY_DECLINED = "declined_"
         private const val KEY_BASE_USER = "base_user"

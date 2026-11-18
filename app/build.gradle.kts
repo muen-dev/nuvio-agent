@@ -425,6 +425,8 @@ val livetvTesterKey = if (livetvIsTestBuild) {
 android.defaultConfig.buildConfigField("String", "NUVIO_CHANNEL", "\"${if (livetvIsTestBuild) "test" else "stable"}\"")
 // Agent fork: test builds have no update service unless you run your own (TEST_UPDATES_URL in
 // local.properties). The upstream fork's service is not ours to point users at.
+// Agent fork: Live TV "Setup Sync" service. Blank = Setup Sync is not offered.
+android.defaultConfig.buildConfigField("String", "LIVETV_CLOUD_URL", buildConfigString(localProperties.getProperty("LIVETV_CLOUD_URL", "")))
 android.defaultConfig.buildConfigField("String", "TEST_UPDATES_URL", buildConfigString(localProperties.getProperty("TEST_UPDATES_URL", "")))
 android.defaultConfig.buildConfigField("String", "TESTER_KEY", buildConfigString(livetvTesterKey))
 if (livetvIsTestBuild) {
