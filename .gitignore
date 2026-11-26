@@ -66,3 +66,12 @@ status-page/
 
 # Agent build output (sideload APK)
 dist/
+
+# Signing keys never belong in git (generate your own; see README "Building")
+*.jks
+*.keystore
+keystore/
+# Local IDE/device state
+.kotlin/
+.idea/deploymentTargetSelector.xml
+.idea/deviceManager.xml

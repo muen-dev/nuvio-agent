@@ -124,6 +124,18 @@ val releaseKeyPasswordValue = env("NUVIO_RELEASE_KEY_PASSWORD")
     ?: localProperties.getProperty("NUVIO_RELEASE_KEY_PASSWORD", "815787")
 val releaseStorePasswordValue = env("NUVIO_RELEASE_STORE_PASSWORD")
     ?: localProperties.getProperty("NUVIO_RELEASE_STORE_PASSWORD", "815787")
+// A fresh clone has no release keystore. Rather than failing, both build types fall back to the
+// Android debug key (with a warning), so anyone can build and install their own copy. When a
+// keystore is configured, signing is exactly as before.
+// Resolved the same way as signingConfigs.release.storeFile below.
+val releaseStoreFileResolved = releaseStoreFilePath?.let(::file) ?: file("../nuviotv.jks")
+val hasReleaseKeystore = releaseStoreFileResolved.isFile
+if (!hasReleaseKeystore) {
+    logger.warn(
+        "Nuvio: no release keystore found (set NUVIO_RELEASE_STORE_FILE in local.properties). " +
+            "Signing with the Android debug key; see README > Building."
+    )
+}
 
 android {
     namespace = "com.nuvio.tv"
@@ -230,7 +242,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
@@ -266,7 +278,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (useDebugReleaseSigning) {
+            signingConfig = if (useDebugReleaseSigning || !hasReleaseKeystore) {
                 signingConfigs.getByName("debug")
             } else {
                 signingConfigs.getByName("release")
@@ -411,7 +423,11 @@ val livetvTesterKey = if (livetvIsTestBuild) {
     (System.getenv("LIVETV_TESTER_KEY") ?: localProperties.getProperty("LIVETV_TESTER_KEY", "")).trim()
 } else ""
 android.defaultConfig.buildConfigField("String", "NUVIO_CHANNEL", "\"${if (livetvIsTestBuild) "test" else "stable"}\"")
-android.defaultConfig.buildConfigField("String", "TEST_UPDATES_URL", "\"https://livetv-cloud.nuvioplusiptv.workers.dev\"")
+// Agent fork: test builds have no update service unless you run your own (TEST_UPDATES_URL in
+// local.properties). The upstream fork's service is not ours to point users at.
+// Agent fork: Live TV "Setup Sync" service. Blank = Setup Sync is not offered.
+android.defaultConfig.buildConfigField("String", "LIVETV_CLOUD_URL", buildConfigString(localProperties.getProperty("LIVETV_CLOUD_URL", "")))
+android.defaultConfig.buildConfigField("String", "TEST_UPDATES_URL", buildConfigString(localProperties.getProperty("TEST_UPDATES_URL", "")))
 android.defaultConfig.buildConfigField("String", "TESTER_KEY", buildConfigString(livetvTesterKey))
 if (livetvIsTestBuild) {
     // 1767225600 = 2026-01-01 00:00 UTC, in seconds.
