@@ -39,7 +39,10 @@
         android:name="android.software.leanback"
         android:required="false" />
 
+    <!-- Back off: targeting Android 16 turns on the system's predictive Back, which fires on top
+         of the remote's Back key. The player closed its bar and the side menu opened too. -->
     <application
+        android:enableOnBackInvokedCallback="false"
         android:name=".NuvioApplication"
         android:allowBackup="false"
         android:banner="@mipmap/banner"
