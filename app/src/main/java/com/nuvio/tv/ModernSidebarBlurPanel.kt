@@ -65,7 +65,6 @@ import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.theme.NuvioRadii
 import com.nuvio.tv.ui.theme.NuvioStrokes
 import com.nuvio.tv.ui.theme.NuvioTheme
-import com.nuvio.tv.ui.theme.accentBrush
 import com.nuvio.tv.ui.util.contentTextDirection
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -287,9 +286,10 @@ private fun SidebarNavigationItem(
     )
     val backgroundColor = if (selected && !isFocused) backgroundColorTarget else animatedBackgroundColor
 
+    // The page you're on: the accent is its fill only. Accent words on an accent tint were hard to
+    // read in every colour but white.
     val contentColorTarget = when {
-        selected -> accentColor
-        isFocused -> colors.TextPrimary
+        isFocused || selected -> colors.TextPrimary
         else -> colors.text.onOverlay
     }
     val animatedContentColor by animateColorAsState(
@@ -299,10 +299,8 @@ private fun SidebarNavigationItem(
     )
     val contentColor = if (selected && !isFocused) contentColorTarget else animatedContentColor
 
-    val iconBrush = if (selected) palette.accentBrush() else null
     val iconTintTarget = when {
-        selected -> Color.White
-        isFocused -> colors.TextPrimary
+        isFocused || selected -> colors.TextPrimary
         else -> colors.text.onOverlay
     }
     val animatedIconTint by animateColorAsState(
@@ -364,19 +362,7 @@ private fun SidebarNavigationItem(
                 },
             contentAlignment = Alignment.Center
         ) {
-            val iconModifier = if (iconBrush != null) {
-                Modifier
-                    .size(NuvioComponents.tokens.sidebar.iconSize)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithCache {
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(brush = iconBrush, blendMode = BlendMode.SrcIn)
-                        }
-                    }
-            } else {
-                Modifier.size(NuvioComponents.tokens.sidebar.iconSize)
-            }
+            val iconModifier = Modifier.size(NuvioComponents.tokens.sidebar.iconSize)
             when {
                 icon != null -> Icon(
                     imageVector = icon,

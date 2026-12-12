@@ -34,15 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -73,7 +69,6 @@ import com.nuvio.tv.livetv.ui.shrinkToFit
 import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.theme.NuvioStrokes
 import com.nuvio.tv.ui.theme.NuvioTheme
-import com.nuvio.tv.ui.theme.accentBrush
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
 
 /**
@@ -359,7 +354,8 @@ private fun NavRailRow(
         targetValue = when {
             focused -> NuvioTheme.colors.TextPrimary
             expanded && selected -> NuvioTheme.colors.OnSecondary
-            selected -> NuvioTheme.colors.Secondary
+            // Closed: the page you're on is white among the grey ones, whatever the accent.
+            selected -> NuvioTheme.colors.TextPrimary
             !expanded -> NuvioTheme.colors.TextTertiary
             else -> NuvioTheme.colors.TextSecondary
         },
@@ -415,7 +411,6 @@ private fun NavRailRow(
                     iconRes = item.iconRes,
                     icon = item.icon,
                     tint = iconTint,
-                    brush = if (selected && !expanded) NuvioTheme.palette.accentBrush() else null,
                     modifier = Modifier.fillMaxSize()
                 )
                 if (item.badge) {
@@ -449,35 +444,21 @@ private fun NavRailIcon(
     iconRes: Int?,
     icon: ImageVector?,
     modifier: Modifier = Modifier,
-    tint: Color = androidx.tv.material3.LocalContentColor.current,
-    brush: Brush? = null
+    tint: Color = androidx.tv.material3.LocalContentColor.current
 ) {
-    val iconModifier = if (brush == null) {
-        modifier
-    } else {
-        modifier
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithCache {
-                onDrawWithContent {
-                    drawContent()
-                    drawRect(brush = brush, blendMode = BlendMode.SrcIn)
-                }
-            }
-    }
-    val iconTint = if (brush == null) tint else Color.White
     when {
         icon != null -> Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = iconTint,
-            modifier = iconModifier
+            tint = tint,
+            modifier = modifier
         )
 
         iconRes != null -> Icon(
             painter = rememberRawSvgPainter(iconRes),
             contentDescription = null,
-            tint = iconTint,
-            modifier = iconModifier
+            tint = tint,
+            modifier = modifier
         )
     }
 }

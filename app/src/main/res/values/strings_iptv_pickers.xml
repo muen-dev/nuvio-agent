@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="iptv_quick_channels_title">Quick Channels</string>
-    <string name="iptv_quick_channels_subtitle">Shortcuts tucked under the play bar. Press Down on the bar to open them.</string>
+    <string name="iptv_quick_channels_subtitle">Channel cards on the player. Press Down on the play bar to open them.</string>
     <string name="iptv_quick_channels_show">Show Quick Channels</string>
     <string name="iptv_quick_channels_opens_on">Opens On</string>
     <string name="iptv_quick_channels_opens_on_hint">The list it shows first</string>

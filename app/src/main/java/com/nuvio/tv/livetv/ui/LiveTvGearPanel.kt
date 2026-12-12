@@ -5,6 +5,7 @@ import androidx.compose.ui.input.key.type
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -146,9 +148,16 @@ internal fun GearPanel(
         Column(
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 24.dp, bottom = bottom)
+                .padding(end = BAR_INSET, top = 16.dp, bottom = bottom)
                 .width(470.dp)
                 .glass(glassColor(background))
+                // The arrows stay in the panel: nothing behind it is for the highlight.
+                .focusProperties {
+                    onExit = {
+                        if (requestedFocusDirection in ARROWS) cancelFocusChange()
+                    }
+                }
+                .focusGroup()
                 .padding(14.dp)
         ) {
             if (page == "quick" || page == "quickAdd") {
@@ -244,6 +253,8 @@ internal fun GearPanel(
                     }
                 }
             } else if (!customizing) {
+                // Scrolls when it is taller than the room above the bar.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 // ---- the four everyday ones, as tiles
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     var firstSet = false
@@ -296,6 +307,7 @@ internal fun GearPanel(
                         LiveText("›", size = 15.sp, color = gearText(focused, dim = true))
                     }
                 }
+                }
             } else {
                 // ---- Play bar layout: a switch for each part; the bar below changes as you go
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
@@ -303,6 +315,7 @@ internal fun GearPanel(
                     LiveText("The bar changes as you go", size = 11.sp, color = NuvioTheme.colors.TextTertiary)
                 }
                 Spacer(Modifier.height(6.dp))
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 val parts = BarPart.ALL
                 var firstSet = false
                 fun f(): Modifier = if (!firstSet) { firstSet = true; Modifier.focusRequester(first) } else Modifier
@@ -351,6 +364,7 @@ internal fun GearPanel(
                     )
                     LiveText("›", size = 15.sp, color = gearText(focused, dim = true))
                 }
+                }
             }
         }
     }
@@ -359,6 +373,11 @@ internal fun GearPanel(
 @Composable
 internal fun gearText(focused: Boolean, dim: Boolean = false): Color =
     if (dim) focusedSecondaryTextColor(focused) else focusedTextColor(focused)
+
+private val ARROWS = setOf(
+    androidx.compose.ui.focus.FocusDirection.Up, androidx.compose.ui.focus.FocusDirection.Down,
+    androidx.compose.ui.focus.FocusDirection.Left, androidx.compose.ui.focus.FocusDirection.Right
+)
 
 /** One line in the gear panel: the guide's selection fill when highlighted. */
 @OptIn(ExperimentalFoundationApi::class)

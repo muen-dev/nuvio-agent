@@ -688,8 +688,14 @@ fun LiveTvPlayerScreen(
                         isOk -> {
                             if (e.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
                             when (buttons.getOrNull(i)) {
-                                PanelControl.BACK -> if (archive) scrub(forward = false, repeat = 0) else viewModel.playback.shiftSeekBy(-30_000)
-                                PanelControl.FORWARD -> if (archive) scrub(forward = true, repeat = 0) else viewModel.playback.shiftSeekBy(30_000)
+                                PanelControl.BACK, PanelControl.FORWARD -> if (!archive && !viewModel.playback.shiftCanSeek()) {
+                                    toast = if (shiftStartedAt != null) "Just a moment…"
+                                        else if (buttons[i] == PanelControl.FORWARD) "You're watching live"
+                                        else "Nothing to go back to yet. Pause first, or turn on \"Rewind Anytime\" in Live TV settings"
+                                } else if (buttons[i] == PanelControl.FORWARD) {
+                                    if (mode == PanelMode.LIVE) toast = "You're watching live"
+                                    else if (archive) scrub(forward = true, repeat = 0) else viewModel.playback.shiftSeekBy(30_000)
+                                } else if (archive) scrub(forward = false, repeat = 0) else viewModel.playback.shiftSeekBy(-30_000)
                                 PanelControl.PLAY -> viewModel.playback.togglePause()
                                 PanelControl.LIVE -> {
                                     if (playingRecording) onBack()
@@ -950,7 +956,7 @@ fun LiveTvPlayerScreen(
             visible = browseChannel != null && bannerVisible && !panelFull,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomStart)
         ) {
             browseChannel?.let { b ->
                 val use24h = settings.use24HourClock
@@ -1020,7 +1026,7 @@ fun LiveTvPlayerScreen(
             visible = (bannerVisible || panelFull || pausedNow) && current != null && (browseKey == null || panelFull) && !listVisible,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomStart)
         ) {
             current?.let { ch ->
                 val use24h = settings.use24HourClock
@@ -1145,7 +1151,7 @@ fun LiveTvPlayerScreen(
                     splitDescriptionYear(rawDesc, showProgram?.year).let { if (about != null) it.copy(year = null) else it }
                 }
                 LiveTvPlayerPanel(
-                    modifier = Modifier.onSizeChanged { barHeight = with(barDensity) { it.height.toDp() } },
+                    modifier = Modifier.onSizeChanged { barHeight = with(barDensity) { it.height.toDp() } + CARD_BOTTOM },
                     onBackupsBounds = { backupsAnchor = it },
                     onMultiview = { openMultiview() },
                     background = settings.panelBackground,
@@ -1207,7 +1213,8 @@ fun LiveTvPlayerScreen(
                     hidden = BarPart.hiddenOf(settings.barHidden),
                     bellOn = liveBell?.on == true,
                     pinOn = pinGame != null && pinGame.id in pinList,
-                    recordingNow = recordings.any { it.isRecording }
+                    recordingNow = recordings.any { it.isRecording },
+                    canSkip = archive || viewModel.playback.shiftCanSeek()
                 )
             }
         }

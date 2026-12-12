@@ -1664,28 +1664,22 @@ private fun LiveTvGuideScreenBody(
                                 }
                                 // "Now" line across the program area (can be hidden in settings).
                                 if (settings.showNowLine && now in windowStart until windowStart + guideWindowMs(settings)) {
-                                    BoxWithConstraints(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(start = channelColWidth)
+                                    val marker = NuvioTheme.colors.Secondary
+                                    val at = (now - windowStart) / guideWindowMs(settings).toFloat()
+                                    // Drawn together round one centre, on a whole pixel, so the dot sits
+                                    // squarely on the line. The line is faint; the dot says where now is.
+                                    androidx.compose.foundation.Canvas(
+                                        Modifier.fillMaxSize().padding(start = channelColWidth)
                                     ) {
-                                        val x = maxWidth * ((now - windowStart) / guideWindowMs(settings).toFloat())
-                                        Box(
-                                            modifier = Modifier
-                                                .offset(x = x)
-                                                .width(2.dp)
-                                                .fillMaxHeight()
-                                                .clip(RoundedCornerShape(1.dp))
-                                                .background(NuvioTheme.colors.Secondary.copy(alpha = 0.9f))
+                                        val x = kotlin.math.round(size.width * if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) 1f - at else at)
+                                        val radius = 3.dp.toPx()
+                                        val w = 2.dp.toPx()
+                                        drawRect(
+                                            marker.copy(alpha = 0.35f),
+                                            topLeft = androidx.compose.ui.geometry.Offset(x - w / 2, radius),
+                                            size = androidx.compose.ui.geometry.Size(w, size.height - radius)
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                // TiviMate's small now dot (10 dp was too heavy).
-                                                .offset(x = x - 2.dp)
-                                                .size(5.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .background(NuvioTheme.colors.Secondary)
-                                        )
+                                        drawCircle(marker, radius, androidx.compose.ui.geometry.Offset(x, radius))
                                     }
                                 }
                             }
@@ -4104,7 +4098,7 @@ private fun menuItemColors(style: LiveMenuStyle, focused: Boolean, selected: Boo
             else -> MenuItemColors(Color.Transparent, colors.TextSecondary, colors.TextTertiary)
         }
     } else {
-        // Modern panel: soft white when focused, accent tint and accent text for the current choice.
+        // Modern panel: soft white when focused, an accent tint for the current choice.
         val accent = NuvioTheme.palette.secondary
         MenuItemColors(
             background = when {
@@ -4114,8 +4108,8 @@ private fun menuItemColors(style: LiveMenuStyle, focused: Boolean, selected: Boo
                 else -> Color.Transparent
             },
             content = when {
-                selected -> accent
-                focused -> colors.TextPrimary
+                // As in the side menu: the accent is the fill, the words stay white.
+                focused || selected -> colors.TextPrimary
                 else -> colors.text.onOverlay
             },
             secondary = colors.TextSecondary
