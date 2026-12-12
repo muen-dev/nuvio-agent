@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.search
 
+import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.screens.home.HeroBackdropState
 
@@ -92,7 +93,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.nuvio.tv.ui.util.RtlKeyUtils
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
@@ -1334,7 +1337,7 @@ private fun RecentSearchesSection(
     emptyHistoryFocusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val searchFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val removeFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
     var pendingDownwardFocus by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -1554,7 +1557,7 @@ private fun SearchInputField(
 ) {
     var isDiscoverButtonFocused by remember { mutableStateOf(false) }
     var isVoiceButtonFocused by remember { mutableStateOf(false) }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
 
     // iptv-design .searchbox: one card that holds the magnifier, the text and the right-hand
     // actions (voice, Discover, clear) instead of separate buttons beside the field.
@@ -1671,9 +1674,23 @@ private fun SearchInputField(
 
         // Clear button, requested in review. Placed beside the field rather than as a trailing
         // icon so it is reachable with the D-pad, matching the voice button's treatment.
+        // Hold the TextFieldValue here instead of using the String overload. That overload starts
+        // its selection at 0 whenever the field is recreated, which happens each time this
+        // LazyColumn item scrolls out and back in, so the cursor landed before the query.
+        var fieldValue by remember {
+            mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
+        }
+        if (fieldValue.text != query) {
+            // External change (voice, recent search, clear): keep the cursor at the end.
+            fieldValue = TextFieldValue(text = query, selection = TextRange(query.length))
+        }
+
         OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChanged,
+            value = fieldValue,
+            onValueChange = { newValue ->
+                fieldValue = newValue
+                if (newValue.text != query) onQueryChanged(newValue.text)
+            },
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(searchFocusRequester)

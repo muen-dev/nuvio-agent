@@ -29,6 +29,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.nuvio.tv.ui.theme.NuvioPrimitives
+import com.nuvio.tv.core.util.firstGraphemeOrNull
 import kotlinx.coroutines.delay
 
 private const val AVATAR_SLOW_MS = 1_000L
@@ -46,7 +47,7 @@ fun ProfileAvatarCircle(
 ) {
     val avatarColor = runCatching { Color(android.graphics.Color.parseColor(colorHex)) }
         .getOrDefault(NuvioPrimitives.blue500)
-    val initial = name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    val initial = name.firstGraphemeOrNull()?.uppercase() ?: "?"
     val fontSize = (size.value * 0.4f).sp
     val context = LocalContext.current
     // A picture that fails (a slow TV mid sign-in, a busy host) is tried again a few times; until
