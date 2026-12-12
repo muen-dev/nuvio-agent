@@ -7,7 +7,7 @@ This app is GPL-3.0 (see [LICENSE](LICENSE)). It builds on the projects below. L
 | Project | Licence |
 |---|---|
 | [NuvioTV](https://github.com/NuvioMedia/NuvioTV) (NuvioMedia) | GPL-3.0 |
-| [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (homelessbrian, with the VPN by ghbarker) | GPL-3.0 |
+| [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (homelessbrian) | GPL-3.0 |
 
 ## Prebuilt libraries in `app/libs/`
 

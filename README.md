@@ -2,7 +2,7 @@
 
 # Nuvio Agent
 
-**Nuvio for Android TV, with a TiviMate-style Live TV guide, a Sports hub, a Calendar, a News page, a built-in VPN, and a small HTTP API so scripts and assistants on your network can drive it.**
+**Nuvio for Android TV, with a TiviMate-style Live TV guide, a Sports hub, a Calendar, a News page, and a small HTTP API so scripts and assistants on your network can drive it.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Based on NuvioTV](https://img.shields.io/badge/based%20on-NuvioMedia%2FNuvioTV-8A2BE2)](https://github.com/NuvioMedia/NuvioTV)
@@ -30,7 +30,6 @@ The Nuvio player for movies and series from addons you install, with profiles, p
 - **Live TV**: M3U and Xtream Codes playlists, XMLTV guides, a TiviMate-style guide with a playlist and group panel, catch-up, recordings, favourites, a parental PIN.
 - **Sports**: scores and schedules, and which of *your own* channels show each game.
 - **Calendar**: new episodes of your shows and games in one list, plus movie releases if the build has a TMDB key.
-- **Built-in VPN**: WireGuard and OpenVPN profiles that protect playback only (by [ghbarker](https://github.com/ghbarker)).
 
 And what this fork adds:
 
@@ -44,7 +43,7 @@ Some services only work if their app key is added when the app is built. You can
 
 | Feature | Prebuilt APK | Your own build |
 |---|---|---|
-| Live TV, News, VPN | Yes | Yes |
+| Live TV, News | Yes | Yes |
 | Sports, for leagues ESPN covers | Yes, but usually not over a VPN (see below) | Same |
 | Trailers, when your addons provide them | Yes | Yes |
 | Movies and series from addons you install | Yes | Yes |
@@ -63,7 +62,7 @@ Some services only work if their app key is added when the app is built. You can
 
 The table covers what's built into the app. Addons are separate: if you install an addon that provides TMDB details or lists, for example, it works in any build.
 
-**Sports and VPNs:** ESPN, the main source for Sports, refuses requests from many VPN addresses. If teams and scores don't load, turn the VPN off. Some leagues ESPN doesn't cover are missing too, because Nuvio + IPTV now keeps those files for its own builds.
+**Sports and VPNs:** ESPN, the main source for Sports, refuses requests from many VPN addresses. If teams and scores don't load, turn your VPN off, or let this app bypass it. Some leagues ESPN doesn't cover are missing too, because Nuvio + IPTV now keeps those files for its own builds.
 
 Without a Nuvio account, profiles still work but stay on that TV. Debrid services are usually set up in your addon, not in this app. The two direct links in the table are optional, and nothing is connected until you sign in.
 
@@ -100,8 +99,7 @@ You need:
 
 - JDK 17
 - Android SDK 36, NDK `29.0.14206865`, CMake `3.22.1` (install from Android Studio's SDK Manager)
-- Go on your `PATH` (the build pins Go 1.27.3 through `GOTOOLCHAIN` and downloads it if needed)
-- A checkout path **without spaces**: the native VPN code cannot build from one. `scripts/build-local.sh` copies the tree to `~/nuvio-build` automatically if needed.
+- A checkout path **without spaces**, because native code may not build from one that has them. `scripts/build-local.sh` copies the tree to `~/nuvio-build` automatically if needed.
 
 ```bash
 git clone https://github.com/muen-dev/nuvio-agent.git
@@ -165,7 +163,7 @@ Nothing is sent anywhere by this project's authors. The app talks to these servi
 | Sentry | **never, unless you set your own `SENTRY_DSN`** at build time | crash reports without personal data, screenshots or view hierarchy |
 | Agent API | **off unless you set `AGENT_API_TOKEN`** | listens on your LAN only; every request needs the token |
 
-Not included: in-app update checks, and Nuvio + IPTV's "Setup Sync" service, so your Live TV setup doesn't sync with that app. If you run your own sync service, set `LIVETV_CLOUD_URL` when you build.
+Not included: Nuvio + IPTV's built-in VPN (use your own VPN app if you want one), in-app update checks, and Nuvio + IPTV's "Setup Sync" service, so your Live TV setup doesn't sync with that app. If you run your own sync service, set `LIVETV_CLOUD_URL` when you build.
 
 ## Contributing and security
 
@@ -175,7 +173,6 @@ Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). To report a v
 
 - **[NuvioTV](https://github.com/NuvioMedia/NuvioTV)** by the NuvioMedia team, the app this is built on.
 - **[Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV)** by homelessbrian: Live TV, Sports, Calendar and much more that this fork carries.
-- **[ghbarker](https://github.com/ghbarker)**: the built-in VPN.
 - Channel lists and logos from **[iptv-org](https://github.com/iptv-org)** and **[tv-logos](https://github.com/tv-logo/tv-logos)**; sports data from ESPN, TheSportsDB, HockeyTech, MLB and sporting-events.org; schedules from TVmaze; artwork from TMDB. Not affiliated with any of them; names and logos belong to their owners.
 - Bundled third-party libraries and their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 

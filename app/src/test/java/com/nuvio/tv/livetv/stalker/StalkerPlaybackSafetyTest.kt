@@ -33,12 +33,11 @@ class StalkerPlaybackSafetyTest {
         }
     }
 
-    @Test fun `portal and media routing must agree including loopback exemptions`() {
-        assertTrue(StalkerGateway.consistentRoutes("HTTP_HTTPS:profile:1", "https://portal.invalid/c/", "http://cdn.invalid/live.ts"))
-        assertTrue(StalkerGateway.consistentRoutes("OFF:null:1", "http://localhost/c/", "https://cdn.invalid/live.ts"))
-        assertFalse(StalkerGateway.consistentRoutes("HTTP_ONLY:profile:1", "https://portal.invalid/c/", "http://cdn.invalid/live.ts"))
-        assertFalse(StalkerGateway.consistentRoutes("HTTP_HTTPS:profile:1", "http://localhost/c/", "http://cdn.invalid/live.ts"))
-        assertFalse(StalkerGateway.consistentRoutes("APP_WIDE:profile:1", "https://portal.invalid/c/", "rtsp://cdn.invalid/live"))
+    @Test fun `only http and https streams are played`() {
+        assertTrue(StalkerGateway.isHttp("http://cdn.invalid/live.ts"))
+        assertTrue(StalkerGateway.isHttp("HTTPS://cdn.invalid/live.ts"))
+        for (url in listOf("rtsp://cdn.invalid/live", "file:///data/live.ts", "ffmpeg http://cdn.invalid/live", ""))
+            assertFalse(StalkerGateway.isHttp(url))
     }
 
     @Test fun `media credentials apply only to the authenticated portal origin`() {

@@ -193,7 +193,7 @@ internal fun PlayerRuntimeController.initializePlayer(
         } catch (failure: Exception) {
             if (!afrPreflightGate.isCurrent(afrPreflightToken)) return@launch
             _uiState.update { it.copy(error = if (failure is com.nuvio.stalker.StalkerException) failure.message else
-                "Stalker playback could not be prepared. Check the source and VPN settings.", showLoadingOverlay = false) }
+                "Stalker playback could not be prepared. Check the source and try again.", showLoadingOverlay = false) }
             return@launch
         }
         if (!afrPreflightGate.isCurrent(afrPreflightToken)) return@launch
@@ -204,22 +204,6 @@ internal fun PlayerRuntimeController.initializePlayer(
             currentStreamMimeType = prepared.mimeType ?: PlayerMediaSourceFactory.inferMimeType(
                 url = url, filename = currentFilename, responseHeaders = currentStreamResponseHeaders
             )
-        }
-        try {
-            com.nuvio.tv.core.vpn.awaitVpnForPlayback(context, url)
-            val proxy = com.nuvio.tv.core.vpn.awaitNativeVpnProxy(context)
-            if (!afrPreflightGate.isCurrent(afrPreflightToken)) { proxy?.close(); return@launch }
-            nativeVpnProxy?.close()
-            nativeVpnProxy = proxy
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            if (!afrPreflightGate.isCurrent(afrPreflightToken)) return@launch
-            _uiState.update {
-                it.copy(error = if (isStalker) "VPN protection could not be verified for this Stalker stream."
-                    else failure.message ?: "VPN connection could not be verified.", showLoadingOverlay = false)
-            }
-            return@launch
         }
         if (!afrPreflightGate.isCurrent(afrPreflightToken)) return@launch
         try {
@@ -2002,7 +1986,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             ) {
                 return@launch
             }
-            val displayError = if (isStalker) "Stalker playback could not start. Use the internal ExoPlayer and check the source and VPN settings."
+            val displayError = if (isStalker) "Stalker playback could not start. Use the internal ExoPlayer and check the source."
                 else e.toDisplayMessage(context, context.getString(com.nuvio.tv.R.string.player_error_initialize_failed))
             val diagnostics = LastPlaybackDiagnostics(
                 timestampMs = System.currentTimeMillis(),

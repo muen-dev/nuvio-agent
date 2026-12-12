@@ -655,8 +655,6 @@
     <string name="iptv_settings_backdrop_match_theme">"Según el tema"</string>
     <string name="iptv_settings_sync_logins">"Listas de reproducción e inicios de sesión"</string>
     <string name="iptv_settings_sync_logins_description">"Tus enlaces IPTV, nombres de usuario y contraseñas. Se guardan cifrados."</string>
-    <string name="iptv_settings_sync_vpn">"Perfiles y protección VPN"</string>
-    <string name="iptv_settings_sync_vpn_description">"Configuraciones VPN, perfil seleccionado y alcance de la protección automática."</string>
     <string name="iptv_settings_sync_favorites">"Favoritos y grupos"</string>
     <string name="iptv_settings_sync_favorites_description">"Canales favoritos, canales ocultos y orden de los grupos."</string>
     <string name="iptv_settings_sync_sports_description">"Equipos y ligas seguidos y selección de ligas."</string>

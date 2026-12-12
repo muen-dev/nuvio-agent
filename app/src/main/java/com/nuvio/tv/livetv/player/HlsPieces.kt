@@ -213,7 +213,7 @@ internal object HlsPieces {
         var keepCut: () -> Boolean = { false }
 
         fun fetch(): Media {
-            // Use the owned connector for manifests as well as pieces (VPN/session policy).
+            // Use the owned connector for manifests as well as pieces (session policy).
             val connection = connect(url, headers)
             try {
                 val text = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }

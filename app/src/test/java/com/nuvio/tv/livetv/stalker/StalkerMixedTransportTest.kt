@@ -15,7 +15,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
-/** Real local HTTP/TLS requests, using the existing synthetic test certificate; no Android VPN claim. */
+/** Real local HTTP/TLS requests, using the existing synthetic test certificate. */
 class StalkerMixedTransportTest {
     private class Tls(val server: SSLContext, val client: SSLContext, val trust: X509TrustManager)
     private fun tls(): Tls {

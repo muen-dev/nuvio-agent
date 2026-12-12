@@ -216,7 +216,7 @@ internal class MultiviewSessionCore(
         onChanged()
     }
 
-    /** Reopens every request boundary after the VPN scope changes, retaining selection only. */
+    /** Closes and reopens every stream, keeping only which channel is in which pane. */
     fun restartPlayers() {
         if (released || !isForeground) return
         muteAll()
@@ -244,7 +244,7 @@ internal class MultiviewSessionCore(
 
     private fun preparePane(paneId: Int) {
         val channel = channels[paneId] ?: return
-        // VPN/lifecycle callbacks may precede Compose's next profile/allowed-list render.
+        // Lifecycle callbacks may precede Compose's next profile/allowed-list render.
         if (!isChannelAllowed(channel)) {
             releasePane(paneId)
             channels[paneId] = null

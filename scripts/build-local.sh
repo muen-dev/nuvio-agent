@@ -6,10 +6,9 @@
 #   scripts/build-local.sh install SERIAL  build, then install the right APK on that device
 #                                          e.g. emulator-5554, or 192.168.x.y:5555 for a TV
 #
-# Requirements: JDK 17, Android SDK 36 + NDK 29.0.14206865 + CMake 3.22.1, Go on PATH
-# (the build pins Go 1.27.3 through GOTOOLCHAIN and downloads it if needed).
+# Requirements: JDK 17, Android SDK 36 + NDK 29.0.14206865 + CMake 3.22.1.
 #
-# The native VPN code (CMake/OpenVPN) cannot build from a path that contains a space.
+# Native (CMake) builds are unreliable from a path that contains a space.
 # If this checkout lives under one, the script copies the tree to a space-free folder
 # ($BUILD_DIR, default ~/nuvio-build) and builds there.
 set -euo pipefail
@@ -23,7 +22,7 @@ if [[ "$SRC" == *" "* ]]; then
   echo "checkout path has a space; building in $BUILD"
   mkdir -p "$BUILD"
   rsync -a --delete \
-    --exclude '.gradle/' --exclude 'build/' --exclude '.cxx/' --exclude '.idea/' \
+    --exclude '.gradle/' --exclude '/build/' --exclude '/*/build/' --exclude '.cxx/' --exclude '.idea/' \
     "$SRC/" "$BUILD/"
 else
   BUILD="$SRC"

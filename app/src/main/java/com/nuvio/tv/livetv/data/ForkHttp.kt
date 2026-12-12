@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
  *
  * A connection is only shared between clients with the same settings for that address
  * (DNS, TLS…), so the playlist client's relaxed TLS ([ForgivingTls]) stays with that client.
- * Playback (the VPN client, the player's own connections) is not part of this.
+ * Playback (the player's own connections) is not part of this.
  */
 internal object ForkHttp {
     /** Kept a little bigger than OkHttp's default (5) because several features share it. */

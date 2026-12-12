@@ -369,7 +369,7 @@ class MultiviewSessionCoreTest {
     }
 
     @Test
-    fun `VPN restart releases all previous request owners before creating any replacements`() {
+    fun `restart releases all previous request owners before creating any replacements`() {
         val h = Harness()
         h.openFour()
         h.core.focusPane(1)
@@ -386,7 +386,7 @@ class MultiviewSessionCoreTest {
     }
 
     @Test
-    fun `native VPN restart rechecks permissions before any replacement player is created`() {
+    fun `restart rechecks permissions before any replacement player is created`() {
         val h = Harness()
         h.openFour()
         val previous = h.active.toList()

@@ -18,8 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Real local HTTP requests through the production credential interceptor, using synthetic data.
- * Reflection selects its baseline client so these tests do not initialize Android VPN state.
- * They verify request/header boundaries and cancellation, not a connected VPN or Android routing.
+ * Reflection selects the client that carries the interceptor.
+ * They verify request/header boundaries and cancellation.
  */
 class StalkerMediaHttpBoundaryTest {
     private fun baseline(policy: StalkerMediaPolicy): OkHttpClient {

@@ -28,7 +28,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import com.nuvio.tv.ui.screens.settings.MemoryBudget
-import com.nuvio.vpn.android.VpnPlaybackProtection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,11 +86,6 @@ class MultiviewPlaybackSession(
         mayPlayChannel = mayPlayChannel,
     )
 
-    // Closing this subscription matters: sessions are short lived, unlike the single player.
-    private val vpnSubscription = VpnPlaybackProtection.observeSettings {
-        mainHandler.post { if (!released) core.restartPlayers() }
-    }
-
     fun setLayout(layout: MultiviewLayout) = onMain { core.setLayout(layout) }
     fun assignChannel(paneId: Int, channel: LiveChannel) = onMain { core.assignChannel(paneId, channel) }
     fun clearPane(paneId: Int) = onMain { core.clearPane(paneId) }
@@ -106,7 +100,6 @@ class MultiviewPlaybackSession(
         checkMainThread()
         if (released) return
         released = true
-        vpnSubscription.close()
         mainHandler.removeCallbacksAndMessages(null)
         core.release()
     }

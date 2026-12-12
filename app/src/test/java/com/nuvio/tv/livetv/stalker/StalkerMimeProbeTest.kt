@@ -16,7 +16,7 @@ import org.junit.Test
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-/** Local synthetic HTTP fixtures; these exercise the scoped interceptor, not Android VPN routing. */
+/** Local synthetic HTTP fixtures; these exercise the scoped interceptor. */
 class StalkerMimeProbeTest {
     private fun policy(server: MockWebServer) = StalkerMediaPolicy(StalkerMediaAuthorization(
         server.url("/portal.php").toString(), mapOf("Authorization" to "Bearer fixture-probe-token", "Cookie" to "mac=fixture-probe")), false) { }

@@ -8,7 +8,7 @@ You should get a first reply within a week. Fixes are made on the default branch
 
 ## Scope
 
-In scope: this fork's own code, in particular the Agent API (`core/agent/`), the build configuration, and anything that could leak a user's playlists, logins, tokens or VPN profiles.
+In scope: this fork's own code, in particular the Agent API (`core/agent/`), the build configuration, and anything that could leak a user's playlists, logins or tokens.
 
 Out of scope here (please report upstream): issues that also exist in [NuvioTV](https://github.com/NuvioMedia/NuvioTV/security) or [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV), and problems in third-party addons, playlists or services.
 

@@ -9,7 +9,6 @@ Source settings participate in the existing backup and restore flow. Portal sess
 ## Initial compatibility boundaries
 
 - Android playback uses the internal ExoPlayer. MPV, native external players, external handoff and sharing portal stream links in watch parties are unavailable for these sources because those paths cannot enforce the same credential and routing policy.
-- Supported VPN scopes are disabled protection, Full app, or HTTP + HTTPS. HTTP-only protection is rejected for Stalker sessions because portal and media requests can otherwise use different network routes. Settings are never changed automatically.
 - Portal credentials apply only to the authenticated origin, including its scheme and port. They are removed on CDN redirects and on other-origin manifests, segments and keys. Secure requests cannot downgrade to plain HTTP.
 - Automatic subtitle file hashing, native format preflight and automatic subtitle-sync media downloads are bypassed when they cannot use the scoped transport. Out-of-band Matroska chapter lookups are also unavailable. Embedded subtitles, normal subtitle lookup and manual subtitle timing remain available.
 - Media must resolve to HTTP or HTTPS. Provider commands are opaque protocol data and are never executed as desktop commands.
@@ -19,4 +18,4 @@ Source settings participate in the existing backup and restore flow. Portal sess
 - An ambiguous multi-file movie returns an explicit error. The first file is not silently selected because it may be only one part of the movie.
 - A provider-specific watchdog heartbeat is not implemented in this version. Portals that require one need further compatibility work.
 
-Validation uses synthetic portals, generated large guides and local HTTP fixtures. It does not establish compatibility with a particular provider, physical-device playback performance, or VPN connectivity on a real network.
+Validation uses synthetic portals, generated large guides and local HTTP fixtures. It does not establish compatibility with a particular provider, or physical-device playback performance.

@@ -2,7 +2,7 @@ package com.nuvio.tv.livetv.multiview
 
 import java.net.URI
 
-/** Only these schemes are guaranteed to traverse the existing VPN-protected HTTP transport. */
+/** Only these schemes go through the app's own HTTP transport. */
 internal object MultiviewSourcePolicy {
     fun allows(url: String): Boolean = runCatching {
         when (URI(url).scheme?.lowercase()) {

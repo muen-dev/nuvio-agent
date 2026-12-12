@@ -105,7 +105,7 @@ class LiveTvCloudSync @Inject constructor(
 
     // Agent fork: off unless this build names its own sync service (LIVETV_CLOUD_URL in
     // local.properties). The upstream fork's Worker is a third party for this app's users, and the
-    // setup it would receive includes playlist logins and VPN profiles.
+    // setup it would receive includes playlist logins.
     private val available: Boolean =
         CLOUD_URL.isNotBlank() &&
             !serverConfiguration.isCustom &&
@@ -133,9 +133,6 @@ class LiveTvCloudSync @Inject constructor(
     fun start() {
         if (started || !available) return
         started = true
-        com.nuvio.vpn.android.VpnPlaybackProtection.observeBackupChanges {
-            scope.launch { delay(8_000); if (!applying && isOn()) syncIfChanged() }
-        }
         drive.importListener = { scope.launch { runImport() } }
         // A QR sign-in, or a TV that was already signed in when the app opened: both arrive here.
         scope.launch { authManager.authState.collect { onAuthState(it) } }
@@ -548,7 +545,7 @@ class LiveTvCloudSync @Inject constructor(
 
     /** Remembers what both sides now agree on: the starting point for the next combine. */
     private suspend fun saved(uid: String, data: JSONObject, removedHere: Set<String>) {
-        runCatching { baseFile().writeText(com.nuvio.vpn.android.VpnBackup.sealCache(parts.strip(data).toString())) }
+        runCatching { baseFile().writeText(parts.strip(data).withoutLegacyVpn().toString()) }
         store.edit()
             .putString(KEY_BASE_USER, uid)
             .putLong(KEY_LAST_SYNC, System.currentTimeMillis())
@@ -563,7 +560,7 @@ class LiveTvCloudSync @Inject constructor(
     /** What both sides last agreed on, but only if it was for this account. */
     private fun readBase(uid: String): JSONObject? {
         if (store.getString(KEY_BASE_USER, null) != uid) return null
-        return runCatching { JSONObject(com.nuvio.vpn.android.VpnBackup.openCache(baseFile().readText())) }.getOrNull()
+        return runCatching { JSONObject(baseFile().readText()).withoutLegacyVpn() }.getOrNull()
     }
 
     // ------------------------------------------------------------------ the service
