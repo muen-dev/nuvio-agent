@@ -109,9 +109,18 @@ fun NuvioTheme(
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
-            typography = typography,
-            content = content
-        )
+            typography = typography
+        ) {
+            // Live TV, Sports and News draw with Material 3's text style, which this theme never
+            // set, so they ignored App Font. They are designed in Roboto: the default font leaves
+            // them so, and any font you pick applies to them too.
+            val liveStyle = androidx.compose.material3.LocalTextStyle.current
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalTextStyle provides
+                    if (appFont == AppFont.INTER) liveStyle else liveStyle.copy(fontFamily = getFontFamily(appFont)),
+                content = content
+            )
+        }
     }
 }
 

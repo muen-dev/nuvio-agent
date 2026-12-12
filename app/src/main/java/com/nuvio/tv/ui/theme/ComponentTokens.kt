@@ -134,10 +134,9 @@ object NuvioComponents {
             titleBottomSpacing = 14.dp
         ),
         sidebar = NuvioSidebarComponentTokens(
-            // The on-screen menu (NavRail): a 62 dp icon column plus a 104 dp label panel,
-            // matching the owner's reference capture.
-            legacyCollapsedWidth = 62.dp,
-            legacyExpandedWidth = 104.dp,
+            // The on-screen menu (NavRail), closed and open: Nuvio's own widths.
+            legacyCollapsedWidth = 72.dp,
+            legacyExpandedWidth = 196.dp,
             dockedWidth = 156.dp,
             collapsedWidth = 184.dp,
             expandedWidth = 230.dp,

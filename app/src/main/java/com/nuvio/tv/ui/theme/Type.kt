@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,10 +33,17 @@ val OpenSansFamily = FontFamily(
     Font(R.font.opensans_variable, FontWeight.Medium)
 )
 
+/** Comes with Android itself, so nothing is bundled. */
+val RobotoCondensedFamily = FontFamily(
+    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Normal),
+    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Medium)
+)
+
 fun getFontFamily(appFont: AppFont): FontFamily = when (appFont) {
     AppFont.INTER -> InterFamily
     AppFont.DM_SANS -> DMSansFamily
     AppFont.OPEN_SANS -> OpenSansFamily
+    AppFont.ROBOTO_CONDENSED -> RobotoCondensedFamily
 }
 
 @Immutable

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.nuvio.tv.livetv.ui.LiveText
 import com.nuvio.tv.livetv.ui.formatClock
 import com.nuvio.tv.ui.components.contentStartDp
+import com.nuvio.tv.ui.theme.roomForText
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 /*
@@ -229,7 +230,7 @@ internal fun SportsCatalogScreen(
         Column(Modifier.fillMaxWidth().weight(1f).padding(start = start, end = 28.dp)) {
             Spacer(Modifier.height(10.dp))
             // The harness's heading: "KSTV shortcuts" with what it links to on the right.
-            Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(20.dp.roomForText()), verticalAlignment = Alignment.CenterVertically) {
                 LiveText("Sports shortcuts", size = 18.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
                 LiveText(headerNote, color = SportsLook.Dim, size = 9.sp, maxLines = 1, modifier = Modifier.padding(start = 14.dp))
@@ -242,7 +243,7 @@ internal fun SportsCatalogScreen(
                 shortcuts.forEach { sc -> ShortcutTile(sc, Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(26.dp)) { dayTabs(Modifier.fillMaxWidth()) }
+            Box(Modifier.fillMaxWidth().height(26.dp.roomForText(14.dp))) { dayTabs(Modifier.fillMaxWidth()) }
             Spacer(Modifier.height(6.dp))
             CatalogRows(
                 rows = rows,
@@ -307,7 +308,7 @@ private fun CatalogHero(
     // The window is there only while a channel is actually on; otherwise the photo has the room.
     val bayShown = videoOn && playingKey != null
 
-    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT.roomForText(130.dp))) {
         // The reference's stadium photograph, full width behind the fixture. "A floodlit Stadium
         // of Light" by Mackem16_CVB (Wikimedia Commons, CC BY-SA 3.0), cropped and recoloured;
         // credited under Licenses & Attribution.
@@ -421,7 +422,7 @@ private fun CatalogHero(
                         color = Color.White.copy(alpha = 0.66f),
                         size = 11.sp,
                         maxLines = 2,
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier.height(34.dp.roomForText())
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -440,8 +441,9 @@ private fun CatalogHero(
                         desc,
                         color = Color.White.copy(alpha = 0.66f),
                         size = 11.sp,
-                        maxLines = 2,
-                        modifier = Modifier.fillMaxWidth().height(30.dp)
+                        // One line: a second squashed the buttons under a live score.
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().height(18.dp.roomForText())
                     )
                 } else {
                     Spacer(Modifier.height(30.dp))
@@ -653,7 +655,7 @@ private fun HeroPill(
         modifier
             // 4 dp of dark between the white ring and the pill: on the white primary a ring
             // drawn right against the fill disappeared.
-            .height(34.dp)
+            .height(34.dp.roomForText(16.dp))
             .graphicsLayer { val s = if (focused) 1.03f else 1f; scaleX = s; scaleY = s }
             .clip(shape)
             .background(if (focused) Color(0xE60B0C0E) else Color.Transparent)
@@ -780,7 +782,7 @@ private fun CatalogRows(
             itemsIndexed(rows, key = { _, r -> r.key }) { _, row ->
                 Column {
                     Row(
-                        Modifier.fillMaxWidth().height(22.dp).padding(start = 2.dp, end = 4.dp),
+                        Modifier.fillMaxWidth().height(22.dp.roomForText()).padding(start = 2.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RowMark(row)

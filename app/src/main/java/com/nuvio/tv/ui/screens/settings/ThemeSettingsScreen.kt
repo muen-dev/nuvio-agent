@@ -77,6 +77,7 @@ import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.ThemeColors
 import com.nuvio.tv.ui.theme.accentBrush
+import com.nuvio.tv.ui.theme.AppTextSize
 import com.nuvio.tv.ui.theme.getFontFamily
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -105,12 +106,14 @@ fun ThemeSettingsContent(
     val appIconState by viewModel.appIconState.collectAsStateWithLifecycle()
     var showFontDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showTextSizeDialog by remember { mutableStateOf(false) }
     var showAppIconDialog by remember { mutableStateOf(false) }
     var showCustomThemeDialog by remember(uiState.customThemeGradientEnabled) { mutableStateOf(false) }
     var restoreCustomThemeFocus by remember { mutableStateOf(false) }
     var appIconConfirmation by remember { mutableStateOf<AppIconOption?>(null) }
-    var pendingLanguageRestart by remember { mutableStateOf(false) }
+    var pendingRestart by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var textSize by remember { mutableStateOf(AppTextSize.percent(context)) }
 
     val strLanguageSystem = stringResource(R.string.appearance_language_system)
     val supportedLocales = remember(strLanguageSystem) {
@@ -133,13 +136,13 @@ fun ThemeSettingsContent(
     val currentLocaleName = supportedLocales.firstOrNull { it.first == selectedTag }?.second ?: stringResource(R.string.appearance_language_system)
     val strRestartHint = stringResource(R.string.appearance_language_restart_hint)
 
-    LaunchedEffect(pendingLanguageRestart, showLanguageDialog) {
-        if (pendingLanguageRestart && !showLanguageDialog) {
+    LaunchedEffect(pendingRestart, showLanguageDialog, showTextSizeDialog) {
+        if (pendingRestart && !showLanguageDialog && !showTextSizeDialog) {
             // Let the dialog window detach before recreating the Activity to avoid focus/window ANRs.
             delay(150)
             context.findActivity()?.recreate()
                 ?: Toast.makeText(context, strRestartHint, Toast.LENGTH_LONG).show()
-            pendingLanguageRestart = false
+            pendingRestart = false
         }
     }
 
@@ -322,6 +325,12 @@ fun ThemeSettingsContent(
                     onClick = { showFontDialog = true }
                 )
                 SettingsActionRow(
+                    title = stringResource(R.string.appearance_text_size),
+                    subtitle = stringResource(R.string.appearance_text_size_subtitle),
+                    value = "$textSize%",
+                    onClick = { showTextSizeDialog = true }
+                )
+                SettingsActionRow(
                     title = stringResource(R.string.appearance_language),
                     subtitle = stringResource(R.string.appearance_language_subtitle),
                     value = currentLocaleName,
@@ -361,6 +370,30 @@ fun ThemeSettingsContent(
         )
     }
 
+    if (showTextSizeDialog) {
+        SettingsSingleChoiceDialog(
+            title = stringResource(R.string.appearance_text_size),
+            options = AppTextSize.CHOICES.map { percent ->
+                SettingsPickerOption(
+                    percent,
+                    if (percent == AppTextSize.DEFAULT) stringResource(R.string.appearance_text_size_default, percent) else "$percent%"
+                )
+            },
+            selectedValue = textSize,
+            onOptionSelected = { percent ->
+                showTextSizeDialog = false
+                if (percent != textSize) {
+                    textSize = percent
+                    AppTextSize.save(context, percent)
+                    pendingRestart = true
+                }
+            },
+            onDismiss = { showTextSizeDialog = false },
+            width = 400.dp,
+            maxHeight = 280.dp
+        )
+    }
+
     if (showLanguageDialog) {
         SettingsSingleChoiceDialog(
             title = stringResource(R.string.appearance_language_dialog_title),
@@ -377,7 +410,7 @@ fun ThemeSettingsContent(
                 selectedTag = tag
                 showLanguageDialog = false
                 if (previousTag != tag) {
-                    pendingLanguageRestart = true
+                    pendingRestart = true
                 }
             },
             onDismiss = { showLanguageDialog = false },

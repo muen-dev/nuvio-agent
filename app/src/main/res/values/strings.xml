@@ -321,6 +321,9 @@
 
     <string name="appearance_font">App Font</string>
     <string name="appearance_font_subtitle">Choose your preferred font</string>
+    <string name="appearance_text_size">Text Size</string>
+    <string name="appearance_text_size_subtitle">Make all text in the app smaller or larger on this TV</string>
+    <string name="appearance_text_size_default">%1$d%% (default)</string>
     <string name="appearance_font_dialog_title">Choose Font</string>
 
     <string name="appearance_title">Appearance</string>

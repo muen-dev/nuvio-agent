@@ -60,6 +60,7 @@ import coil3.request.allowHardware
 import com.nuvio.tv.livetv.ui.LoadingSpinner
 import com.nuvio.tv.livetv.ui.LiveText
 import com.nuvio.tv.ui.components.contentStartDp
+import com.nuvio.tv.ui.theme.roomForText
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
@@ -168,7 +169,7 @@ fun NewsScreen(
         )
         Column(Modifier.fillMaxWidth().weight(1f).padding(start = contentStartDp(), end = 28.dp)) {
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(20.dp.roomForText()), verticalAlignment = Alignment.CenterVertically) {
                 LiveText("News shortcuts", size = 18.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
                 LiveText(
@@ -259,7 +260,7 @@ private fun NewsHero(
     onRefresh: () -> Unit
 ) {
     val page = NuvioTheme.colors.Background
-    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT).clipToBounds()) {
+    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT.roomForText(130.dp)).clipToBounds()) {
         if (story?.isVideo == true) {
             StoryPhoto(story, Modifier.fillMaxSize().alpha(0.80f), large = true)
         } else {
@@ -337,7 +338,7 @@ private fun NewsHero(
                     color = Color.White.copy(alpha = 0.66f),
                     size = 11.sp,
                     maxLines = 2,
-                    modifier = Modifier.fillMaxWidth().height(30.dp)
+                    modifier = Modifier.fillMaxWidth().height(30.dp.roomForText())
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -398,7 +399,7 @@ private fun NewsPill(
     val shape = RoundedCornerShape(50)
     Box(
         Modifier
-            .height(34.dp)
+            .height(34.dp.roomForText(16.dp))
             .graphicsLayer { val s = if (focused) 1.03f else 1f; scaleX = s; scaleY = s }
             .clip(shape)
             .background(if (focused) Color(0xE60B0C0E) else Color.Transparent)
@@ -535,7 +536,7 @@ private fun NewsRows(
         itemsIndexed(rows, key = { _, r -> r.key }) { _, row ->
             Column {
                 Row(
-                    Modifier.fillMaxWidth().height(22.dp).padding(start = 2.dp, end = 4.dp),
+                    Modifier.fillMaxWidth().height(22.dp.roomForText()).padding(start = 2.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LiveText(row.title, color = Color.White, size = 18.sp, weight = FontWeight.Medium, maxLines = 1)

@@ -256,7 +256,6 @@ val LocalSplashBackground = compositionLocalOf { SplashBackground() }
 
 private const val SIDEBAR_AUTO_COLLAPSE_DELAY_MS = 3_000L
 
-private const val MAX_SUPPORTED_FONT_SCALE = 1.15f
 
 /** The side menu's item model lives with the NavRail component (ui/components/NavRail.kt). */
 typealias DrawerItem = com.nuvio.tv.ui.components.NavRailItem
@@ -393,19 +392,19 @@ open class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
     override fun attachBaseContext(newBase: Context) {
         val tag = LocaleCache.localeTag.takeIf { it != LocaleCache.UNSET }
-
+        val config = Configuration(newBase.resources.configuration)
+        // Live TV fork: Settings → Appearance → Text Size, on the whole activity so that pop-ups
+        // (windows of their own) follow it too.
+        config.fontScale = com.nuvio.tv.ui.theme.AppTextSize.scale(
+            config.fontScale, com.nuvio.tv.ui.theme.AppTextSize.percent(newBase)
+        )
+        // No tag: not chosen, or (very early cold start) not read yet — the system language.
         if (!tag.isNullOrEmpty()) {
             val locale = Locale.forLanguageTag(tag)
             Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
             config.setLocale(locale)
-            super.attachBaseContext(newBase.createConfigurationContext(config))
-        } else {
-            // Cache not ready yet (very early cold start) — use system locale
-            // The IO coroutine in Application.onCreate will finish before any activity
-            // is usually created, but if not, we just use system locale until next launch
-            super.attachBaseContext(newBase)
         }
+        super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
     @OptIn(ExperimentalFoundationApi::class)
@@ -697,7 +696,8 @@ open class MainActivity : ComponentActivity() {
                 val clampedFontScaleDensity = remember(systemDensity) {
                     Density(
                         density = systemDensity.density,
-                        fontScale = systemDensity.fontScale.coerceAtMost(MAX_SUPPORTED_FONT_SCALE)
+                        // The TV's own size is limited in attachBaseContext, before Text Size is applied.
+                        fontScale = systemDensity.fontScale
                     )
                 }
                 val highlighterEnabled = BuildConfig.IS_DEBUG_BUILD && mainUiPrefs.composeHighlighterEnabled
@@ -1825,8 +1825,7 @@ private fun LegacySidebarScaffold(
                         drawerState.setValue(DrawerValue.Closed)
                         pendingContentFocusTransfer = currentRoute == item.route
                     },
-                    // The rail owns the 62 dp icon column / 104 dp label panel; the shell only
-                    // says whether the collapsed rail is hidden by the setting.
+                    // Closed width is zero when the setting hides the closed menu.
                     expandedWidth = openDrawerWidth,
                     collapsedWidth = closedDrawerWidth,
                     onRequestClose = {
