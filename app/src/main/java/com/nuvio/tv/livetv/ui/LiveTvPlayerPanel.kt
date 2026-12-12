@@ -109,12 +109,12 @@ internal object BarPart {
         Triple(POSTER, "Poster", null),
         Triple(CHANNEL, "Channel name & logo", null),
         Triple(GROUP, "Group name", "On the bar and in the backups lists"),
-        Triple(TAGS, "Tags", "Live, quality, sound, catch-up"),
+        Triple(TAGS, "Tags", "Picture, sound, catch-up"),
         Triple(DESCRIPTION, "Description", null),
         Triple(PROGRESS, "Progress bar", "Always shown while paused"),
         Triple(CLOCK, "Clock", null),
         Triple(NEXT, "Up next", null),
-        Triple(RECENT, "Quick channels tab", "The tab under the bar (▼ opens it)"),
+        Triple(RECENT, "Quick channels tab", "The row under the bar (▼ opens it)"),
         Triple(BELL, "Bell", "Follow the show, or put the movie on your Calendar")
     )
 
@@ -158,12 +158,9 @@ internal fun panelControls(mode: PanelMode, paused: Boolean, canSkip: Boolean, b
     add(PanelControl.MORE)
 }
 
-/** The glass behind the bar and the gear panel: the theme's background, see-through. */
-@Composable
-internal fun glassColor(level: String): Color {
-    val base = NuvioTheme.colors.Background
-    return base.copy(alpha = when (level) { "solid" -> 0.97f; "darker" -> 0.86f; else -> 0.74f })
-}
+/** The ground behind the bar and the panels over the video: the guide's page colour, a little see-through. */
+internal fun glassColor(level: String): Color =
+    LiveTone.Page.copy(alpha = when (level) { "solid" -> 1f; "darker" -> 0.92f; else -> 0.80f })
 
 /** The info bar above the guide: "Standard" is exactly as dark as the guide's own tiles. */
 @Composable
@@ -173,20 +170,18 @@ internal fun guideInfoGlass(level: String): Color {
     return base.copy(alpha = when (level) { "solid" -> 0.97f; "darker" -> 0.86f; else -> 0.66f })
 }
 
-internal val GLASS_SHAPE = RoundedCornerShape(22.dp)
-
-/** A glass panel: rounded, see-through, with a faint edge (the bar, the gear panel). */
-internal fun Modifier.glass(color: Color, shape: androidx.compose.ui.graphics.Shape = GLASS_SHAPE): Modifier =
-    this.clip(shape)
-        .background(Brush.verticalGradient(listOf(color.copy(alpha = (color.alpha - 0.06f).coerceAtLeast(0f)), color)))
-        .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+/** A panel over the video: flat, in the guide's colour, with the guide's small corners (no gradient, no edge). */
+internal fun Modifier.glass(color: Color, shape: androidx.compose.ui.graphics.Shape = LiveTone.PanelShape): Modifier =
+    this.clip(shape).background(color)
 
 /**
- * The full-screen player's bar: a floating glass card at the bottom. Poster (or the channel's
- * logo), the channel line with its tags, the title, the description, then ⟲30 · ⏯ · 30⟳, the
- * progress bar and ⚙ on one line; the clock and what's next on the right.
+ * The full-screen player's bar: one strip across the bottom of the screen, in the guide's
+ * language. The poster (or the channel's logo), the channel line, the title and the description,
+ * with the clock and what's next on the right; under them the timeline across the whole width,
+ * then the buttons. The button you're on is filled like the guide's selected show and says what
+ * it does.
  *  - compact ([full] = false): changing channels and channel surfing (no buttons);
- *  - full (OK, or paused): the buttons too, and the Recent row underneath.
+ *  - full (OK, or paused): the buttons too, and the Channel Row underneath.
  * Parts in [hidden] are left out and the rest closes up (⚙ → Play bar layout).
  */
 @Composable
@@ -267,257 +262,176 @@ internal fun LiveTvPlayerPanel(
     val rowOpen = withRow && inRow
     val selectedTab = rowLists.firstOrNull { it.id == rowSelected } ?: rowLists.firstOrNull()
 
-    Box(
+    val muted = colors.TextSecondary
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 36.dp, end = 36.dp, bottom = 14.dp, top = 8.dp)
+            .background(glassColor(background))
+            .padding(start = BAR_INSET, end = BAR_INSET, top = 16.dp, bottom = if (full) 12.dp else 18.dp)
     ) {
-      Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .glass(glassColor(background))
-                // Equal on every side, so the poster (and everything else) sits in an evenly
-                // framed card instead of a wider gap on one axis than the other.
-                .padding(14.dp)
-        ) {
-            val density = LocalDensity.current
-            var middleHeight by remember { mutableStateOf(0.dp) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // ---- left: the poster, or the channel's logo on a tile
-                if (showPoster) {
-                    val shape = RoundedCornerShape(10.dp)
-                    // As tall as the middle column, so the gap above and below it matches the one
-                    // on its left (never smaller than before), and 2:3 like a poster.
-                    val posterHeight = maxOf(76.dp, middleHeight)
-                    Box(
-                        Modifier.width(posterHeight * (52f / 76f)).height(posterHeight).clip(shape)
-                            .background(colors.BackgroundCard.copy(alpha = 0.85f))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), shape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (!poster.isNullOrBlank()) LivePosterImage(poster, Modifier.fillMaxSize()) {
-                            ChannelLogo(channel.logo, maxOf(30.dp, posterHeight * 0.4f))
-                        }
-                        else ChannelLogo(channel.logo, maxOf(30.dp, posterHeight * 0.4f))
-                    }
-                    Spacer(Modifier.width(14.dp))
-                } else if (showChannel && !channel.logo.isNullOrBlank()) {
-                    Box(
-                        Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.10f)),
-                        contentAlignment = Alignment.Center
-                    ) { ChannelLogo(channel.logo, 34.dp) }
-                    Spacer(Modifier.width(14.dp))
+        val density = LocalDensity.current
+        var middleHeight by remember { mutableStateOf(0.dp) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // ---- left: the poster, or the channel's logo on a block
+            if (showPoster && !poster.isNullOrBlank()) {
+                // As tall as the text beside it, and 2:3 like a poster.
+                val posterHeight = middleHeight.coerceIn(72.dp, 96.dp)
+                Box(
+                    Modifier.width(posterHeight * (2f / 3f)).height(posterHeight)
+                        .clip(LiveTone.BlockShape).background(LiveTone.Block),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LivePosterImage(poster, Modifier.fillMaxSize()) { ChannelLogo(channel.logo, 30.dp) }
                 }
+                Spacer(Modifier.width(18.dp))
+            } else if ((showPoster || showChannel) && !channel.logo.isNullOrBlank()) {
+                Box(
+                    Modifier.width(104.dp).height(62.dp).clip(LiveTone.BlockShape).background(LiveTone.Block),
+                    contentAlignment = Alignment.Center
+                ) { ChannelLogo(channel.logo, 44.dp) }
+                Spacer(Modifier.width(18.dp))
+            }
 
-                // ---- middle: channel line, title, description, the controls and progress
-                Column(Modifier.weight(1f).onSizeChanged { middleHeight = with(density) { it.height.toDp() } }) {
-                    if (showChannel || showTags || groupName != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (showChannel) {
-                                if (showPoster && !poster.isNullOrBlank() && !channel.logo.isNullOrBlank()) {
-                                    ChannelLogo(channel.logo, 22.dp)
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                if (showNumber) {
-                                    LiveText("${channel.number}", size = 13.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
-                                    Spacer(Modifier.width(6.dp))
-                                }
-                                LiveText(channel.name, size = 13.sp, color = colors.TextSecondary, maxLines = 1, modifier = Modifier.widthIn(max = 320.dp))
-                                Spacer(Modifier.width(10.dp))
+            // ---- middle: the channel line, the title, the description
+            Column(Modifier.weight(1f).onSizeChanged { middleHeight = with(density) { it.height.toDp() } }) {
+                if (showChannel || showTags || groupName != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (showChannel) {
+                            if (showNumber) {
+                                LiveText("${channel.number}", size = 13.sp, color = muted)
+                                Spacer(Modifier.width(8.dp))
                             }
-                            // The channel's group (e.g. "US | Sports"): a small tag, cut short if it's long.
-                            if (groupName != null) {
-                                LiveText(
-                                    groupName,
-                                    size = 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.9f), maxLines = 1,
-                                    modifier = Modifier.widthIn(max = 200.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            if (showTags) {
-                                when (mode) {
-                                    PanelMode.LIVE -> LiveTag("● LIVE", LIVE_RED, Color.White)
-                                    PanelMode.CATCHUP -> LiveTag("CATCH-UP", accent, colors.OnSecondary)
-                                    PanelMode.SHIFT -> LiveTag(timeline?.status?.uppercase() ?: "PAUSED LIVE", Color.White.copy(alpha = 0.22f), Color.White)
-                                }
-                                // The score first, so a long line of chips can't push it off the bar.
-                                if (mode == PanelMode.LIVE) com.nuvio.tv.livetv.sports.SportsScoreTag(channel.key)
-                                resolution?.let { Spacer(Modifier.width(6.dp)); GlassChip(it.uppercase()) }
-                                audioBadge?.let { Spacer(Modifier.width(6.dp)); GlassChip(it) }
-                                if (catchupAvailable && mode == PanelMode.LIVE) { Spacer(Modifier.width(6.dp)); GlassChip("CATCH-UP") }
-                            }
+                            LiveText(channel.name, size = 13.sp, weight = FontWeight.Medium, color = colors.TextPrimary, maxLines = 1, modifier = Modifier.widthIn(max = 320.dp))
+                            Spacer(Modifier.width(12.dp))
                         }
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    LiveText(title, size = 20.sp, weight = FontWeight.Medium, maxLines = 1, marquee = true, color = colors.TextPrimary)
-                    val line = listOfNotNull(meta.takeIf { it.isNotBlank() }, desc).joinToString("  ·  ")
-                    if (on(BarPart.DESCRIPTION) && (line.isNotEmpty() || browsing)) {
-                        Spacer(Modifier.height(2.dp))
-                        ScrollingDescription(line.ifEmpty { " " }, size = 12.sp, color = colors.TextSecondary, maxLines = if (full) 2 else 1)
-                    }
-                    // The seek hint sits above the bar, so the bar's row makes room for it.
-                    val seekHint = full && showProgress && timeline != null && PanelControl.TIMELINE in controls
-                    if (full || showProgress) {
-                        Spacer(Modifier.height(if (seekHint) 22.dp else 6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (full) {
-                                listOf(PanelControl.BACK, PanelControl.PLAY, PanelControl.FORWARD).filter { it in controls }.forEach { c ->
-                                    RoundButton(
-                                        icon = when (c) {
-                                            PanelControl.BACK -> Icons.Default.Replay30
-                                            PanelControl.FORWARD -> Icons.Default.Forward30
-                                            else -> if (paused) Icons.Default.PlayArrow else Icons.Default.Pause
-                                        },
-                                        focused = focused == c && !inRow,
-                                        big = c == PanelControl.PLAY
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                Spacer(Modifier.width(4.dp))
+                        if (showTags) {
+                            when (mode) {
+                                // Live is the normal case: only said when there's something to tell apart.
+                                PanelMode.LIVE -> Unit
+                                PanelMode.CATCHUP -> { LiveTag("CATCH-UP", accent, colors.OnSecondary); Spacer(Modifier.width(10.dp)) }
+                                PanelMode.SHIFT -> { LiveTag(if (paused) "PAUSED" else "BEHIND LIVE", LiveTone.Selected, Color.White); Spacer(Modifier.width(10.dp)) }
                             }
-                            Box(Modifier.weight(1f)) {
-                                when {
-                                    showProgress && timeline != null -> GlassTimeline(timeline, grabbed = focused == PanelControl.TIMELINE, hint = seekHint)
-                                    // Progress bar off: the times, as words.
-                                    timeline != null -> LiveText(
-                                        timeline.leftLabel + " – " + timeline.rightLabel + "  ·  " + timeline.status,
-                                        size = 12.sp, color = colors.TextSecondary
-                                    )
-                                }
-                            }
-                            if (full) {
-                                Spacer(Modifier.width(10.dp))
-                                if (PanelControl.PIN in controls) {
-                                    RoundButton(
-                                        if (pinOn) Icons.Default.PushPin else Icons.Outlined.PushPin,
-                                        focused = focused == PanelControl.PIN && !inRow, big = false
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                if (PanelControl.BELL in controls) {
-                                    RoundButton(
-                                        if (bellOn) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
-                                        focused = focused == PanelControl.BELL && !inRow, big = false
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                if (PanelControl.BACKUPS in controls) {
-                                    Box(Modifier.onGloballyPositioned { onBackupsBounds(it.boundsInWindow()) }) {
-                                        RoundButton(Icons.Default.FilterNone, focused = focused == PanelControl.BACKUPS && !inRow, big = false)
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                if (PanelControl.RECORDINGS in controls) {
-                                    RoundButton(
-                                        Icons.Default.RadioButtonChecked,
-                                        focused = focused == PanelControl.RECORDINGS && !inRow, big = false,
-                                        contentDescription = "Recordings",
-                                        tint = if (recordingNow) LIVE_RED else null
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                if (PanelControl.SPORTS in controls) {
-                                    MultiviewButton(focused = focused == PanelControl.SPORTS && !inRow,
-                                        onClick = onMultiview)
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                RoundButton(Icons.Default.Settings, focused = focused == PanelControl.MORE && !inRow, big = false)
-                            }
+                            // The score first, so a long line of facts can't push it off the bar.
+                            if (mode == PanelMode.LIVE) com.nuvio.tv.livetv.sports.SportsScoreTag(channel.key)
                         }
+                        // Plain words, not a chip each: the group, the picture, the sound, catch-up.
+                        val facts = listOfNotNull(
+                            groupName,
+                            resolution.takeIf { showTags },
+                            audioBadge.takeIf { showTags && !it.isNullOrBlank() },
+                            "Catch-up".takeIf { showTags && catchupAvailable && mode == PanelMode.LIVE }
+                        ).joinToString("  ·  ")
+                        if (facts.isNotEmpty()) LiveText(facts, size = 12.sp, color = colors.TextTertiary, maxLines = 1)
                     }
+                    Spacer(Modifier.height(3.dp))
                 }
+                LiveText(title, size = 21.sp, weight = FontWeight.Medium, maxLines = 1, marquee = true, color = colors.TextPrimary)
+                val line = listOfNotNull(meta.takeIf { it.isNotBlank() }, desc).joinToString("  ·  ")
+                if (on(BarPart.DESCRIPTION) && (line.isNotEmpty() || browsing)) {
+                    Spacer(Modifier.height(3.dp))
+                    ScrollingDescription(line.ifEmpty { " " }, size = 13.sp, color = muted, maxLines = if (full) 2 else 1)
+                }
+            }
 
-                // ---- right: the clock and what's next
-                if (showClock || showNext) {
-                    Spacer(Modifier.width(14.dp))
-                    Box(Modifier.width(1.dp).height(60.dp).background(Color.White.copy(alpha = 0.10f)))
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.widthIn(min = 70.dp, max = if (showNext) 190.dp else 110.dp)) {
-                        if (showClock) LiveText(clock, size = 19.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
-                        if (showNext) {
-                            if (showClock) Spacer(Modifier.height(4.dp))
-                            LiveText(
-                                "UP NEXT" + (nextTime?.let { " · " + it.substringBefore(" –") } ?: ""),
-                                size = 10.sp, weight = FontWeight.Medium, color = colors.TextTertiary
-                            )
-                            LiveText(nextTitle!!, size = 13.sp, weight = FontWeight.Medium, color = colors.TextPrimary, maxLines = 2)
-                        }
+            // ---- right: the clock and what's next
+            if (showClock || showNext) {
+                Spacer(Modifier.width(32.dp))
+                Column(Modifier.widthIn(min = 70.dp, max = if (showNext) 220.dp else 110.dp), horizontalAlignment = Alignment.End) {
+                    if (showClock) LiveText(clock, size = 19.sp, weight = FontWeight.Medium, color = colors.TextPrimary)
+                    if (showNext) {
+                        if (showClock) Spacer(Modifier.height(8.dp))
+                        LiveText("Next" + (nextTime?.let { "  ·  " + it.substringBefore(" –") } ?: ""), size = 12.sp, color = colors.TextTertiary)
+                        LiveText(nextTitle!!, size = 13.sp, color = muted, maxLines = if (full) 2 else 1, align = androidx.compose.ui.text.style.TextAlign.End)
                     }
                 }
             }
-            if (rowOpen && selectedTab != null) {
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-                Spacer(Modifier.height(8.dp))
-                RowHeader(rowLists, selectedTab, rowPillsFocused)
-                Spacer(Modifier.height(6.dp))
-                RecentRow(recent.orEmpty(), recentFocus, recentClear, playingKey, showNumber)
+        }
+
+        // ---- the timeline, across the whole bar
+        if (timeline != null) {
+            Spacer(Modifier.height(12.dp))
+            if (showProgress) GlassTimeline(timeline, grabbed = focused == PanelControl.TIMELINE)
+            // Progress bar off: the times, as words.
+            else LiveText(timeline.leftLabel + " – " + timeline.rightLabel + "  ·  " + timeline.status, size = 12.sp, color = muted)
+        }
+
+        // ---- the buttons
+        if (full) {
+            Spacer(Modifier.height(8.dp))
+            // The first button's icon lines up with the timeline above it.
+            Row(Modifier.offset(x = (-BUTTON_PAD)), verticalAlignment = Alignment.CenterVertically) {
+                controls.forEach { c ->
+                    val here = focused == c && !inRow
+                    when (c) {
+                        PanelControl.BACK -> BarButton(Icons.Default.Replay30, "Back 30 seconds", here)
+                        PanelControl.PLAY -> BarButton(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, if (paused) "Play" else "Pause", here)
+                        PanelControl.FORWARD -> BarButton(Icons.Default.Forward30, "Forward 30 seconds", here)
+                        PanelControl.PIN -> BarButton(if (pinOn) Icons.Default.PushPin else Icons.Outlined.PushPin, if (pinOn) "Unpin score" else "Pin score", here)
+                        PanelControl.BELL -> BarButton(if (bellOn) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone, if (bellOn) "Following" else "Follow", here)
+                        PanelControl.BACKUPS -> Box(Modifier.onGloballyPositioned { onBackupsBounds(it.boundsInWindow()) }) {
+                            BarButton(Icons.Default.FilterNone, "Backup channels", here)
+                        }
+                        // Red while something is recording.
+                        PanelControl.RECORDINGS -> BarButton(Icons.Default.RadioButtonChecked, "Recordings", here, tint = if (recordingNow) LIVE_RED else null)
+                        PanelControl.SPORTS -> BarButton(Icons.Default.GridView, "Multiview", here, onClick = onMultiview)
+                        PanelControl.MORE -> BarButton(Icons.Default.Settings, "Options", here)
+                        else -> Unit
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                // What the remote does from here: seeking, and the Channel Row below.
+                val seekable = showProgress && PanelControl.TIMELINE in controls
+                val hint = when {
+                    seekable && focused == PanelControl.TIMELINE -> "◀ ▶  Seek     OK  Play or pause"
+                    inRow -> null
+                    else -> listOfNotNull(
+                        "▲  Seek".takeIf { seekable },
+                        selectedTab?.title?.takeIf { withRow && recent.orEmpty().isNotEmpty() }?.let { "▼  $it" }
+                    ).joinToString("     ").ifEmpty { null }
+                }
+                hint?.let { LiveText(it, size = 12.sp, color = colors.TextTertiary, modifier = Modifier.offset(x = BUTTON_PAD)) }
             }
         }
-        if (withRow && !rowOpen && selectedTab != null) {
-            RowTab(selectedTab, recent.orEmpty().size, rowLists.size, rowLists.indexOf(selectedTab), background)
+        if (rowOpen && selectedTab != null) {
+            Spacer(Modifier.height(10.dp))
+            RowHeader(rowLists, selectedTab, rowPillsFocused)
+            Spacer(Modifier.height(6.dp))
+            RecentRow(recent.orEmpty(), recentFocus, recentClear, playingKey, showNumber)
         }
-      }
     }
 }
 
-/** A small see-through tag (quality, sound, catch-up). */
-@Composable
-private fun GlassChip(text: String) {
-    LiveText(
-        text,
-        size = 10.sp, weight = FontWeight.Medium, color = Color.White.copy(alpha = 0.9f),
-        modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp)
-    )
-}
+private val BAR_INSET = 48.dp
+private val BUTTON_PAD = 10.dp
 
-/** A named entry beside the normal playback controls, with the same bar highlight. */
+/**
+ * A button on the bar: its icon, and while you're on it the guide's selection fill with its name
+ * beside it, so an icon never has to be guessed.
+ */
 @Composable
-private fun MultiviewButton(focused: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(15.dp)
-    val foreground = if (focused) Color(0xFF111111) else NuvioTheme.colors.TextPrimary
-    Row(
-        modifier = Modifier.height(29.dp).clip(shape)
-            .background(if (focused) Color.White else Color.White.copy(alpha = 0.10f))
-            .border(if (focused) 2.dp else 1.dp,
-                Color.White.copy(alpha = if (focused) 0.9f else 0.16f), shape)
-            .clickable(onClick = onClick).padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(Icons.Default.GridView, contentDescription = null, tint = foreground, modifier = Modifier.size(15.dp))
-        LiveText("Multiview", size = 11.sp, weight = FontWeight.Medium, color = foreground)
-    }
-}
-
-/** A round icon button on the bar: white when highlighted. */
-@Composable
-private fun RoundButton(
+private fun BarButton(
     icon: ImageVector,
+    label: String,
     focused: Boolean,
-    big: Boolean,
-    contentDescription: String? = null,
-    /** The icon's color when not highlighted (the Recordings button goes red while recording). */
-    tint: Color? = null
+    /** The icon's colour (Recordings goes red while recording). */
+    tint: Color? = null,
+    onClick: (() -> Unit)? = null
 ) {
-    val colors = NuvioTheme.colors
-    val size: Dp = if (big) 32.dp else 27.dp
-    Box(
-        modifier = Modifier
-            .graphicsLayer { val s = if (focused) 1.08f else 1f; scaleX = s; scaleY = s }
-            .size(size)
-            .clip(CircleShape)
-            .background(if (focused) Color.White else Color.White.copy(alpha = if (big) 0.18f else 0.10f))
-            .border(if (focused) 3.dp else 0.dp, if (focused) Color.White.copy(alpha = 0.25f) else Color.Transparent, CircleShape),
-        contentAlignment = Alignment.Center
+    val cell = liveCellColors(focused, Color.Transparent, NuvioTheme.colors.TextSecondary)
+    Row(
+        Modifier
+            .height(34.dp)
+            .clip(LiveTone.PanelShape)
+            .background(cell.background)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = BUTTON_PAD),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = if (focused) Color(0xFF111111) else tint ?: colors.TextPrimary,
-            modifier = Modifier.size(if (big) 18.dp else 15.dp)
-        )
+        Icon(icon, contentDescription = label, tint = tint ?: cell.text, modifier = Modifier.size(20.dp))
+        if (focused) {
+            Spacer(Modifier.width(8.dp))
+            LiveText(label, size = 13.sp, weight = FontWeight.Medium, color = cell.text)
+        }
     }
 }
 
@@ -526,43 +440,34 @@ private fun RoundButton(
  * or replay, a handle with the time you're at, and a red line where live is.
  */
 @Composable
-private fun GlassTimeline(t: PanelTimeline, grabbed: Boolean, hint: Boolean = false) {
+private fun GlassTimeline(t: PanelTimeline, grabbed: Boolean) {
     val colors = NuvioTheme.colors
     val span = (t.endMs - t.startMs).coerceAtLeast(1L).toFloat()
     fun frac(ms: Long) = ((ms - t.startMs) / span).coerceIn(0f, 1f)
     val left = t.leftLabel.removePrefix("From ")
     val right = t.rightLabel.removePrefix("Live ")
     val scrubber = t.liveMs != null || grabbed
+    // As thin as the guide's progress bar; thicker only while you're moving it.
+    val line = if (grabbed) 5.dp else 3.dp
+    val round = RoundedCornerShape(3.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LiveText(left, size = 11.sp, color = colors.TextSecondary)
-        Spacer(Modifier.width(10.dp))
-        BoxWithConstraints(modifier = Modifier.weight(1f).height(20.dp)) {
+        LiveText(left, size = 12.sp, color = colors.TextSecondary)
+        Spacer(Modifier.width(14.dp))
+        BoxWithConstraints(modifier = Modifier.weight(1f).height(18.dp)) {
             val w = maxWidth
-            if (hint) {
-                // What the remote does with the bar: Up to select it, then ◀ ▶ (and OK) once selected.
-                LiveText(
-                    if (grabbed) "◀ ▶ seek · OK play/pause" else "▲ Up to seek",
-                    size = 11.sp, color = Color.White,
-                    modifier = Modifier.align(Alignment.TopStart).offset(y = (-22).dp)
-                        .wrapContentSize(unbounded = true)
-                        .clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-            }
-            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f)))
+            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(line).clip(round).background(Color.White.copy(alpha = 0.18f)))
             t.recordedUntilMs?.let { r ->
-                Box(Modifier.align(Alignment.CenterStart).width(w * frac(r)).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.36f)))
+                Box(Modifier.align(Alignment.CenterStart).width(w * frac(r)).height(line).clip(round).background(Color.White.copy(alpha = 0.36f)))
             }
-            Box(Modifier.align(Alignment.CenterStart).width(w * frac(t.positionMs)).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White))
+            Box(Modifier.align(Alignment.CenterStart).width(w * frac(t.positionMs)).height(line).clip(round).background(Color.White))
             t.liveMs?.let { l ->
-                Box(Modifier.align(Alignment.CenterStart).offset(x = (w * frac(l)) - 1.dp).width(2.dp).fillMaxHeight().background(LIVE_RED))
+                Box(Modifier.align(Alignment.CenterStart).offset(x = (w * frac(l)) - 1.dp).width(2.dp).height(12.dp).background(LIVE_RED))
             }
             if (scrubber) {
-                val knob = if (grabbed) 18.dp else 14.dp
+                val knob = if (grabbed) 16.dp else 10.dp
                 Box(
                     Modifier.align(Alignment.CenterStart).offset(x = (w * frac(t.positionMs)) - knob / 2).size(knob)
                         .clip(CircleShape).background(Color.White)
-                        .border(if (grabbed) 4.dp else 0.dp, Color.White.copy(alpha = 0.3f), CircleShape)
                 )
             }
             // Seek thumbnails (recordings, sports replays), or why there are none, while seeking.
@@ -571,14 +476,10 @@ private fun GlassTimeline(t: PanelTimeline, grabbed: Boolean, hint: Boolean = fa
                 modifier = Modifier.align(Alignment.TopStart)
             )
         }
-        Spacer(Modifier.width(10.dp))
-        LiveText(right, size = 11.sp, color = if (t.liveMs != null) LIVE_RED else colors.TextSecondary)
-        Spacer(Modifier.width(10.dp))
-        LiveText(
-            t.status,
-            size = 11.sp,
-            color = if (t.statusLive) LIVE_RED else colors.TextTertiary
-        )
+        Spacer(Modifier.width(14.dp))
+        LiveText(right, size = 12.sp, color = if (t.liveMs != null) LIVE_RED else colors.TextSecondary)
+        Spacer(Modifier.width(14.dp))
+        LiveText(t.status, size = 12.sp, color = if (t.statusLive) LIVE_RED else colors.TextTertiary)
     }
 }
 
@@ -599,44 +500,6 @@ private fun rowIcon(kind: PanelRowTab.Kind): ImageVector = when (kind) {
     PanelRowTab.Kind.RECENT -> Icons.Default.History
     PanelRowTab.Kind.FAVORITES -> Icons.Default.Star
     PanelRowTab.Kind.GROUP -> Icons.Outlined.Folder
-}
-
-/**
- * The tab hanging under the full bar while the Channel Row is closed: ⌄, the list's name and how
- * many channels it has, and a dot per list when there's more than one.
- */
-@Composable
-private fun RowTab(tab: PanelRowTab, count: Int, lists: Int, index: Int, background: String) {
-    val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
-    Row(
-        Modifier
-            .offset(y = (-1).dp)
-            .clip(shape)
-            .background(glassColor(background))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
-            .padding(start = 12.dp, end = 14.dp, top = 3.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.Secondary, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(5.dp))
-        Icon(rowIcon(tab.kind), contentDescription = null, tint = colors.TextSecondary, modifier = Modifier.size(11.dp))
-        Spacer(Modifier.width(5.dp))
-        LiveText(tab.title, size = 11.sp, weight = FontWeight.Medium, color = colors.TextPrimary, modifier = Modifier.widthIn(max = 260.dp))
-        LiveText(
-            "  ·  " + if (count == 1) "1 channel" else "$count channels",
-            size = 11.sp, color = colors.TextTertiary
-        )
-        if (lists > 1) {
-            Spacer(Modifier.width(8.dp))
-            repeat(lists.coerceAtMost(8)) { i ->
-                Box(
-                    Modifier.padding(horizontal = 2.dp).size(4.dp).clip(CircleShape)
-                        .background(if (i == index.coerceAtMost(7)) colors.Secondary else Color.White.copy(alpha = 0.28f))
-                )
-            }
-        }
-    }
 }
 
 /**
@@ -670,28 +533,21 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
                     item(key = t.id) {
                         val isSel = t.id == selected.id
                         val focused = isSel && pillsFocused
-                        val shape = RoundedCornerShape(12.dp)
-                        val cell = liveCellColors(focused, if (isSel) colors.Secondary.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f))
-                        val fg = if (focused) focusedTextColor(true) else if (isSel) colors.TextPrimary else colors.TextSecondary
+                        val cell = liveCellColors(focused, if (isSel) LiveTone.Raised else Color.Transparent)
+                        val fg = if (focused) cell.text else if (isSel) colors.TextPrimary else colors.TextSecondary
                         Row(
                             Modifier
-                                .graphicsLayer { val sc = if (focused) 1.06f else 1f; scaleX = sc; scaleY = sc }
-                                .height(24.dp)
-                                .clip(shape)
+                                .height(28.dp)
+                                .clip(LiveTone.PanelShape)
                                 .background(cell.background)
-                                .border(
-                                    if (focused || isSel) 2.dp else 1.dp,
-                                    if (focused) cell.border else if (isSel) colors.Secondary else Color.White.copy(alpha = 0.10f),
-                                    shape
-                                )
-                                .padding(horizontal = 10.dp),
+                                .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(rowIcon(t.kind), contentDescription = null, tint = fg, modifier = Modifier.size(11.dp))
-                            Spacer(Modifier.width(5.dp))
+                            Icon(rowIcon(t.kind), contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(7.dp))
                             // A long name is cut short; highlighted, it scrolls.
                             LiveText(
-                                t.title, size = 11.sp, weight = FontWeight.Medium, color = fg,
+                                t.title, size = 13.sp, weight = FontWeight.Medium, color = fg,
                                 marquee = focused, modifier = Modifier.widthIn(max = 170.dp)
                             )
                         }
@@ -700,21 +556,14 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
             }
         }
         Spacer(Modifier.width(10.dp))
-        val keys = if (pillsFocused) listOf("◀ ▶" to "switch list", "▼" to "channels", "BACK" to "close row")
-        else listOfNotNull(
-            if (lists.size > 1) "▲" to "pick a list" else null,
-            if (lists.size > 1) "▼" to "next list" else null,
-            "◀ ▶" to "channels", "OK" to "watch", "BACK" to "close row"
+        LiveText(
+            when {
+                pillsFocused -> "◀ ▶  Switch list     ▼  Channels"
+                lists.size > 1 -> "▲  Lists     OK  Watch"
+                else -> "OK  Watch"
+            },
+            size = 12.sp, color = colors.TextTertiary
         )
-        keys.forEach { (k, what) ->
-            LiveText(
-                k, size = 9.sp, weight = FontWeight.Medium, color = colors.TextSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-            LiveText(what, size = 10.sp, color = colors.TextTertiary)
-            Spacer(Modifier.width(10.dp))
-        }
     }
 }
 
@@ -738,16 +587,16 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
     androidx.compose.foundation.lazy.LazyRow(
         state = state,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 2.dp),
         userScrollEnabled = false
     ) {
         item(key = "guide") {
             val f = focus == 0
             val fg = focusedTextColor(f)
-            RecentTile(focused = f, width = 64.dp) {
+            RecentTile(focused = f, width = 72.dp) {
                 Icon(Icons.Default.GridView, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("TV Guide", size = 10.sp, weight = FontWeight.Medium, color = fg)
+                LiveText("TV Guide", size = 11.sp, weight = FontWeight.Medium, color = fg)
             }
         }
         if (recent.isEmpty()) item(key = "empty") {
@@ -762,12 +611,12 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
                 val fg = focusedTextColor(f)
                 val fgDim = focusedSecondaryTextColor(f)
                 RecentTile(
-                    focused = f, width = 112.dp, progress = r.progress, dim = watching && !f,
+                    focused = f, width = 124.dp, progress = r.progress, dim = watching && !f,
                     corner = if (showNumber || watching) {
                         {
-                            if (showNumber) LiveText("${r.channel.number}", size = 9.sp, weight = FontWeight.Medium, color = fgDim)
+                            if (showNumber) LiveText("${r.channel.number}", size = 10.sp, weight = FontWeight.Medium, color = fgDim)
                             Spacer(Modifier.weight(1f))
-                            if (watching) LiveText("WATCHING", size = 8.sp, weight = FontWeight.Medium, color = if (f) fg else LIVE_RED)
+                            if (watching) LiveText("WATCHING", size = 9.sp, weight = FontWeight.Medium, color = if (f) fg else LIVE_RED)
                         }
                     } else null
                 ) {
@@ -775,23 +624,23 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
                     // No logo: the name (cut short; highlighted, it scrolls).
                     else LiveText(r.channel.name, size = 12.sp, weight = FontWeight.Medium, color = fg, marquee = f)
                     Spacer(Modifier.height(3.dp))
-                    LiveText(r.title ?: r.channel.name, size = 10.sp, color = fgDim, marquee = f)
+                    LiveText(r.title ?: r.channel.name, size = 11.sp, color = fgDim, marquee = f)
                 }
             }
         }
         if (showClear) item(key = "clear") {
             val f = focus == recent.size + 1
             val fg = if (f) focusedTextColor(true) else colors.TextSecondary
-            RecentTile(focused = f, width = 64.dp) {
+            RecentTile(focused = f, width = 72.dp) {
                 Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("Clear", size = 10.sp, weight = FontWeight.Medium, color = fg)
+                LiveText("Clear", size = 11.sp, weight = FontWeight.Medium, color = fg)
             }
         }
     }
 }
 
-private val TILE_H = 60.dp
+private val TILE_H = 64.dp
 
 @Composable
 private fun RecentTile(
@@ -805,19 +654,15 @@ private fun RecentTile(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(11.dp)
-    // The app's own highlight (outline or solid, per the Highlight Style setting).
-    val cell = liveCellColors(focused, Color.Black.copy(alpha = 0.45f))
+    // A block like the guide's shows; the one you're on is filled like the guide's selected show.
+    val cell = liveCellColors(focused, LiveTone.Block)
     Box(
         modifier = Modifier
-            .graphicsLayer { val s = if (focused) 1.06f else 1f; scaleX = s; scaleY = s; alpha = if (dim) 0.6f else 1f }
+            .graphicsLayer { alpha = if (dim) 0.6f else 1f }
             .width(width)
             .height(TILE_H)
-            .clip(shape)
-            // Dark, not white-tinted: stays readable over bright video regardless of what's
-            // behind the (translucent) bar, instead of relying on contrast with the picture.
+            .clip(LiveTone.BlockShape)
             .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else Color.White.copy(alpha = 0.12f), shape)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),

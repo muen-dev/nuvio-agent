@@ -57,6 +57,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -168,6 +169,9 @@ fun LiveTvPlayerScreen(
             ?: viewModel.playback.playingChannel?.takeIf { it.key == playback.channelKey }
     }
 
+    // How tall the bar is now: the gear panel opens right above it.
+    val barDensity = androidx.compose.ui.platform.LocalDensity.current
+    var barHeight by remember { mutableStateOf(180.dp) }
     fun showBanner() { if (!sportsGamesOpen) bannerVisible = true; bannerToken++ }
 
     // The bottom panel's controls (Down while it's showing): which one is highlighted.
@@ -880,9 +884,7 @@ fun LiveTvPlayerScreen(
                 it,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    .liveNotice(),
                 size = 18.sp
             )
         }
@@ -891,24 +893,6 @@ fun LiveTvPlayerScreen(
         // recording), playback buttons and quick options. Stays up while paused.
         // Only when you paused it (not while changing channel, loading or reconnecting).
         val pausedNow = playback.userPaused && current != null && playback.error == null
-        // TiviMate-style top info panel while the play bar is up.
-        if (current != null && (panelFull || pausedNow)) {
-            val topAudio = remember(playback.channelKey, playback.videoHeight, panelFull) { viewModel.playback.audioBadge() }
-            LiveTvTopInfoBar(
-                channel = current,
-                title = watchingTitle ?: current.name,
-                program = nowProgram,
-                nowMs = now,
-                clock = if (settings.clockMode == "never") "" else formatClock(now, settings.use24HourClock),
-                resolution = if (playback.videoHeight > 0) "${playback.videoHeight}p" else null,
-                audioBadge = topAudio,
-                use24h = settings.use24HourClock,
-                showNumber = settings.showChannelNumbers,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 32.dp, top = 24.dp, end = 32.dp)
-            )
-        }
         // The full panel closes by itself after a while without a button press (not while paused,
         // and not while the gear panel or another dialog is open over it).
         // Follows "Info Bar Stays For".
@@ -953,13 +937,11 @@ fun LiveTvPlayerScreen(
             // What's actually playing, top right.
             current?.let { playingCh ->
                 LiveText(
-                    "●  Now watching: " + (if (settings.showChannelNumbers) "${playingCh.number} · " else "") + playingCh.name,
+                    "Watching  " + (if (settings.showChannelNumbers) "${playingCh.number} · " else "") + playingCh.name,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 24.dp, end = 32.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .liveNotice(),
                     size = 13.sp
                 )
             }
@@ -1035,7 +1017,7 @@ fun LiveTvPlayerScreen(
             )
         }
         AnimatedVisibility(
-            visible = (bannerVisible || panelFull || pausedNow) && current != null && (browseKey == null || panelFull),
+            visible = (bannerVisible || panelFull || pausedNow) && current != null && (browseKey == null || panelFull) && !listVisible,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -1163,6 +1145,7 @@ fun LiveTvPlayerScreen(
                     splitDescriptionYear(rawDesc, showProgram?.year).let { if (about != null) it.copy(year = null) else it }
                 }
                 LiveTvPlayerPanel(
+                    modifier = Modifier.onSizeChanged { barHeight = with(barDensity) { it.height.toDp() } },
                     onBackupsBounds = { backupsAnchor = it },
                     onMultiview = { openMultiview() },
                     background = settings.panelBackground,
@@ -1185,7 +1168,8 @@ fun LiveTvPlayerScreen(
                     timeline = timeline,
                     paused = paused,
                     controls = panelControls(mode, paused, canSkip = archive || viewModel.playback.shiftCanSeek(), bell = bellInBar, pin = pinGame != null, backups = backups.isNotEmpty(), sports = multiviewEligible),
-                    focused = controlFocus,
+                    // A panel is open over the bar: the highlight is in there.
+                    focused = controlFocus.takeIf { dialog == PlayerDialog.NONE },
                     captionsOn = captionsOn,
                     audioLabel = remember(playback.channelKey, bannerVisible) { viewModel.playback.audioLabel() },
                     // The same words as the Screen size list (Fit, Crop, Cinema Zoom…).
@@ -1268,9 +1252,7 @@ fun LiveTvPlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(28.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                    .liveNotice(),
                 size = 40.sp,
                 weight = FontWeight.Medium
             )
@@ -1281,7 +1263,7 @@ fun LiveTvPlayerScreen(
                     .align(Alignment.BottomEnd)
                     .padding(end = 48.dp, bottom = 48.dp)
                     .widthIn(max = 420.dp)
-                    .glass(glassColor(settings.panelBackground), RoundedCornerShape(16.dp))
+                    .glass(glassColor(settings.panelBackground))
                     .padding(horizontal = 22.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -1298,9 +1280,7 @@ fun LiveTvPlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 28.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .liveNotice()
             )
         }
         // This channel is being recorded: a small REC mark in the corner.
@@ -1345,9 +1325,7 @@ fun LiveTvPlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 24.dp, end = 28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .liveNotice(),
                 color = LIVE_RED,
                 size = 14.sp,
                 weight = FontWeight.Medium
@@ -1390,7 +1368,7 @@ fun LiveTvPlayerScreen(
                 streamInfo = {
                     streamInfoRows(viewModel.playback.player, ch, viewModel.pictureShapeOf(ch.key), viewModel.playback.captionsInfo())
                 },
-                bottom = 168.dp,
+                bottom = barHeight + 12.dp,
                 background = settings.panelBackground,
                 isFavorite = ch.key in user.favorites,
                 recording = recordings.any { it.channelKey == ch.key && it.isRecording },
@@ -1570,105 +1548,6 @@ fun LiveTvPlayerScreen(
 }
 
 @Composable
-private fun LiveTvTopInfoBar(
-    channel: LiveChannel,
-    title: String,
-    program: com.nuvio.tv.livetv.model.EpgProgram?,
-    nowMs: Long,
-    clock: String,
-    resolution: String?,
-    audioBadge: String?,
-    use24h: Boolean,
-    showNumber: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .widthIn(max = 760.dp)
-            .clip(RoundedCornerShape(com.nuvio.tv.ui.theme.NuvioRadii.tokens.xl))
-            .background(Color.Black.copy(alpha = 0.72f))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        channel.logo?.takeIf { it.isNotBlank() }?.let { logo ->
-            coil3.compose.AsyncImage(
-                model = logo,
-                contentDescription = null,
-                modifier = Modifier.size(38.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            LiveText(
-                text = (if (showNumber) "${channel.number} · " else "") + channel.name,
-                color = NuvioTheme.colors.TextSecondary,
-                size = 12.sp
-            )
-            LiveText(
-                text = title,
-                color = NuvioTheme.colors.TextPrimary,
-                size = 20.sp,
-                weight = FontWeight.Medium
-            )
-            if (program != null) {
-                val span = (program.stopMs - program.startMs).coerceAtLeast(1L)
-                val progress = ((nowMs - program.startMs).toFloat() / span).coerceIn(0f, 1f)
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LiveText(
-                        text = formatRange(program.startMs, program.stopMs, use24h),
-                        color = NuvioTheme.colors.TextSecondary,
-                        size = 12.sp
-                    )
-                    Box(
-                        Modifier
-                            .padding(horizontal = 10.dp)
-                            .weight(1f)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color.White.copy(alpha = 0.25f))
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(progress)
-                                .fillMaxHeight()
-                                .background(NuvioTheme.colors.FocusRing)
-                        )
-                    }
-                    LiveText(
-                        text = minutesLeftLabel(program.stopMs, nowMs),
-                        color = NuvioTheme.colors.TextSecondary,
-                        size = 12.sp
-                    )
-                }
-            }
-        }
-        if (clock.isNotBlank() || resolution != null || audioBadge != null) {
-            Spacer(Modifier.width(16.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                if (clock.isNotBlank()) {
-                    LiveText(clock, color = NuvioTheme.colors.TextPrimary, size = 14.sp)
-                }
-                Row(
-                    modifier = Modifier.padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    resolution?.let {
-                        LiveTag(it, NuvioTheme.colors.FocusBackground, NuvioTheme.colors.FocusRing)
-                    }
-                    audioBadge?.takeIf { it.isNotBlank() }?.let {
-                        LiveTag(it, NuvioTheme.colors.FocusBackground, NuvioTheme.colors.FocusRing)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun TrackDialog(
     title: String,
     options: List<LiveTrackOption>,
@@ -1759,7 +1638,7 @@ private fun BackupChannelsDialog(
     val focusKey = startKey?.takeIf { k -> channels.any { it.key == k } }
         ?: channels.firstOrNull { it.key != playingKey }?.key ?: channels.first().key
     // A small flyout above the button (a centered panel if the button's spot isn't known yet).
-    LiveDialog(onDismiss = onDismiss, width = 260.dp, anchor = anchor, minWidth = 240.dp, corner = 12.dp, pad = 10.dp) {
+    LiveDialog(onDismiss = onDismiss, width = 260.dp, anchor = anchor, minWidth = 240.dp, pad = 8.dp) {
         LiveText("Backups", size = 13.sp, weight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
         Spacer(Modifier.height(6.dp))
         androidx.compose.foundation.lazy.LazyColumn(

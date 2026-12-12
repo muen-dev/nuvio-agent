@@ -200,7 +200,7 @@
     <string name="iptv_settings_show_info_panel">"Show Info Panel"</string>
     <string name="iptv_settings_the_panel_with_the_highlighted_show_s_poster">"The panel with the highlighted show\'s poster, title, time and description"</string>
     <string name="iptv_settings_show_preview_window">"Show Preview Window"</string>
-    <string name="iptv_settings_the_small_video_of_the_highlighted_channel_in">"The small video of the highlighted channel in the top-right corner"</string>
+    <string name="iptv_settings_the_small_video_of_the_highlighted_channel_in">"The small video beside the highlighted show"</string>
     <string name="iptv_settings_smaller_info_panel_preview">"Smaller Info Panel &amp; Preview"</string>
     <string name="iptv_settings_shrinks_the_top_of_the_guide_to_about">"Shrinks the top of the guide to about two-thirds of its height, so more channels fit"</string>
     <string name="iptv_settings_guide_darkness">"Guide Darkness"</string>

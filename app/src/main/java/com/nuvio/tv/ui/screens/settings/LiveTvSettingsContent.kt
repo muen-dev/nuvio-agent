@@ -66,6 +66,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
@@ -126,30 +127,33 @@ internal fun LiveTabRow(selected: LiveTvPage, first: FocusRequester?, onSelect: 
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .onFocusChanged { rowHasFocus = it.hasFocus }
             .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         LIVE_TABS.forEach { tab ->
             var focused by remember { mutableStateOf(false) }
             val on = tab == selected
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
             Text(
                 context.getString(tab.tab),
-                color = if (focused) NuvioTheme.colors.OnSecondary else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                style = MaterialTheme.typography.labelLarge,
+                color = if (focused || on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 14.sp,
+                    fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Medium else androidx.compose.ui.text.font.FontWeight.Normal
+                ),
                 modifier = Modifier
                     .then(if (on && first != null) Modifier.focusRequester(first) else Modifier)
                     .focusProperties { canFocus = on || rowHasFocus }
-                    .clip(shape)
+                    .clip(com.nuvio.tv.livetv.ui.LiveTone.PanelShape)
+                    // The tab you're on is filled like the guide's selected group; the open one is a step quieter.
                     .background(
                         when {
-                            focused -> NuvioTheme.colors.Secondary
-                            on -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
-                            else -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)
+                            focused -> com.nuvio.tv.livetv.ui.LiveTone.Selected
+                            on -> com.nuvio.tv.livetv.ui.LiveTone.Raised
+                            else -> androidx.compose.ui.graphics.Color.Transparent
                         }
                     )
                     .onFocusChanged { focused = it.isFocused; if (it.isFocused) onSelect(tab) }
                     .clickable { onSelect(tab) }
-                    .padding(horizontal = 18.dp, vertical = 9.dp)
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
             )
         }
     }
@@ -380,7 +384,7 @@ internal fun LiveTvSettingsContent(
         }
         if (hub) LiveTabRow(selected = tab, first = initialFocusRequester, onSelect = { tab = it })
         androidx.compose.runtime.key(page) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalLiveFlat provides flat) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLiveFlat provides flat, LocalGuideSettingsLook provides (page != LiveTvPage.ON_DEMAND)) {
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val settleScope = androidx.compose.runtime.rememberCoroutineScope()
         val hiddenTop = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
@@ -402,7 +406,8 @@ internal fun LiveTvSettingsContent(
                     false
                 },
             contentPadding = PaddingValues(bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+            // Folded sections sit as close as the guide's rows; open ones keep some air between them.
+            verticalArrangement = Arrangement.spacedBy(if (flat) NuvioTheme.spacing.md else 4.dp)
         ) {
             // ------------------------------------------------------------ Setup Sync
             if (show(LiveTvPage.MAIN) && cloud.available) item(key = "cloud") {
@@ -443,7 +448,8 @@ internal fun LiveTvSettingsContent(
             }
 
             // ------------------------------------------------------------ Backup & Sync
-            if (show(LiveTvPage.MAIN)) item(key = "drive") {
+            // Only in builds set up for Google Drive: a row that can't do anything isn't shown.
+            if (show(LiveTvPage.MAIN) && drive.available) item(key = "drive") {
                 DriveSyncCard(
                     modifier = if (firstRequester != null && !cloud.available) Modifier.focusRequester(firstRequester) else Modifier,
                     state = drive,
@@ -580,7 +586,7 @@ internal fun LiveTvSettingsContent(
                         text = context.getString(R.string.iptv_settings_tip_long_press_a_channel_in_the_guide),
                         style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.sm)
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = NuvioTheme.spacing.sm)
                     )
                     SubHeading(context.getString(R.string.iptv_settings_channel_names))
                     SettingsActionRow(
@@ -737,7 +743,7 @@ internal fun LiveTvSettingsContent(
                         text = context.getString(R.string.iptv_settings_movies_and_series_from_xtream_logins_with_movies),
                         style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.sm)
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = NuvioTheme.spacing.sm)
                     )
                     if (onDemandStatus.loading) LoadingLine(onDemandStatus.message ?: context.getString(R.string.iptv_settings_importing_movies_and_series))
                     SubHeading(context.getString(R.string.iptv_settings_providers))
@@ -1530,7 +1536,7 @@ internal fun LiveTvSettingsContent(
                         text = context.getString(R.string.iptv_settings_locked_groups_and_categories_need_the_pin_to),
                         style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.sm)
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = NuvioTheme.spacing.sm)
                     )
                     SettingsActionRow(
                         if (hasPin) context.getString(R.string.iptv_settings_change_pin) else context.getString(R.string.iptv_settings_set_a_pin),
@@ -2191,7 +2197,7 @@ internal fun LiveTvSettingsContent(
 @Composable
 private fun LoadingLine(message: String) {
     androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         com.nuvio.tv.livetv.ui.LoadingSpinner()
@@ -2236,13 +2242,15 @@ private fun DriveSyncCard(
                 !state.available -> Text(
                     text = context.getString(R.string.iptv_settings_google_drive_sync_needs_to_be_set_up),
                     style = MaterialTheme.typography.bodySmall,
-                    color = NuvioTheme.colors.TextSecondary
+                    color = NuvioTheme.colors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp)
                 )
                 !state.connected -> {
                     Text(
                         text = context.getString(R.string.iptv_settings_your_playlists_guides_favorites_hidden_channels_and_live),
                         style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary
+                        color = NuvioTheme.colors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp)
                     )
                     SettingsActionRow(context.getString(R.string.iptv_settings_connect_google_drive), context.getString(R.string.iptv_settings_keeps_your_live_tv_setup_the_same_on), onClick = onConnect)
                 }
@@ -2260,7 +2268,7 @@ private fun DriveSyncCard(
                 }
             }
             state.message?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp))
             }
         }
     }
@@ -2303,13 +2311,15 @@ private fun CloudSyncCard(
                 !state.signedIn -> Text(
                     text = context.getString(R.string.iptv_settings_sign_in_to_your_nuvio_account_settings_account),
                     style = MaterialTheme.typography.bodySmall,
-                    color = NuvioTheme.colors.TextSecondary
+                    color = NuvioTheme.colors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp)
                 )
                 !state.enabled -> {
                     Text(
                         text = context.getString(R.string.iptv_settings_your_playlists_including_their_logins_guides_favorites_sports),
                         style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary
+                        color = NuvioTheme.colors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp)
                     )
                     SettingsActionRow(context.getString(R.string.iptv_settings_turn_on), context.getString(R.string.iptv_settings_save_this_tv_s_setup_and_keep_every), onClick = onTurnOn)
                     if (driveAvailable) SettingsActionRow(context.getString(R.string.iptv_settings_import_from_google_drive_2), context.getString(R.string.iptv_settings_bring_your_google_drive_backup_over_to_this), onClick = onImportDrive)
@@ -2318,7 +2328,8 @@ private fun CloudSyncCard(
                     Text(
                         text = context.getString(R.string.iptv_settings_keeps_your_playlists_and_settings_the_same_on),
                         style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary
+                        color = NuvioTheme.colors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp)
                     )
                     SettingsActionRow(context.getString(R.string.iptv_settings_account_2), context.getString(R.string.iptv_settings_the_nuvio_sign_in_this_setup_follows), state.email ?: context.getString(R.string.iptv_settings_signed_in), onClick = {})
                     SubHeading(context.getString(R.string.iptv_settings_what_to_sync))
@@ -2334,7 +2345,7 @@ private fun CloudSyncCard(
                 }
             }
             state.message?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 8.dp))
             }
         }
     }
@@ -2841,21 +2852,13 @@ private fun LiveSection(
             if (focusFirst != null) Modifier.focusRequester(focusFirst).focusGroup() else Modifier
         ) {
             SettingsGroupCard {
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.padding(start = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm, end = NuvioTheme.spacing.lg, bottom = NuvioTheme.spacing.xxs),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    androidx.tv.material3.Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
+                Column(Modifier.padding(start = ROW_INSET, top = 12.dp, end = ROW_INSET, bottom = 6.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                        color = NuvioTheme.colors.TextPrimary
                     )
-                    Column {
-                        Text(text = title, style = MaterialTheme.typography.titleMedium, color = NuvioTheme.colors.TextPrimary)
-                        Text(text = summary, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
-                    }
+                    Text(text = summary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp), color = NuvioTheme.colors.TextSecondary)
                 }
                 content()
             }
@@ -2882,18 +2885,20 @@ private fun SettingsNote(text: String) {
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = NuvioTheme.colors.TextSecondary,
-        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.sm)
+        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = NuvioTheme.spacing.sm)
     )
 }
 
+/** Where a settings row's text starts (SettingsActionRow's padding): headings and notes start there too. */
+private val ROW_INSET = 9.dp
+
 @Composable
 private fun SubHeading(text: String) {
-    val context = LocalContext.current
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
         color = NuvioTheme.colors.TextTertiary,
-        modifier = Modifier.padding(start = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm, bottom = NuvioTheme.spacing.xxs)
+        modifier = Modifier.padding(start = ROW_INSET, top = 12.dp, bottom = 4.dp)
     )
 }
 

@@ -335,6 +335,30 @@ internal fun guideSurfaceVariant(): Color {
     return Color(0xFF20272B)
 }
 
+/**
+ * The guide's look, for everything drawn over the video or beside the guide: the player's bar, the
+ * side panels, menus and pop-ups. Measured from TiviMate's guide: flat dark blocks, one slate
+ * selection, small corners, no outlines.
+ */
+internal object LiveTone {
+    /** The guide's own page. */
+    val Guide = Color(0xFF0B0F12)
+    /** Behind everything: panels and pop-ups. */
+    val Page = Color(0xFF131619)
+    /** A block on the page (a show in the guide, a tile). */
+    val Block = Color(0xFF1B1F24)
+    /** A block that's current but not the one you're on. */
+    val Raised = Color(0xFF232A2F)
+    /** The one you're on. */
+    val Selected = Color(0xFF303D44)
+    val BlockShape = RoundedCornerShape(4.dp)
+    val PanelShape = RoundedCornerShape(8.dp)
+}
+
+/** A short message over the video (a toast, the channel number, "REC"). */
+internal fun Modifier.liveNotice(): Modifier =
+    this.clip(LiveTone.PanelShape).background(LiveTone.Page.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 8.dp)
+
 /** The faint edge every glass surface in the guide shares (tiles, groups, the info panel). */
 internal val GuideGlassEdge = Color.White.copy(alpha = 0.10f)
 
@@ -348,7 +372,7 @@ internal fun liveCellColors(focused: Boolean, idle: Color, idleText: Color = Nuv
         LiveCellColors(NuvioTheme.colors.Secondary, Color.Transparent, NuvioTheme.colors.OnSecondary)
     } else {
         // TiviMate's selected programme block: #2D3B44, no outline (selection is the fill).
-        LiveCellColors(Color(0xFF2D3B44), Color.Transparent, NuvioTheme.colors.TextPrimary)
+        LiveCellColors(LiveTone.Selected, Color.Transparent, NuvioTheme.colors.TextPrimary)
     }
 }
 
@@ -529,7 +553,7 @@ internal val LIVE_RED = Color(0xFFE53935)
 internal fun LiveTag(text: String, background: Color, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(LiveTone.BlockShape)
             .background(background)
             .padding(horizontal = 6.dp, vertical = 1.dp)
     ) {
@@ -554,7 +578,7 @@ internal fun LiveDialog(
      */
     anchor: androidx.compose.ui.geometry.Rect? = null,
     minWidth: Dp = 320.dp,
-    corner: Dp = 20.dp,
+    corner: Dp = 8.dp,
     pad: Dp = 20.dp,
     content: @Composable () -> Unit
 ) {
@@ -587,9 +611,10 @@ internal fun LiveDialog(
                     }
                 }
                 .widthIn(min = minWidth, max = width)
-                .heightIn(max = 620.dp)
-                // The same dark glass as the play bar and the ⚙ panels.
-                .glass(glassColor(glassLevel), RoundedCornerShape(corner))
+                // Always clear of the screen's top and bottom edges; what doesn't fit scrolls.
+                .heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 56).dp)
+                // The same ground as the play bar, but nearly solid: a menu often sits over text.
+                .glass(glassColor(glassLevel).let { it.copy(alpha = maxOf(it.alpha, 0.97f)) }, RoundedCornerShape(corner))
                 .padding(pad)
         ) {
             content()
@@ -877,8 +902,8 @@ internal fun PlayerStatusMessage(
         modifier = modifier
             .padding(if (compact) 8.dp else 32.dp)
             .widthIn(max = if (compact) 480.dp else 760.dp)
-            .clip(RoundedCornerShape(if (compact) 8.dp else 12.dp))
-            .background(Color.Black.copy(alpha = 0.65f))
+            .clip(LiveTone.PanelShape)
+            .background(LiveTone.Page.copy(alpha = 0.9f))
             .padding(horizontal = if (compact) 10.dp else 20.dp, vertical = if (compact) 6.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)

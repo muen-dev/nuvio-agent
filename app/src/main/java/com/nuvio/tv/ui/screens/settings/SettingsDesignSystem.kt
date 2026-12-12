@@ -107,6 +107,12 @@ internal val SettingsPillRadius = NuvioRadii.tokens.full
 internal val SettingsSecondaryCardRadius = NuvioComponents.tokens.settings.secondaryCardRadius
 internal val SettingsRailItemHeight = NuvioComponents.tokens.settings.railItemHeight
 
+/**
+ * Settings that belong to the Live TV guide wear the guide's look (its blocks, its slate
+ * selection) in the default Settings style. Set around the Live TV pages only.
+ */
+internal val LocalGuideSettingsLook = androidx.compose.runtime.compositionLocalOf { false }
+
 internal val SettingsZenRowShape = RoundedCornerShape(12.dp)
 internal val SettingsHorizonRowShape = RoundedCornerShape(10.dp)
 internal val SettingsHorizonGroupShape = RoundedCornerShape(16.dp)
@@ -175,7 +181,8 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
     // (the harness has no focus state of its own, so it has to be obvious on a TV).
     CardDefaults.colors(
         containerColor = Color.Transparent,
-        focusedContainerColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
+        focusedContainerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Selected
+            else NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
     )
 }
 
@@ -767,11 +774,16 @@ internal fun SettingsGroupCard(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(settingsGroupShape())
-                .background(NuvioTheme.colors.BackgroundCard)
-                .border(
-                    width = NuvioTheme.spacing.hairline,
-                    color = NuvioTheme.colors.Border,
-                    shape = settingsGroupShape()
+                .then(
+                    // The guide's blocks are flat: no outline.
+                    if (LocalGuideSettingsLook.current) Modifier.background(com.nuvio.tv.livetv.ui.LiveTone.Block)
+                    else Modifier
+                        .background(NuvioTheme.colors.BackgroundCard)
+                        .border(
+                            width = NuvioTheme.spacing.hairline,
+                            color = NuvioTheme.colors.Border,
+                            shape = settingsGroupShape()
+                        )
                 ),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
@@ -812,7 +824,7 @@ internal fun SettingsToggleRow(
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
     val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
-    val rowDividerColor = NuvioTheme.colors.Border
+    val rowDividerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Page else NuvioTheme.colors.Border
 
     Card(
         onClick = {
@@ -925,7 +937,7 @@ internal fun SettingsActionRow(
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
     val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
-    val rowDividerColor = NuvioTheme.colors.Border
+    val rowDividerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Page else NuvioTheme.colors.Border
 
     Card(
         onClick = { if (enabled) onClick() },

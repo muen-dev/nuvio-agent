@@ -420,11 +420,13 @@ private fun OverlayModeContent(
                 OverlayLevel.CHANNELS -> {
                     ChannelsPanel(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "Channels",
                         channels, chIndex, focused = true, playback.channelKey, programs, now, user.favorites, settings.showChannelNumbers, settings.showChannelLogos)
-                    if (settings.overlayShowDetails) settledChannel?.let { SchedulePreview(it, programs[it.key].orEmpty(), now, use24h) }
+                    // A channel with no listings has nothing to preview: the picture keeps the space.
+                    if (settings.overlayShowDetails) settledChannel?.takeIf { !programs[it.key].isNullOrEmpty() }
+                        ?.let { SchedulePreview(it, programs[it.key].orEmpty(), now, use24h) }
                 }
                 OverlayLevel.SCHEDULE, OverlayLevel.DATES -> scheduleChannel?.let { ch ->
                     SchedulePanel(ch, schedule, rowIndex, focused = level == OverlayLevel.SCHEDULE, playback.channelKey, now, use24h)
-                    DatesPanel(days, dateIndex, focused = level == OverlayLevel.DATES, today = startOfDay(now))
+                    if (days.isNotEmpty()) DatesPanel(days, dateIndex, focused = level == OverlayLevel.DATES, today = startOfDay(now))
                 }
             }
         }
@@ -451,8 +453,8 @@ private fun OverlayModeContent(
                     .align(Alignment.TopEnd)
                     .padding(top = 24.dp, end = 24.dp)
                     .width(cardW)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clip(LiveTone.PanelShape)
+                    .background(PanelDark)
                     .padding(16.dp)
             ) {
                 LiveText(about.name, size = osp(20f), weight = FontWeight.Medium, marquee = true, modifier = Modifier.fillMaxWidth())
@@ -470,8 +472,8 @@ private fun OverlayModeContent(
                     .align(Alignment.TopEnd)
                     .padding(top = 24.dp, end = 24.dp)
                     .width(cardW)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clip(LiveTone.PanelShape)
+                    .background(PanelDark)
                     .padding(16.dp)
             ) {
                 LiveText(p.title, size = osp(20f), weight = FontWeight.Medium, marquee = true, modifier = Modifier.fillMaxWidth())
@@ -584,8 +586,8 @@ private fun OverlayModeContent(
 
 // ==================================================================== panels
 
-private val PanelDark = Color(0xE6141416)
-private val PanelMid = Color(0x99141416)
+private val PanelDark = LiveTone.Page.copy(alpha = 0.96f)
+private val PanelMid = LiveTone.Block.copy(alpha = 0.90f)
 
 /**
  * Keeps the highlighted row on screen the way a normal list does: the list moves one row at a
@@ -637,7 +639,6 @@ private fun PanelHeader(content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(orow(56f))
-            .background(Color.White.copy(alpha = 0.05f))
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart
     ) { content() }
@@ -672,11 +673,11 @@ private fun ChannelsPanel(
             itemsIndexed(channels, key = { _, c -> c.key }) { i, ch ->
                 val p = programs[ch.key]?.firstOrNull { now >= it.startMs && now < it.stopMs }
                 val isFocused = i == index
-                val colors = liveCellColors(focused = isFocused && focused, idle = if (isFocused) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                val colors = liveCellColors(focused = isFocused && focused, idle = if (isFocused) LiveTone.Raised else Color.Transparent)
                 // On a solid highlight the accent-colored bits would disappear: make them white.
                 val onSolid = isFocused && focused && LocalLiveSolidHighlight.current
                 val accent = if (onSolid) Color.White else NuvioTheme.colors.Secondary
-                val shape = RoundedCornerShape(8.dp)
+                val shape = LiveTone.PanelShape
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -768,13 +769,13 @@ private fun GroupsPanel(
     Column(modifier = Modifier.width(250.dp).fillMaxHeight().background(PanelDark).padding(top = 20.dp)) {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
             itemsIndexed(rows, key = { _, row -> if (row.group >= 0) groups[row.group].id else "header:${row.source}" }) { _, row ->
-                val shape = RoundedCornerShape(8.dp)
+                val shape = LiveTone.PanelShape
                 if (row.group < 0) {
                     val src = row.source.orEmpty()
                     val focused = headingAt == src
                     val isCollapsed = src in collapsed
                     val inSource = groups.filter { it.sourceId == src }
-                    val colors = liveCellColors(focused = focused, idle = Color.Transparent, idleText = NuvioTheme.colors.Secondary)
+                    val colors = liveCellColors(focused = focused, idle = Color.Transparent, idleText = NuvioTheme.colors.TextPrimary)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -788,8 +789,8 @@ private fun GroupsPanel(
                     ) {
                         LiveText(if (isCollapsed) "▸" else "▾", color = colors.text, size = osp(13f), modifier = Modifier.width(18.dp))
                         LiveText(
-                            (playlistNames[src] ?: "Playlist").uppercase(),
-                            color = colors.text, size = osp(12f), weight = FontWeight.Medium,
+                            playlistNames[src] ?: "Playlist",
+                            color = colors.text, size = osp(15f), weight = FontWeight.Medium,
                             modifier = Modifier.weight(1f), marquee = focused
                         )
                         LiveText(
@@ -807,7 +808,7 @@ private fun GroupsPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(orow(44f))
+                        .height(orow(38f))
                         .padding(horizontal = 12.dp, vertical = 2.dp)
                         .clip(shape)
                         .background(colors.background)
@@ -815,7 +816,7 @@ private fun GroupsPanel(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LiveText(g.title, color = colors.text, size = osp(16f), modifier = Modifier.weight(1f), marquee = headingAt == null && i == index)
+                    LiveText(g.title, color = colors.text, size = osp(15f), modifier = Modifier.weight(1f), marquee = headingAt == null && i == index)
                     if (showCounts) LiveText(g.count.toString(), color = NuvioTheme.colors.TextSecondary, size = osp(12f))
                 }
             }
@@ -828,7 +829,7 @@ private fun GroupsPanel(
 private fun SchedulePreview(channel: LiveChannel, list: List<EpgProgram>, now: Long, use24h: Boolean) {
     val liveIndex = list.indexOfFirst { now >= it.startMs && now < it.stopMs }
     val anchor = if (liveIndex >= 0) liveIndex else list.indexOfFirst { it.startMs >= now }.coerceAtLeast(0)
-    val shown = list.drop((anchor - 5).coerceAtLeast(0)).take(14)
+    val shown = list.drop((anchor - 2).coerceAtLeast(0)).take(13)
     Column(modifier = Modifier.width(320.dp).fillMaxHeight().background(PanelMid)) {
         PanelHeader {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -903,10 +904,10 @@ private fun SchedulePanel(
                         val isFocused = i == index
                         val colors = liveCellColors(
                             focused = isFocused && focused,
-                            idle = if (isFocused) Color.White.copy(alpha = 0.08f) else Color.Transparent,
+                            idle = if (isFocused) LiveTone.Raised else Color.Transparent,
                             idleText = if (past) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary
                         )
-                        val shape = RoundedCornerShape(8.dp)
+                        val shape = LiveTone.PanelShape
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -958,8 +959,8 @@ private fun DatesPanel(days: List<Long>, index: Int, focused: Boolean, today: Lo
         LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(days) { i, day ->
                 val isSelected = i == index
-                val colors = liveCellColors(focused = isSelected && focused, idle = if (isSelected) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-                val shape = RoundedCornerShape(8.dp)
+                val colors = liveCellColors(focused = isSelected && focused, idle = if (isSelected) LiveTone.Raised else Color.Transparent)
+                val shape = LiveTone.PanelShape
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1136,12 +1137,12 @@ private fun BackupFlyoutContent(
                 val p = programs[ch.key]?.firstOrNull { now >= it.startMs && now < it.stopMs }
                     ?: viewModel.currentProgram(ch.key)
                 val isFocused = i == index
-                val colors = liveCellColors(focused = isFocused, idle = if (ch.key == playingKey) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                val colors = liveCellColors(focused = isFocused, idle = if (ch.key == playingKey) LiveTone.Raised else Color.Transparent)
                 // On a solid highlight the accent-colored bits would disappear: make them white.
                 val onSolid = isFocused && LocalLiveSolidHighlight.current
                 val accent = if (onSolid) Color.White else NuvioTheme.colors.Secondary
                 val dim = if (onSolid) Color.White.copy(alpha = 0.8f) else NuvioTheme.colors.TextSecondary
-                val shape = RoundedCornerShape(8.dp)
+                val shape = LiveTone.PanelShape
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

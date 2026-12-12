@@ -1123,7 +1123,7 @@ private fun LiveTvGuideScreenBody(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0B0F12))
+                .background(LiveTone.Guide)
                 .padding(start = 80.dp)
                 .then(
                     if (menuStyle == LiveMenuStyle.MODERN_BLUR) Modifier.hazeSource(state = panelHaze)
@@ -1308,26 +1308,32 @@ private fun LiveTvGuideScreenBody(
                                 if (epgUnassignedOnly) "Unassigned channels"
                                 else guideDateTimeLabel(windowStart, settings.use24HourClock),
                                 color = NuvioTheme.colors.TextPrimary,
-                                size = (12f * guideScale(settings)).sp,
+                                size = (13f * guideScale(settings)).sp,
                                 weight = FontWeight.Medium
                             )
                         }
                         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
                             val w = maxWidth
-                            // The next day starts in view: a tag at midnight ("Tomorrow · Fri").
+                            // The next day starts in view: its name in the time at midnight
+                            // ("Sat 12:00 AM"), like every other time on the ruler.
                             val midnight = nextMidnight(windowStart)
-                            val showMidnight = midnight < windowStart + guideWindowMs(settings)
+                            // The clock at the right end keeps its own space: a time that would
+                            // run into it isn't shown.
+                            val clockRoom = 76.dp * guideScale(settings).coerceAtLeast(1f)
+                            val timeRoom = 58.dp * guideScale(settings).coerceAtLeast(1f)
                             for (i in 0 until (guideWindowMs(settings) / SLOT_MS).toInt()) {
                                 val t = windowStart + i * SLOT_MS
-                                if (showMidnight && t == midnight) continue
+                                val x = w * (i * SLOT_MS / guideWindowMs(settings).toFloat())
+                                if (i > 0 && x + timeRoom > w - clockRoom) continue
                                 LiveText(
-                                    text = formatDayClock(t, now, settings.use24HourClock),
+                                    text = if (t == midnight) formatDayClock(t, now, settings.use24HourClock)
+                                        else formatClock(t, settings.use24HourClock),
                                     modifier = Modifier
-                                        .offset(x = w * (i * SLOT_MS / guideWindowMs(settings).toFloat()))
+                                        .offset(x = x)
                                         .align(Alignment.CenterStart)
                                         .padding(start = 6.dp),
                                     color = NuvioTheme.colors.TextSecondary,
-                                    size = (12f * guideScale(settings)).sp
+                                    size = (13f * guideScale(settings)).sp
                                 )
                             }
                             // The current time at the right end (past the last time label).
@@ -1335,25 +1341,11 @@ private fun LiveTvGuideScreenBody(
                                 formatClock(now, settings.use24HourClock),
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(guideSurface())
-                                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                                    .padding(end = 24.dp),
                                 color = NuvioTheme.colors.TextPrimary,
-                                size = (14f * guideScale(settings)).sp,
+                                size = (13f * guideScale(settings)).sp,
                                 weight = FontWeight.Medium
                             )
-                            if (showMidnight) {
-                                val dayName = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(midnight))
-                                val isTomorrow = midnight - now in 0..(24 * 3_600_000L)
-                                LiveTag(
-                                    if (isTomorrow) "TOMORROW · ${dayName.uppercase()}" else dayName.uppercase(),
-                                    NuvioTheme.colors.FocusBackground,
-                                    NuvioTheme.colors.FocusRing,
-                                    Modifier
-                                        .offset(x = w * ((midnight - windowStart) / guideWindowMs(settings).toFloat()) + 4.dp)
-                                        .align(Alignment.CenterStart)
-                                )
-                            }
                         }
                     }
 
@@ -1736,18 +1728,11 @@ private fun LiveTvGuideScreenBody(
         )
         // Rounded corners for the preview. The video surface can't be clipped to a rounded
         // shape on most TVs, so its four corners are painted over in exactly what's behind
-        // them (the background and the theme glow), which looks the same.
+        // them, which looks the same.
         if (!fullscreen && pb != null && rb != null && pb.width > 1f) {
-            val bg = NuvioTheme.colors.Background
-            val backdropResolved = resolveBackdrop(settings.guideBackdrop)
-            val accent = NuvioTheme.colors.Secondary
-            val glowTop = NuvioTheme.colors.BackgroundElevated
-            val showGlow = settings.showProgramDetails || settings.showPreview
-            val glowH = with(density) { (if (settings.smallHeader) 150.dp else 220.dp).toPx() }
             val corner = with(density) { liveCorner().toPx() }
             val left = pb.left - rb.left
             val top = pb.top - rb.top
-            val rootW = rb.width
             with(density) {
                 androidx.compose.foundation.Canvas(
                     Modifier
@@ -1755,11 +1740,8 @@ private fun LiveTvGuideScreenBody(
                         .size(pb.width.toDp(), pb.height.toDp())
                         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 ) {
-                    // Exactly what's behind the window: the guide's freeform backdrop.
-                    translate(-left, -top) {
-                        drawGuideBackdrop(backdropResolved, rootW, rb.height)
-                        if (showGlow) drawThemeGlow(accent, glowTop, rootW, glowH)
-                    }
+                    // Exactly what's behind the window: the guide's page.
+                    drawRect(LiveTone.Guide)
                     // Cut the rounded window back out, leaving only the corners.
                     drawRoundRect(
                         color = Color.Black,
@@ -2558,16 +2540,15 @@ private fun GuideHeader(
                             LiveText(
                                 channel.number.toString(),
                                 color = NuvioTheme.colors.TextSecondary,
-                                size = 16.sp,
-                                weight = FontWeight.Medium
+                                size = 19.sp
                             )
                             Spacer(Modifier.width(10.dp))
                         }
                         LiveText(
                             text = p?.title?.let { titleMarks(it).title } ?: channel.name,
                             modifier = Modifier.weight(1f, fill = false),
-                            // TiviMate's big show title in the info band.
-                            size = 24.sp,
+                            // TiviMate's show title in the info band: 32 px on the same TV.
+                            size = 19.sp,
                             weight = FontWeight.Medium,
                             maxLines = 1,
                             marquee = true
@@ -2595,7 +2576,7 @@ private fun GuideHeader(
                         // The channel line that used to carry this is gone; the meta line owns it.
                         playlistName?.let { add(it) }
                     }.joinToString("  ·  ")
-                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = 12.sp)
+                    if (meta.isNotBlank()) LiveText(meta, color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                     if (GuideInfoPart.PROGRESS !in hid && now in block.startMs until block.stopMs) {
                         Spacer(Modifier.height(if (small) 4.dp else 6.dp))
                         ProgressBar(fraction = ((now - block.startMs).toFloat() / (block.stopMs - block.startMs).coerceAtLeast(1)).coerceIn(0f, 1f))
@@ -2606,7 +2587,7 @@ private fun GuideHeader(
                 val about = rememberChannelAbout(channel, p)
                 if (GuideInfoPart.DESCRIPTION !in hid && about != null) {
                     aboutLine(about).takeIf { it.isNotBlank() }?.let {
-                        LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 10.sp)
+                        LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                         Spacer(Modifier.height(if (small) 2.dp else 4.dp))
                     }
                 }
@@ -2614,7 +2595,7 @@ private fun GuideHeader(
                 // two on the standard one, however much room there was).
                 if (GuideInfoPart.DESCRIPTION in hid) Spacer(Modifier.weight(1f))
                 else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val textSize = 10.sp
+                    val textSize = 13.sp
                     val lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { textSize.toDp() } * 1.45f
                     val lines = (maxHeight / lineHeight).toInt().coerceIn(1, 8)
                     ScrollingDescription(
@@ -2762,7 +2743,7 @@ private fun GuideRow(
                     modifier = Modifier.width(gdp(9f * numberDigits + 4f)),
                     align = TextAlign.End,
                     color = if (channelFocused) cell.text else NuvioTheme.colors.TextSecondary,
-                    size = gsp(14f),
+                    size = gsp(13.5f),
                     weight = FontWeight.Medium
                 )
                 Spacer(Modifier.width(6.dp))
@@ -2776,9 +2757,8 @@ private fun GuideRow(
                     channel.name,
                     modifier = Modifier.weight(1f),
                     color = cell.text,
-                    // TiviMate's channel names are a step bigger than the programme titles, but
-                    // 15 sp lets the longer provider names fit in the wider names column.
-                    size = gsp(15f),
+                    // TiviMate's channel names, measured on the same TV: 22 px.
+                    size = gsp(13.5f),
                     weight = if (isPlaying) FontWeight.Medium else FontWeight.Normal,
                     // The row you're on scrolls a long name (also when the name itself has the highlight).
                     marquee = focusColumn != null || nameFocused || moving
@@ -2878,7 +2858,7 @@ private fun GuideRow(
                         // names also say what's on). Dim and italic: nothing's actually listed.
                         text = channel.name,
                         color = if (emptyRowFocused) emptyColors.text else NuvioTheme.colors.TextTertiary,
-                        fontSize = gsp(14f),
+                        fontSize = gsp(13f),
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         fontWeight = if (emptyRowFocused) FontWeight.Medium else FontWeight.Normal,
                         maxLines = 1
@@ -2965,7 +2945,7 @@ private fun GuideRow(
                     )
                 }
             }
-            if (strip.isNotEmpty()) GuideRowStrip(strip, titleSize = gsp(14f), smallSize = gsp(12f), dotSize = gdp(9f), iconSize = gdp(13f))
+            if (strip.isNotEmpty()) GuideRowStrip(strip, titleSize = gsp(13f), smallSize = gsp(12f), dotSize = gdp(9f), iconSize = gdp(13f))
             focusedShow?.invoke()
             // Highlight for an empty slot under the cursor.
             if (focusColumn != null && focusedBlock != null && focusedBlock.program == null && !emptyRowFocused) {
@@ -3059,7 +3039,7 @@ private fun ProgramBlock(
                     (if (continuesLeft) "‹ " else "") + title,
                     modifier = Modifier.weight(1f, fill = false),
                     color = colors.text,
-                    size = gsp(14f),
+                    size = gsp(13f),
                     marquee = focused
                 )
                 // Extras only where there's room, so short shows keep their title.
@@ -3567,7 +3547,7 @@ private fun GroupItem(
     // No tile of its own: the group sits on the page background, and only the group on
     // screen (or the focused one) is filled — TiviMate's selected 2D3B44, no outlines.
     val highlighted = focused || selected || moving
-    val background = if (highlighted) Color(0xFF2D3B44) else Color.Transparent
+    val background = if (highlighted) LiveTone.Selected else Color.Transparent
     val textColor = if (highlighted) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     Row(
         modifier = modifier
@@ -3593,7 +3573,7 @@ private fun GroupItem(
             group.title,
             modifier = Modifier.weight(1f),
             color = textColor,
-            size = gsp(14f),
+            size = gsp(15f),
             weight = if (highlighted) FontWeight.Medium else FontWeight.Normal,
             marquee = focused
         )
@@ -4359,18 +4339,18 @@ internal object GuideInfoPart {
 @Composable
 internal fun MenuHeader(title: String, first: Boolean = false) {
     LiveText(
-        title.uppercase(),
-        size = 11.sp,
+        title,
+        size = 12.sp,
         weight = FontWeight.Medium,
         color = NuvioTheme.colors.TextTertiary,
-        modifier = Modifier.padding(start = 14.dp, top = if (first) 0.dp else 12.dp, bottom = 2.dp)
+        modifier = Modifier.padding(start = 14.dp, top = if (first) 0.dp else 10.dp, bottom = 2.dp)
     )
 }
 
 @Composable
 internal fun MenuItem(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     LiveFocusRow(modifier = modifier.fillMaxWidth(), onClick = onClick) { f ->
-        LiveText(label, color = focusedTextColor(f), size = 16.sp)
+        LiveText(label, color = focusedTextColor(f), size = 15.sp)
     }
 }
 

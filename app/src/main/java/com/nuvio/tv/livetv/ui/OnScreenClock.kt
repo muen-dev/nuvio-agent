@@ -66,8 +66,8 @@ internal fun BoxScope.OnScreenClock(settings: LiveTvSettings, visible: Boolean) 
             .alpha(settings.clockOpacity.coerceIn(10, 100) / 100f)
             .then(
                 if (settings.clockBackground) Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clip(LiveTone.PanelShape)
+                    .background(LiveTone.Page.copy(alpha = 0.8f))
                     .padding(horizontal = 12.dp, vertical = 5.dp)
                 else Modifier
             )
