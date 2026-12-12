@@ -120,7 +120,8 @@ private enum class IntegrationSettingsSection {
     Debrid,
     Tmdb,
     MdbList,
-    AnimeSkip
+    AnimeSkip,
+    AgentApi
 }
 
 internal enum class SettingsSectionDestination {
@@ -1199,6 +1200,7 @@ private fun IntegrationSettingsContent(
     animeSkipFocusRequester: FocusRequester,
     autoFocusEnabled: Boolean
 ) {
+    val agentApiFocusRequester = remember { FocusRequester() }
     BackHandler(enabled = selectedSection != IntegrationSettingsSection.Hub) {
         onSelectSection(IntegrationSettingsSection.Hub)
     }
@@ -1209,6 +1211,7 @@ private fun IntegrationSettingsContent(
         IntegrationSettingsSection.Tmdb -> tmdbFocusRequester
         IntegrationSettingsSection.MdbList -> mdbListFocusRequester
         IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
+        IntegrationSettingsSection.AgentApi -> agentApiFocusRequester
     }
     val hubEntryTargetSection = hubReturnSection.takeIf {
         it != IntegrationSettingsSection.Hub
@@ -1222,6 +1225,7 @@ private fun IntegrationSettingsContent(
             IntegrationSettingsSection.Tmdb -> tmdbFocusRequester
             IntegrationSettingsSection.MdbList -> mdbListFocusRequester
             IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
+            IntegrationSettingsSection.AgentApi -> agentApiFocusRequester
         }
         runCatching { requester.requestFocus() }
     }
@@ -1300,6 +1304,19 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
+                            item(key = "integration_hub_agent_api") {
+                                SettingsActionRow(
+                                    title = stringResource(R.string.agent_api_title),
+                                    subtitle = stringResource(R.string.settings_agent_api_subtitle),
+                                    leadingIcon = Icons.Default.Link,
+                                    onClick = { onSelectSection(IntegrationSettingsSection.AgentApi) },
+                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.AgentApi) {
+                                        Modifier.focusRequester(hubEntryFocusRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                            }
                         }
                         SettingsVerticalScrollIndicators(state = integrationHubState)
                     }
@@ -1329,6 +1346,10 @@ private fun IntegrationSettingsContent(
             AnimeSkipSettingsContent(
                 initialFocusRequester = animeSkipFocusRequester
             )
+        }
+
+        IntegrationSettingsSection.AgentApi -> {
+            AgentApiSettingsContent(initialFocusRequester = agentApiFocusRequester)
         }
     }
 }

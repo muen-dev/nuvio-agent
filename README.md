@@ -29,17 +29,17 @@ The Nuvio player for movies and series from addons you install, with profiles, p
 
 - **Live TV**: M3U and Xtream Codes playlists, XMLTV guides, a TiviMate-style guide with a playlist and group panel, catch-up, recordings, favourites, a parental PIN.
 - **Sports**: scores and schedules, and which of *your own* channels show each game.
-- **Calendar**: new episodes of your shows and games in one list, plus movie releases if the build has a TMDB key.
+- **Calendar**: new episodes of your shows and games in one list, plus movie releases if you add a TMDB key.
 
 And what this fork adds:
 
 - **News**: free public news channels from the community-maintained [iptv-org](https://github.com/iptv-org/iptv) lists, fetched at runtime. They are not bundled, and they can go offline at any time.
-- **Agent API**: an optional HTTP API on your LAN (search, catalogs, streams, play, Live TV playlists, state) so a script or a voice assistant can drive the TV. Only in builds you make yourself with a token set. See [docs/agent-api.md](docs/agent-api.md).
+- **Agent API**: an optional HTTP API on your LAN (search, catalogs, streams, play, Live TV playlists, state) so a script or a voice assistant can drive the TV. It's off until you turn it on, and every TV makes its own key. See [docs/agent-api.md](docs/agent-api.md).
 - **Smaller, quieter defaults**: no update checks and no crash reporting (see [Privacy](#privacy)).
 
 ## What works in which build
 
-Some services only work if their app key is added when the app is built. You can't add these keys later in the app. "Prebuilt APK" means a download from this repository's [Releases](https://github.com/muen-dev/nuvio-agent/releases) page.
+Some services only work if their app key is added when the app is built. You can't add those keys later in the app; TMDB and MDBList are the exceptions. "Prebuilt APK" means a download from this repository's [Releases](https://github.com/muen-dev/nuvio-agent/releases) page.
 
 | Feature | Prebuilt APK | Your own build |
 |---|---|---|
@@ -49,14 +49,14 @@ Some services only work if their app key is added when the app is built. You can
 | Movies and series from addons you install | Yes | Yes |
 | MDBList ratings | Yes, with your MDBList API key | Yes, with your MDBList API key |
 | Nuvio account sign-in and synced profiles | Yes | Needs `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` |
-| TMDB artwork and details, movie release dates in Calendar | No | Needs `TMDB_API_KEY` |
+| TMDB cast and director pages, artwork, details, and movie release dates in Calendar | Yes, with your TMDB API key | Yes, with your TMDB API key (in the app or as `TMDB_API_KEY`) |
 | Trakt (watch history and lists) | No | Needs `TRAKT_CLIENT_ID` and `TRAKT_CLIENT_SECRET` |
 | Simkl (watch tracking, similar to Trakt) | No | Needs `SIMKL_CLIENT_ID` |
 | MDBList sign-in (watch history sync) | No | Needs `MDBLIST_CLIENT_ID` |
 | Linking a Torbox account directly (experimental) | Yes | Yes |
 | Linking a Premiumize account directly (experimental) | No | Needs `PREMIUMIZE_CLIENT_ID` |
 | Google Drive backup | No | Needs `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` |
-| Agent API | No | Needs `AGENT_API_TOKEN` |
+| Agent API | Yes, once you turn it on | Yes, once you turn it on |
 | Dolby Vision Profile 7 conversion | No | On if you start from `local.example.properties` |
 | Automatic updates | No | No |
 
@@ -138,8 +138,9 @@ Then fill in the four `NUVIO_RELEASE_*` lines in `local.properties` (the path is
 1. **Sign in or skip.** Sign in with your Nuvio account to bring over your profiles, or choose **Continue without account**. If you built the app without the Nuvio account settings, this screen shows "QR unavailable"; that's expected, so continue without an account. Then pick a layout.
 2. **Live TV**: in Settings → Live TV, add your provider's M3U playlist or Xtream Codes login, and a TV guide (EPG) source if you have one. **Add From Your Phone** lets you paste them on your phone instead of typing with the remote.
 3. **Movies and series**: in Settings → Addons, add your own Stremio-compatible addon URLs (for example `<your-stremio-addon-url>/manifest.json`).
-4. **Other accounts**: connect the ones your build supports in Settings. See [What works in which build](#what-works-in-which-build).
-5. **Agent API** (your own builds only): set `AGENT_API_TOKEN` in `local.properties` before building, then send `Authorization: Bearer <your-token>` to `http://<tv-ip>:<AGENT_API_PORT>/v1/health`.
+4. **TMDB** (optional): in Settings → Integrations → TMDB, add a free [TMDB API key](https://www.themoviedb.org/settings/api) for cast and director pages, artwork and details.
+5. **Other accounts**: connect the ones your build supports in Settings. See [What works in which build](#what-works-in-which-build).
+6. **Agent API** (optional): turn it on in Settings → Integrations → Agent API, then scan the code with your phone to copy the address and key. See [docs/agent-api.md](docs/agent-api.md).
 
 **Where do I get playlists?** From your own IPTV provider, or from the public, legal lists maintained by [iptv-org](https://github.com/iptv-org/iptv). This project does not provide, recommend or link to any other sources.
 
@@ -154,14 +155,14 @@ Nothing is sent anywhere by this project's authors. The app talks to these servi
 | Your IPTV provider, addons, debrid | when you add and use them | whatever those services normally receive |
 | [iptv-org](https://iptv-org.github.io) (GitHub Pages) | opening News; channel logos | ordinary web requests |
 | Cinemeta, OpenSubtitles (the two default addons) | browsing titles; looking up subtitles | ordinary web requests, including the title you're viewing |
-| TMDB, YouTube | artwork, metadata, trailers (most of it only in builds with a `TMDB_API_KEY`) | ordinary web requests |
+| TMDB, YouTube | artwork, metadata, trailers (most of it only with a TMDB key) | ordinary web requests |
 | ESPN, TheSportsDB, MLB, HockeyTech, TVmaze, sporting-events.org | Sports and Calendar | ordinary web requests |
 | Torbox, MDBList, Trakt, Simkl, Premiumize | only if you connect them, in builds that support them | what those services need for sync |
 | Nuvio's account server (`nuvio.tv`, run by NuvioMedia) | only if you sign in to a Nuvio account | your Nuvio sign-in and sync data, as in official Nuvio |
 | Google Drive | only if you connect it (and set your own OAuth client) | your Live TV backup |
 | cutt.ly | only when you enter a plugin short code | the short code |
 | Sentry | **never, unless you set your own `SENTRY_DSN`** at build time | crash reports without personal data, screenshots or view hierarchy |
-| Agent API | **off unless you set `AGENT_API_TOKEN`** | listens on your LAN only; every request needs the token |
+| Agent API | **off until you turn it on** | listens on your LAN only; every request needs that TV's key |
 
 Not included: Nuvio + IPTV's built-in VPN (use your own VPN app if you want one), in-app update checks, and Nuvio + IPTV's "Setup Sync" service, so your Live TV setup doesn't sync with that app. If you run your own sync service, set `LIVETV_CLOUD_URL` when you build.
 

@@ -14,5 +14,5 @@ Out of scope here (please report upstream): issues that also exist in [NuvioTV](
 
 ## Good to know
 
-- The Agent API is off unless `AGENT_API_TOKEN` is set at build time, listens on your LAN, and requires the token on every request except `/v1/health`.
+- The Agent API is off until the owner turns it on in Settings. It listens on your LAN and requires that TV's own random key on every request except `/v1/health` and `/pair` (a fixed page that contains no key).
 - Signing keys, `local.properties` and tokens must never be committed. If you find one in this repository or its history, report it privately as above.

@@ -8,6 +8,10 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TmdbApi {
+
+    /** The cheapest call that needs a valid key: used to check one before saving it. */
+    @GET("configuration")
+    suspend fun getConfiguration(@Query("api_key") apiKey: String): Response<okhttp3.ResponseBody>
     
     @GET("find/{external_id}")
     suspend fun findByExternalId(

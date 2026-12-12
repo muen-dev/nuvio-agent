@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import com.nuvio.tv.R
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.core.tmdb.TmdbKeyResult
 import com.nuvio.tv.data.local.AVAILABLE_TMDB_LANGUAGES
 import com.nuvio.tv.data.local.displayName
 
@@ -54,6 +55,8 @@ fun TmdbSettingsContent(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showKeyDialog by remember { mutableStateOf(false) }
+    val addedKey by viewModel.addedKey.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -91,6 +94,18 @@ fun TmdbSettingsContent(
                                 } else {
                                     Modifier
                                 })
+                    )
+                }
+
+                item(key = "tmdb_api_key") {
+                    SettingsActionRow(
+                        title = stringResource(R.string.tmdb_key_title),
+                        subtitle = stringResource(R.string.tmdb_key_subtitle),
+                        value = maskApiKey(
+                            addedKey,
+                            stringResource(if (viewModel.hasBuiltInKey) R.string.tmdb_key_built_in else R.string.tmdb_key_not_set)
+                        ),
+                        onClick = { showKeyDialog = true }
                     )
                 }
 
@@ -256,6 +271,10 @@ fun TmdbSettingsContent(
         }
     }
 
+    if (showKeyDialog) {
+        TmdbKeyDialog(viewModel = viewModel, currentValue = addedKey, onDismiss = { showKeyDialog = false })
+    }
+
     if (showLanguageDialog) {
         LanguageSelectionDialog(
             title = stringResource(R.string.tmdb_language_dialog_title),
@@ -268,4 +287,32 @@ fun TmdbSettingsContent(
             onDismiss = { showLanguageDialog = false }
         )
     }
+}
+
+@Composable
+private fun TmdbKeyDialog(viewModel: TmdbSettingsViewModel, currentValue: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val checking by viewModel.checkingKey.collectAsStateWithLifecycle()
+    ApiKeyDialog(
+        title = stringResource(R.string.tmdb_key_dialog_title),
+        subtitle = stringResource(R.string.tmdb_key_dialog_subtitle),
+        // The saved key is never shown in full: a TV screen is easy to photograph or share.
+        placeholder = maskApiKey(currentValue, stringResource(R.string.tmdb_key_placeholder)),
+        currentValue = "",
+        saving = checking,
+        onSave = { value ->
+            if (value.isBlank()) onDismiss() else viewModel.saveKey(value) { result ->
+                val problem = when (result) {
+                    TmdbKeyResult.SAVED -> null
+                    TmdbKeyResult.REJECTED -> R.string.tmdb_key_rejected
+                    TmdbKeyResult.READ_TOKEN -> R.string.tmdb_key_read_token
+                    TmdbKeyResult.UNREACHABLE -> R.string.tmdb_key_unreachable
+                }
+                if (problem == null) onDismiss()
+                else android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
+            }
+        },
+        onClear = { viewModel.removeKey(); onDismiss() },
+        onDismiss = onDismiss
+    )
 }

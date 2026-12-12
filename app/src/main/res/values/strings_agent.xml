@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_api_title">Agent API</string>
+    <string name="agent_api_subtitle">Let a script or assistant on your network control this TV.</string>
+    <string name="agent_api_enable_title">Allow control from your network</string>
+    <string name="agent_api_enable_subtitle">Anything with this TV\'s key can search, play, and change addons and playlists. Use it only on a network you trust.</string>
+    <string name="agent_api_new_key_title">Make a new key</string>
+    <string name="agent_api_new_key_subtitle">Disconnects everything that uses the current key.</string>
+    <string name="agent_api_scan">Scan with your phone to copy the connection details.</string>
+    <string name="agent_api_address">Address</string>
+    <string name="agent_api_key">Key</string>
+    <string name="agent_api_qr_description">QR code for connecting to this TV</string>
+    <string name="agent_api_no_network">This TV isn\'t connected to a network. Connect it, then open this page again.</string>
+    <string name="agent_api_port_busy">Couldn\'t start because another app is using port %1$d. Close that app, then turn this off and on again.</string>
+    <string name="settings_agent_api_subtitle">Control this TV from a script or assistant</string>
+    <string name="tmdb_key_title">TMDB API key</string>
+    <string name="tmdb_key_subtitle">Needed for cast and director pages, artwork and details. Free with a TMDB account.</string>
+    <string name="tmdb_key_not_set">Not set</string>
+    <string name="tmdb_key_built_in">Built in</string>
+    <string name="tmdb_key_dialog_title">TMDB API key</string>
+    <string name="tmdb_key_dialog_subtitle">Create one at themoviedb.org under Settings → API, and enter the shorter “API Key”. To paste it from your phone instead, turn on Agent API in Integrations and scan its code. Plugins you install can use this key too.</string>
+    <string name="tmdb_key_placeholder">32 letters and numbers</string>
+    <string name="tmdb_key_rejected">TMDB didn\'t accept that key. Check it and try again.</string>
+    <string name="tmdb_key_read_token">That\'s the long Read Access Token. Enter the shorter “API Key” from the same page.</string>
+    <string name="tmdb_key_unreachable">Couldn\'t reach TMDB to check the key. Try again in a moment.</string>
+</resources>

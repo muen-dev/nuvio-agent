@@ -2,6 +2,10 @@ package com.nuvio.tv.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.core.tmdb.TmdbKey
+import com.nuvio.tv.core.tmdb.TmdbKeyManager
+import com.nuvio.tv.core.tmdb.TmdbKeyResult
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.local.ContinueWatchingEnrichmentCache
 import com.nuvio.tv.data.trailer.TrailerService
@@ -21,7 +25,8 @@ class TmdbSettingsViewModel @Inject constructor(
     private val dataStore: TmdbSettingsDataStore,
     private val trailerService: TrailerService,
     private val metaRepository: MetaRepository,
-    private val cwEnrichmentCache: ContinueWatchingEnrichmentCache
+    private val cwEnrichmentCache: ContinueWatchingEnrichmentCache,
+    private val keys: TmdbKeyManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TmdbSettingsUiState())
@@ -34,6 +39,25 @@ class TmdbSettingsViewModel @Inject constructor(
             }
         }
     }
+
+    /** The key added on this TV; blank when there is none. */
+    val addedKey: StateFlow<String> = TmdbKey.added
+    val hasBuiltInKey: Boolean = BuildConfig.TMDB_API_KEY.isNotBlank()
+
+    private val _checkingKey = MutableStateFlow(false)
+    val checkingKey: StateFlow<Boolean> = _checkingKey.asStateFlow()
+
+    fun saveKey(value: String, onResult: (TmdbKeyResult) -> Unit) {
+        if (_checkingKey.value) return
+        viewModelScope.launch {
+            _checkingKey.value = true
+            val result = try { keys.save(value) } finally { _checkingKey.value = false }
+            if (result == TmdbKeyResult.SAVED) trailerService.clearCache()
+            onResult(result)
+        }
+    }
+
+    fun removeKey() = keys.remove()
 
     fun onEvent(event: TmdbSettingsEvent) {
         when (event) {

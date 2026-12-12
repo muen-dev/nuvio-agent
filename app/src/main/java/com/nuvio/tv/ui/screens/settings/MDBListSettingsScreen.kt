@@ -182,10 +182,6 @@ private fun MDBListApiKeyDialog(
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var value by remember(currentValue) { mutableStateOf(currentValue) }
-    var isInputFocused by remember { mutableStateOf(false) }
-    val inputFocusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
     val validating by viewModel.validating.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val invalidApiKeyMsg = stringResource(R.string.mdblist_invalid_api_key)
@@ -196,10 +192,39 @@ private fun MDBListApiKeyDialog(
         }
     }
 
-    NuvioDialog(
-        onDismiss = onDismiss,
+    ApiKeyDialog(
         title = stringResource(R.string.mdblist_dialog_title),
         subtitle = stringResource(R.string.mdblist_ratings_key_override_subtitle),
+        placeholder = stringResource(R.string.mdblist_dialog_placeholder),
+        currentValue = currentValue,
+        saving = validating,
+        onSave = { viewModel.validateAndSaveApiKey(it, onSaved) },
+        onClear = onClear,
+        onDismiss = onDismiss
+    )
+}
+
+/** Asks for an API key with the remote: a text field with Cancel, Clear and Save. */
+@Composable
+internal fun ApiKeyDialog(
+    title: String,
+    subtitle: String,
+    placeholder: String,
+    currentValue: String,
+    saving: Boolean,
+    onSave: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var value by remember(currentValue) { mutableStateOf(currentValue) }
+    var isInputFocused by remember { mutableStateOf(false) }
+    val inputFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    NuvioDialog(
+        onDismiss = onDismiss,
+        title = title,
+        subtitle = subtitle,
         width = 700.dp
     ) {
         Card(
@@ -249,7 +274,7 @@ private fun MDBListApiKeyDialog(
                     decorationBox = { innerTextField ->
                         if (value.isBlank()) {
                             Text(
-                                text = stringResource(R.string.mdblist_dialog_placeholder),
+                                text = placeholder,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = NuvioTheme.colors.TextTertiary
                             )
@@ -285,19 +310,19 @@ private fun MDBListApiKeyDialog(
             }
             Spacer(modifier = Modifier.width(NuvioTheme.spacing.sm))
             Button(
-                onClick = { if (!validating) viewModel.validateAndSaveApiKey(value, onSaved) },
+                onClick = { if (!saving) onSave(value) },
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
                     contentColor = NuvioTheme.colors.TextPrimary
                 )
             ) {
-                Text(if (validating) stringResource(R.string.action_saving) else stringResource(R.string.action_save))
+                Text(if (saving) stringResource(R.string.action_saving) else stringResource(R.string.action_save))
             }
         }
     }
 }
 
-private fun maskApiKey(key: String, notSetLabel: String): String {
+internal fun maskApiKey(key: String, notSetLabel: String): String {
     val trimmed = key.trim()
     if (trimmed.isBlank()) return notSetLabel
     return if (trimmed.length <= 4) "••••" else "••••••${trimmed.takeLast(4)}"

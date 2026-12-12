@@ -571,10 +571,10 @@ class LiveTvPosterResolver @Inject constructor(
 
     /**
      * Of the TV shows and movies on TMDB named exactly [query], the one with the most votes
-     * (remembered per name). Uses the TMDB key the app is built with; none, no answer.
+     * (remembered per name). Needs a TMDB key; none, no answer.
      */
     private suspend fun tmdbFavourite(query: String): TmdbFavourite? {
-        val key = com.nuvio.tv.BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbKey.current
         if (key.isBlank()) return null
         val wanted = normalize(query)
         tmdbFavourites[wanted]?.let { return it }
@@ -617,7 +617,7 @@ class LiveTvPosterResolver @Inject constructor(
      * is the episode's, so it doesn't count for shows).
      */
     private suspend fun tmdbPoster(query: String, hint: TypeHint?, year: Int?): String? {
-        val key = com.nuvio.tv.BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbKey.current
         if (key.isBlank()) return null
         val wanted = normalize(query)
         if (wanted.length < 2) return null

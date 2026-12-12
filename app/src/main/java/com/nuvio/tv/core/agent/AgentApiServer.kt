@@ -6,7 +6,12 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.R
 import com.nuvio.tv.core.network.NetworkResult
+import com.nuvio.tv.core.tmdb.TmdbKey
+import com.nuvio.tv.core.tmdb.TmdbKeyManager
+import com.nuvio.tv.core.tmdb.TmdbKeyResult
+import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.domain.model.Addon
 import com.nuvio.tv.domain.model.AddonStreams
 import com.nuvio.tv.domain.model.Stream
@@ -22,22 +27,32 @@ import com.nuvio.tv.livetv.model.LiveTvSettings
 import com.nuvio.tv.livetv.model.PlaylistSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import fi.iki.elonen.NanoHTTPD
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+
+enum class AgentApiStatus { OFF, LISTENING, FAILED }
 
 /**
  * Agent control plane for Nuvio Agent.
  *
- * Always-on HTTP server inside the app process. It exists so an agent can install private
+ * HTTP server inside the app process, running only while the owner has it turned on in Settings
+ * (see [AgentAccess]). It exists so an agent can install private
  * Stremio addons, resolve catalogs/streams and start playback without D-pad input or screenshots.
  * The UI stays the owner of navigation: commands are queued in [AgentRuntime] and executed by
  * MainActivity, so the API mirrors the app instead of shadowing it.
@@ -50,27 +65,44 @@ class AgentApiServer @Inject constructor(
     private val metaRepository: MetaRepository,
     private val streamRepository: StreamRepository,
     private val liveTvRepository: LiveTvRepository,
-    private val liveTvPreferences: LiveTvPreferences
+    private val liveTvPreferences: LiveTvPreferences,
+    private val access: AgentAccess,
+    private val tmdbKeys: TmdbKeyManager,
+    private val tmdbSettings: TmdbSettingsDataStore
 ) : NanoHTTPD(BuildConfig.AGENT_API_PORT) {
 
     private val gson = Gson()
-    private val token = BuildConfig.AGENT_API_TOKEN
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _status = MutableStateFlow(AgentApiStatus.OFF)
+    val status: StateFlow<AgentApiStatus> = _status.asStateFlow()
 
     @Volatile
     private var started = false
 
+    /** Follows the owner's switch in Settings from now on. Called once when the app starts. */
     fun startServer() {
         if (started) return
-        if (token.isBlank()) {
-            Log.i(TAG, "AGENT_API_TOKEN is empty; agent API disabled")
-            return
+        started = true
+        scope.launch {
+            access.state.map { it.enabled }.distinctUntilChanged().collect { on -> if (on) listen() else close() }
         }
+    }
+
+    private fun close() {
+        if (_status.value == AgentApiStatus.OFF) return
+        stop()
+        _status.value = AgentApiStatus.OFF
+        Log.i(TAG, "Agent API off")
+    }
+
+    private fun listen() {
         try {
             start(SOCKET_READ_TIMEOUT, true)
-            started = true
+            _status.value = AgentApiStatus.LISTENING
             Log.i(TAG, "Agent API listening on :${BuildConfig.AGENT_API_PORT} (package ${context.packageName})")
         } catch (t: Throwable) {
             Log.e(TAG, "Agent API failed to start on :${BuildConfig.AGENT_API_PORT}", t)
+            _status.value = AgentApiStatus.FAILED
         }
     }
 
@@ -91,13 +123,14 @@ class AgentApiServer @Inject constructor(
     private fun route(session: IHTTPSession): Response {
         val uri = session.uri.trimEnd('/').ifBlank { "/" }
         if (uri == "/v1/health") return health()
+        if (uri == "/pair" && session.method == Method.GET) return pairPage()
 
         if (!authorized(session)) {
             return error(
                 Response.Status.UNAUTHORIZED,
                 "unauthorized",
                 "Missing or invalid bearer token",
-                remedy = "Send Authorization: Bearer <AGENT_API_TOKEN>"
+                remedy = "Send Authorization: Bearer <key>. The key is on the TV under Settings > Integrations > Agent API"
             )
         }
 
@@ -124,6 +157,9 @@ class AgentApiServer @Inject constructor(
             session.method == Method.GET && uri == "/v1/livetv/report" -> liveTvReport()
             session.method == Method.GET && uri == "/v1/livetv/name-editor" -> liveTvNameEditor()
             session.method == Method.POST && uri == "/v1/livetv/name-editor" -> setLiveTvNameEditor(session)
+            session.method == Method.GET && uri == "/v1/tmdb" -> tmdbStatus()
+            session.method == Method.POST && uri == "/v1/tmdb" -> setTmdbKey(session)
+            session.method == Method.DELETE && uri == "/v1/tmdb" -> removeTmdbKey()
             session.method == Method.POST && uri == "/v1/play" -> play(session)
             session.method == Method.GET && uri == "/v1/events" -> events(session)
             else -> error(Response.Status.NOT_FOUND, "not_found", "No route for $uri")
@@ -138,8 +174,7 @@ class AgentApiServer @Inject constructor(
             header.startsWith("Bearer ", ignoreCase = true) -> header.substring(7).trim()
             else -> header.trim()
         }
-        if (provided.isBlank()) return false
-        return MessageDigest.isEqual(provided.toByteArray(), token.toByteArray())
+        return access.accepts(provided)
     }
 
     // ---------------------------------------------------------------- routes
@@ -164,6 +199,45 @@ class AgentApiServer @Inject constructor(
             "server_time" to System.currentTimeMillis()
         )
     )
+
+    private fun pairPage(): Response =
+        newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", AgentPairPage.HTML).apply {
+            addHeader("Content-Security-Policy", AgentPairPage.CSP)
+            addHeader("Cache-Control", "no-store")
+            addHeader("Referrer-Policy", "no-referrer")
+        }
+
+    // The key itself is never sent back: only whether there is one and where it came from.
+    private fun tmdbStatus(): Response = json(
+        Response.Status.OK,
+        mapOf(
+            "configured" to TmdbKey.current.isNotBlank(),
+            "source" to when {
+                TmdbKey.added.value.isNotBlank() -> "tv"
+                TmdbKey.isBuiltIn -> "build"
+                else -> "none"
+            },
+            "enabled" to tmdbSettings.settings.value.enabled
+        )
+    )
+
+    private fun setTmdbKey(session: IHTTPSession): Response = runBlocking(Dispatchers.IO) {
+        val key = parseBody(session)["key"]?.trim().orEmpty()
+        if (key.isBlank()) {
+            return@runBlocking error(Response.Status.BAD_REQUEST, "missing_key", "Enter a TMDB API key", remedy = "POST {\"key\":\"<TMDB API key>\"}")
+        }
+        when (tmdbKeys.save(key)) {
+            TmdbKeyResult.SAVED -> json(Response.Status.OK, mapOf("saved" to true))
+            TmdbKeyResult.REJECTED -> error(Response.Status.BAD_REQUEST, "invalid_tmdb_key", context.getString(R.string.tmdb_key_rejected))
+            TmdbKeyResult.READ_TOKEN -> error(Response.Status.BAD_REQUEST, "tmdb_read_token", context.getString(R.string.tmdb_key_read_token))
+            TmdbKeyResult.UNREACHABLE -> error(Response.Status.INTERNAL_ERROR, "tmdb_unreachable", context.getString(R.string.tmdb_key_unreachable), retryable = true)
+        }
+    }
+
+    private fun removeTmdbKey(): Response {
+        tmdbKeys.remove()
+        return json(Response.Status.OK, mapOf("removed" to true))
+    }
 
     private fun state(): Response = runBlocking(Dispatchers.IO) {
         val addons = runCatching { addonRepository.getInstalledAddons().first() }.getOrDefault(emptyList())

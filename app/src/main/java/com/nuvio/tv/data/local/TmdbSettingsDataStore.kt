@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.nuvio.tv.core.profile.ProfileManager
+import com.nuvio.tv.core.tmdb.TmdbKey
 import com.nuvio.tv.domain.model.TmdbSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,8 +12,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,13 +50,13 @@ class TmdbSettingsDataStore @Inject constructor(
     private val useCollectionsKey = booleanPreferencesKey("tmdb_use_collections")
 
     val settings: StateFlow<TmdbSettings> = profileManager.activeProfileId.flatMapLatest { pid ->
-        factory.get(pid, FEATURE).data.map { prefs ->
+        factory.get(pid, FEATURE).data.combine(TmdbKey.added) { prefs, _ ->
             TmdbSettings(
-                // Agent build: a compiled-in TMDB key turns enrichment on unless the user
+                // Agent build: a TMDB key (added on this TV or compiled in) turns enrichment on unless the user
                 // has explicitly toggled it on this profile.
                 enabled = when {
                     prefs[enabledUserSetKey] == true -> prefs[enabledKey] ?: false
-                    com.nuvio.tv.BuildConfig.TMDB_API_KEY.isNotBlank() -> true
+                    TmdbKey.current.isNotBlank() -> true
                     else -> prefs[enabledKey] ?: false
                 },
                 modernHomeEnabled = prefs[modernHomeEnabledKey] ?: false,

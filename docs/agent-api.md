@@ -4,19 +4,25 @@ An optional HTTP API inside the app, so a script or an assistant on your network
 
 ## Turning it on
 
-The API is **off by default**. Set a long random token in `local.properties` before you build:
+The API is **off by default**. On the TV, open **Settings → Integrations → Agent API** and turn on **Allow control from your network**. The TV makes its own random key and shows it with the address and a QR code.
+
+Scan the code with a phone on the same network to open a page where you can copy the details and, if you like, paste a TMDB key instead of typing it with the remote. The key is in the part of the link after `#`, which browsers don't send, and the page removes it from the address bar.
+
+Every request except `GET /v1/health` and `GET /pair` needs `Authorization: Bearer <key>`:
+
+```bash
+curl -s -H "Authorization: Bearer $NUVIO_AGENT_KEY" http://<tv-ip>:8899/v1/state
+```
+
+Treat the key like a password: anyone on your network who has it can control the app. Requests, including provider logins (Xtream, Stalker) and the key, travel over plain HTTP, so only use the API on a network you trust. **Make a new key** locks out everything that used the old one, and turning the switch off stops the server.
+
+### Setting it at build time
+
+If you build the app yourself, you can also set a token in `local.properties`. The API then starts turned on and accepts that token as well as the TV's own key. The token is compiled into the APK, so don't share an APK built this way.
 
 ```properties
 AGENT_API_TOKEN=<a long random value, e.g. from `openssl rand -hex 24`>
 AGENT_API_PORT=8899
-```
-
-The token is compiled into your APK. Requests can carry provider logins (Xtream, Stalker) in plain HTTP on your LAN, so only use the API on a network you trust. Anyone on your network who knows it can control the app, so treat it like a password, and do not share an APK built with it.
-
-Every request except `GET /v1/health` needs `Authorization: Bearer <your-token>`:
-
-```bash
-curl -s -H "Authorization: Bearer $NUVIO_AGENT_TOKEN" http://<tv-ip>:8899/v1/state
 ```
 
 ## Routes
@@ -46,8 +52,13 @@ curl -s -H "Authorization: Bearer $NUVIO_AGENT_TOKEN" http://<tv-ip>:8899/v1/sta
 | `GET /v1/livetv/report` | the Live TV start-up report (guide and channel load diagnostics) |
 | `GET /v1/livetv/name-editor` | channel-name cleanup settings |
 | `POST /v1/livetv/name-editor` | `{"prefixes":["US","UK"],"suffixes":["HD"]}`; an empty list turns it off |
+| `GET /v1/tmdb` | whether there is a TMDB key and where it came from (`tv`, `build` or `none`); never the key itself |
+| `POST /v1/tmdb` | `{"key":"<TMDB API key>"}`: checks it with TMDB, saves it and turns TMDB on |
+| `DELETE /v1/tmdb` | remove the key added on this TV |
 | `POST /v1/play` | `{"url": "..."}` or `{"type","id","stream_index"}`: queues playback, answers `202 Accepted` |
 | `GET /v1/events` | `?since=N&wait=25`: long-poll on `state_rev` |
+
+Send JSON bodies with `Content-Type: application/json`.
 
 Errors are `{"error": {"code", "message", "retryable", "remedy"}}`.
 
