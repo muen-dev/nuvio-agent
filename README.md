@@ -45,7 +45,7 @@ Some services only work if their app key is added when the app is built. You can
 | Feature | Prebuilt APK | Your own build |
 |---|---|---|
 | Live TV, News, VPN | Yes | Yes |
-| Sports | Yes, but ESPN may refuse requests (see below) | Same |
+| Sports, for leagues ESPN covers | Yes, but usually not over a VPN (see below) | Same |
 | Trailers, when your addons provide them | Yes | Yes |
 | Movies and series from addons you install | Yes | Yes |
 | MDBList ratings | Yes, with your MDBList API key | Yes, with your MDBList API key |
@@ -63,7 +63,7 @@ Some services only work if their app key is added when the app is built. You can
 
 The table covers what's built into the app. Addons are separate: if you install an addon that provides TMDB details or lists, for example, it works in any build.
 
-**Known issue:** ESPN, the main source for Sports, can refuse this version's requests. When that happens, teams and scores don't load. Nuvio + IPTV has since fixed this, but the fix isn't in this fork yet.
+**Sports and VPNs:** ESPN, the main source for Sports, refuses requests from many VPN addresses. If teams and scores don't load, turn the VPN off. Some leagues ESPN doesn't cover are missing too, because Nuvio + IPTV now keeps those files for its own builds.
 
 Without a Nuvio account, profiles still work but stay on that TV. Debrid services are usually set up in your addon, not in this app. The two direct links in the table are optional, and nothing is connected until you sign in.
 
