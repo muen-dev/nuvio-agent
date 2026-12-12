@@ -384,7 +384,7 @@ internal fun LiveTvSettingsContent(
         }
         if (hub) LiveTabRow(selected = tab, first = initialFocusRequester, onSelect = { tab = it })
         androidx.compose.runtime.key(page) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalLiveFlat provides flat, LocalGuideSettingsLook provides (page != LiveTvPage.ON_DEMAND)) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLiveFlat provides flat) {
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val settleScope = androidx.compose.runtime.rememberCoroutineScope()
         val hiddenTop = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
@@ -2851,15 +2851,7 @@ private fun LiveSection(
         Column(
             if (focusFirst != null) Modifier.focusRequester(focusFirst).focusGroup() else Modifier
         ) {
-            SettingsGroupCard {
-                Column(Modifier.padding(start = ROW_INSET, top = 12.dp, end = ROW_INSET, bottom = 6.dp)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                        color = NuvioTheme.colors.TextPrimary
-                    )
-                    Text(text = summary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp), color = NuvioTheme.colors.TextSecondary)
-                }
+            SettingsGroupCard(title = title, subtitle = summary) {
                 content()
             }
         }

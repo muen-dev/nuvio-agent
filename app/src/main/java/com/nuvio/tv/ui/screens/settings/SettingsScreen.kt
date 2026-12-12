@@ -240,8 +240,6 @@ internal fun SettingsScreen(
 
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
-    // The harness page (styles.css .settings) is the default/CLASSIC style only. ZEN and HORIZON
-    // keep the shell they had.
     val isClassicStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
     var selectedCategory by rememberSaveable {
         mutableStateOf(
@@ -446,21 +444,17 @@ internal fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             .padding(
-                // Harness: the page starts right after the app rail (72 px there, the 72 dp
-                // compact rail here) with no outer card and no other inset; the category column
-                // and the pane carry their own padding (styles.css .set-rail / .set-pane).
-                // CLASSIC only: ZEN and HORIZON keep the shell they had.
-                start = if (isClassicStyle) 72.dp else NuvioTheme.spacing.xxl + 24.dp,
-                end = if (isClassicStyle) 0.dp else NuvioTheme.spacing.xxl,
-                top = if (isClassicStyle) 0.dp else if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
-                bottom = if (isClassicStyle) 0.dp else NuvioTheme.spacing.xl
+                // Nuvio's own page inset, after the menu that stays on screen.
+                start = NuvioTheme.spacing.xxl +
+                    com.nuvio.tv.ui.theme.NuvioComponents.tokens.sidebar.legacyCollapsedWidth,
+                end = NuvioTheme.spacing.xxl,
+                top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
+                bottom = NuvioTheme.spacing.xl
             )
     ) {
         SettingsWorkspaceSurface(
             modifier = Modifier
-                .fillMaxSize(),
-            // Harness: no rounded container behind Settings in the default style.
-            classicContainer = !isClassicStyle
+                .fillMaxSize()
         ) {
 
             val onSectionClick: (SettingsSectionSpec) -> Unit = { section ->
@@ -710,46 +704,15 @@ internal fun SettingsScreen(
                     }
                 }
             } else {
-            val columnDividerColor = NuvioTheme.colors.Border
             Row(
                 modifier = Modifier.fillMaxSize(),
-                // Harness .set-pane starts at the column's edge; the pane carries its own 20 dp
-                // start padding. ZEN keeps the wider gap it had.
-                horizontalArrangement = Arrangement.spacedBy(
-                    if (isClassicStyle) 0.dp else NuvioTheme.spacing.lg
-                )
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
             ) {
                 Box(
                     modifier = Modifier
-                        .width(if (isClassicStyle) 210.dp else 220.dp)
+                        .width(220.dp)
                         .fillMaxHeight()
-                        .then(if (isClassicStyle) Modifier.drawBehind {
-                            // Harness .set-rail: 1 px right border rgba(255,255,255,.07).
-                            val stroke = 1.dp.toPx()
-                            drawLine(
-                                color = columnDividerColor,
-                                start = Offset(size.width - stroke / 2f, 0f),
-                                end = Offset(size.width - stroke / 2f, size.height),
-                                strokeWidth = stroke
-                            )
-                        } else Modifier)
-                        .then(if (isClassicStyle) Modifier.padding(top = 17.dp, start = 9.dp, end = 9.dp) else Modifier)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                    if (isClassicStyle) {
-                        // Harness .set-head: 30 px / 500, padding 0 10 px 20 px. Bumped down from
-                        // 22 sp at the owner's request — the column heading read too heavy next to
-                        // the pane title.
-                        Text(
-                            text = stringResource(R.string.nav_settings),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = NuvioTheme.colors.TextPrimary,
-                            modifier = Modifier.padding(start = 5.dp, bottom = 10.dp)
-                        )
-                    }
                     LazyColumn(
                         state = railListState,
                         modifier = Modifier
@@ -803,12 +766,10 @@ internal fun SettingsScreen(
                                     false
                                 }
                             },
-                        verticalArrangement = if (isClassicStyle) {
-                            // Harness: the list starts at the top, rows 32 dp apart.
-                            Arrangement.spacedBy(0.dp, Alignment.Top)
-                        } else {
-                            Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-                        }
+                        verticalArrangement = Arrangement.spacedBy(
+                            if (isClassicStyle) 10.dp else 6.dp,
+                            Alignment.CenterVertically
+                        )
                     ) {
                         itemsIndexed(
                             items = visibleSections,
@@ -816,7 +777,11 @@ internal fun SettingsScreen(
                         ) { index, section ->
                             Column {
                                 if (visibleCategories.startsNewGroup(index)) {
-                                    SettingsRailGroupHeader(visibleCategories[index].group.railLabel())
+                                    if (isClassicStyle) {
+                                        SettingsRailDivider()
+                                    } else {
+                                        SettingsRailGroupHeader(visibleCategories[index].group.railLabel())
+                                    }
                                 }
                                 SettingsRailButton(
                                     onFocused = {
@@ -848,7 +813,6 @@ internal fun SettingsScreen(
                             }
                         }
                     }
-                    }
                     SettingsVerticalScrollIndicators(state = railListState)
                 }
 
@@ -856,14 +820,6 @@ internal fun SettingsScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        // Harness .set-pane: padding 34 px 56 px 40 px 40 px.
-                        .then(
-                            if (isClassicStyle) {
-                                Modifier.padding(top = 17.dp, end = 28.dp, bottom = 20.dp, start = 20.dp)
-                            } else {
-                                Modifier
-                            }
-                        )
                         .onKeyEvent { event ->
                             val toRailKey = if (isRtl) Key.DirectionRight else Key.DirectionLeft
                             if (event.type == KeyEventType.KeyDown && event.key == toRailKey) {
@@ -1178,21 +1134,12 @@ private fun AccountSettingsInline(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            // The card carries no inner padding in CLASSIC, so its non-row content gets the
-            // row's own 9 dp / 8 dp inset here (the harness's rows are all padded the same way).
-            val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (classic) Modifier.padding(horizontal = 9.dp, vertical = 8.dp) else Modifier)
-            ) {
-                com.nuvio.tv.ui.screens.account.AccountSettingsContent(
-                    uiState = accountUiState,
-                    viewModel = accountViewModel,
-                    onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
-                    initialFocusRequester = initialFocusRequester
-                )
-            }
+            com.nuvio.tv.ui.screens.account.AccountSettingsContent(
+                uiState = accountUiState,
+                viewModel = accountViewModel,
+                onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
+                initialFocusRequester = initialFocusRequester
+            )
         }
     }
 }

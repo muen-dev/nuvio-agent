@@ -52,13 +52,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -107,11 +105,8 @@ internal val SettingsPillRadius = NuvioRadii.tokens.full
 internal val SettingsSecondaryCardRadius = NuvioComponents.tokens.settings.secondaryCardRadius
 internal val SettingsRailItemHeight = NuvioComponents.tokens.settings.railItemHeight
 
-/**
- * Settings that belong to the Live TV guide wear the guide's look (its blocks, its slate
- * selection) in the default Settings style. Set around the Live TV pages only.
- */
-internal val LocalGuideSettingsLook = androidx.compose.runtime.compositionLocalOf { false }
+/** Minimal's category rows: closer together than Nuvio's, as this app lists more categories. */
+private val SettingsCompactRailItemHeight = 44.dp
 
 internal val SettingsZenRowShape = RoundedCornerShape(12.dp)
 internal val SettingsHorizonRowShape = RoundedCornerShape(10.dp)
@@ -123,8 +118,7 @@ internal fun settingsGroupShape(): RoundedCornerShape =
     if (isFlatSettingsStyle()) {
         SettingsHorizonGroupShape
     } else {
-        // Harness .set-card: 16 px radius.
-        RoundedCornerShape(8.dp)
+        RoundedCornerShape(SettingsSecondaryCardRadius)
     }
 
 /**
@@ -159,8 +153,7 @@ internal fun settingsHeaderInset(): Dp = when (NuvioTheme.settingsUiStyle) {
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun settingsRowShape(): RoundedCornerShape = when (NuvioTheme.settingsUiStyle) {
-    // Harness .set-row is flat inside the group card; the card's own corners clip it.
-    SettingsUiStyle.CLASSIC -> RoundedCornerShape(0.dp)
+    SettingsUiStyle.CLASSIC -> RoundedCornerShape(SettingsPillRadius)
     SettingsUiStyle.ZEN -> SettingsZenRowShape
     SettingsUiStyle.HORIZON -> SettingsHorizonRowShape
 }
@@ -177,12 +170,9 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
         focusedContainerColor = settingsFocusFillColor()
     )
 } else {
-    // CLASSIC: flat rows in a card, focus a stronger fill than the selected state
-    // (the harness has no focus state of its own, so it has to be obvious on a TV).
     CardDefaults.colors(
-        containerColor = Color.Transparent,
-        focusedContainerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Selected
-            else NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
+        containerColor = NuvioTheme.colors.Background,
+        focusedContainerColor = NuvioTheme.colors.Background
     )
 }
 
@@ -190,7 +180,7 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
 internal fun settingsRowBorder(
     contentAlpha: Float = 1f,
     shape: RoundedCornerShape = settingsRowShape()
-): CardBorder = if (isFlatSettingsStyle() || NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC) {
+): CardBorder = if (isFlatSettingsStyle()) {
     CardDefaults.border(border = Border.None, focusedBorder = Border.None)
 } else {
     CardDefaults.border(
@@ -199,13 +189,6 @@ internal fun settingsRowBorder(
             shape = shape
         )
     )
-}
-
-/** Hairline under a CLASSIC row, drawn just outside it so the group card's clip drops the last one. */
-private fun Modifier.settingsClassicRowDivider(color: Color): Modifier = drawBehind {
-    val stroke = 1.dp.toPx()
-    val y = size.height + stroke / 2f
-    drawLine(color = color, start = Offset(0f, y), end = Offset(size.width, y), strokeWidth = stroke)
 }
 
 internal object SettingsTestTags {
@@ -219,36 +202,15 @@ private fun SettingsRowLeadingIcon(
     focused: Boolean
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
-    val tint = (if (focused && enabled) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
-        .copy(alpha = contentAlpha)
-    if (NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC) {
-        // Harness .set-ic: 36 px tile, 9 px radius, white 6%, 18 px icon.
-        Box(
-            modifier = Modifier
-                .size(29.dp)
-                .clip(RoundedCornerShape(6.5.dp))
-                .background(NuvioTheme.colors.TextPrimary.copy(alpha = 0.06f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier
-                    .size(15.dp)
-                    .testTag(SettingsTestTags.ROW_ICON)
-            )
-        }
-    } else {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier
-                .size(NuvioTheme.spacing.xl)
-                .testTag(SettingsTestTags.ROW_ICON)
-        )
-    }
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = (if (focused && enabled) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
+            .copy(alpha = contentAlpha),
+        modifier = Modifier
+            .size(NuvioTheme.spacing.xl)
+            .testTag(SettingsTestTags.ROW_ICON)
+    )
 }
 
 internal data class SettingsPickerOption<T>(
@@ -269,9 +231,9 @@ internal fun SettingsStandaloneScaffold(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // Clear the navigation rail: settings content sits under a 72dp rail otherwise.
+            // The menu stays on screen here: start where Settings itself starts, clear of it.
             .padding(
-                start = NuvioTheme.spacing.xxl + 24.dp,
+                start = NuvioComponents.tokens.sidebar.legacyCollapsedWidth + NuvioTheme.spacing.xxl,
                 end = NuvioTheme.spacing.xxl,
                 top = NuvioTheme.spacing.xl,
                 bottom = NuvioTheme.spacing.xl
@@ -384,16 +346,9 @@ internal fun SettingsWorkspaceSurface(
     classicContainer: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    if (isFlatSettingsStyle()) {
+    if (isFlatSettingsStyle() || !classicContainer) {
         Box(
             modifier = modifier.padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.sm),
-            content = content
-        )
-    } else if (!classicContainer) {
-        // Harness: the default Settings page is full-bleed after the rail — no clip, background,
-        // border or padding of its own (styles.css .settings).
-        Box(
-            modifier = modifier,
             content = content
         )
     } else {
@@ -426,11 +381,7 @@ internal fun SettingsRailButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val zen = isFlatSettingsStyle()
-    // CLASSIC is the harness's .set-item: a 32 dp row with a 5 dp radius, flat and borderless.
-    // (HORIZON uses SettingsTopBarTab, so zen == false is CLASSIC here.)
-    val classic = !zen
-    val itemHeight = if (classic) 40.dp else SettingsRailItemHeight
-    val railShape = if (zen) SettingsZenRowShape else if (classic) RoundedCornerShape(5.dp) else RoundedCornerShape(SettingsPillRadius)
+    val railShape = if (zen) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
     } else {
@@ -441,10 +392,9 @@ internal fun SettingsRailButton(
     Card(
         onClick = onClick,
         modifier = appliedModifier
-            // The harness rows sit edge to edge: no gap around a row in CLASSIC.
-            .then(if (classic) Modifier else Modifier.padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs))
+            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()
-            .then(if (classic) Modifier.height(itemHeight) else Modifier.heightIn(min = itemHeight))
+            .heightIn(min = if (zen) SettingsCompactRailItemHeight else SettingsRailItemHeight)
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
@@ -459,18 +409,13 @@ internal fun SettingsRailButton(
             },
         colors = CardDefaults.colors(
             containerColor = when {
-                classic && showSelected -> NuvioTheme.colors.TextPrimary.copy(alpha = 0.07f)
-                zen || classic -> Color.Transparent
+                zen -> Color.Transparent
                 showSelected -> NuvioTheme.colors.BackgroundCard
                 else -> NuvioTheme.colors.Background
             },
-            focusedContainerColor = when {
-                classic -> NuvioTheme.colors.TextPrimary.copy(alpha = 0.14f)
-                zen -> settingsFocusFillColor()
-                else -> NuvioTheme.colors.BackgroundCard
-            }
+            focusedContainerColor = if (zen) settingsFocusFillColor() else NuvioTheme.colors.BackgroundCard
         ),
-        border = if (zen || classic) {
+        border = if (zen) {
             CardDefaults.border(border = Border.None, focusedBorder = Border.None)
         } else {
             CardDefaults.border(
@@ -490,14 +435,13 @@ internal fun SettingsRailButton(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (classic) Modifier.height(itemHeight) else Modifier.heightIn(min = itemHeight)),
+                .heightIn(min = if (zen) SettingsCompactRailItemHeight else SettingsRailItemHeight),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Harness .set-item: padding 0 11 px.
-                    .padding(horizontal = if (zen) 14.dp else if (classic) 5.5.dp else 18.dp),
+                    .padding(horizontal = if (zen) 14.dp else 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -517,12 +461,11 @@ internal fun SettingsRailButton(
                         )
                         Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
                     }
-                    val iconSize = if (classic) 13.dp else 18.dp
                     if (rawIconRes != null) {
                         Image(
                             painter = rememberRawSvgPainter(rawIconRes),
                             contentDescription = null,
-                            modifier = Modifier.size(iconSize),
+                            modifier = Modifier.size(18.dp),
                             contentScale = ContentScale.Fit,
                             colorFilter = ColorFilter.tint(
                                 if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
@@ -533,13 +476,12 @@ internal fun SettingsRailButton(
                             imageVector = icon,
                             contentDescription = null,
                             tint = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                            modifier = Modifier.size(iconSize)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     if (rawIconRes != null || icon != null) {
-                        // Harness .set-item: 11 px gap between icon and label.
-                        Spacer(modifier = Modifier.width(if (classic) 5.5.dp else 10.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                     }
 
                     FocusMarqueeText(
@@ -547,14 +489,20 @@ internal fun SettingsRailButton(
                         focused = isFocused,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (classic) 16.sp else MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                     )
                 }
 
-
+                if (!zen) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = NuvioTheme.colors.TextTertiary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
@@ -707,21 +655,16 @@ internal fun SettingsDetailHeader(
         }
         SettingsUiStyle.CLASSIC -> Column(
             modifier = modifier.fillMaxWidth(),
-            // Harness .set-title / .set-sub: 28 px / 500 and 14 px, 6 px apart. Bumped down from
-            // 20 sp at the owner's request.
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                ),
+                style = MaterialTheme.typography.headlineMedium,
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary
             )
         }
@@ -774,33 +717,27 @@ internal fun SettingsGroupCard(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(settingsGroupShape())
-                .then(
-                    // The guide's blocks are flat: no outline.
-                    if (LocalGuideSettingsLook.current) Modifier.background(com.nuvio.tv.livetv.ui.LiveTone.Block)
-                    else Modifier
-                        .background(NuvioTheme.colors.BackgroundCard)
-                        .border(
-                            width = NuvioTheme.spacing.hairline,
-                            color = NuvioTheme.colors.Border,
-                            shape = settingsGroupShape()
-                        )
-                ),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+                .background(NuvioTheme.colors.BackgroundCard)
+                .border(
+                    width = NuvioTheme.spacing.hairline,
+                    color = NuvioTheme.colors.Border,
+                    shape = settingsGroupShape()
+                )
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = NuvioTheme.colors.TextPrimary,
-                    modifier = Modifier.padding(start = 9.dp, top = 8.dp, end = 9.dp)
+                    color = NuvioTheme.colors.TextPrimary
                 )
             }
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = NuvioTheme.colors.TextSecondary,
-                    modifier = Modifier.padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
+                    color = NuvioTheme.colors.TextSecondary
                 )
             }
             content()
@@ -823,8 +760,6 @@ internal fun SettingsToggleRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
-    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
-    val rowDividerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Page else NuvioTheme.colors.Border
 
     Card(
         onClick = {
@@ -832,9 +767,7 @@ internal fun SettingsToggleRow(
         },
         modifier = modifier
             .fillMaxWidth()
-            // Harness rows are separated by a hairline, not by height or a pill.
-            .then(if (classic) Modifier.settingsClassicRowDivider(rowDividerColor) else Modifier)
-            .then(if (classic) Modifier else Modifier.heightIn(min = 62.dp))
+            .heightIn(min = 62.dp)
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -856,11 +789,7 @@ internal fun SettingsToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // Harness .set-row: padding 16 px 18 px.
-                .padding(
-                    horizontal = if (classic) 9.dp else 18.dp,
-                    vertical = if (classic) 8.dp else NuvioTheme.spacing.md
-                ),
+                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -868,15 +797,7 @@ internal fun SettingsToggleRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = if (classic) {
-                            // Harness .set-rt: 16 px / 500.
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        } else {
-                            MaterialTheme.typography.bodyLarge
-                        },
+                        style = MaterialTheme.typography.bodyLarge,
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -893,15 +814,10 @@ internal fun SettingsToggleRow(
                     }
                 }
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(if (classic) 1.5.dp else NuvioTheme.spacing.xxs))
+                    Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        // Harness .set-rs: 13 px, line-height 1.45.
-                        style = if (classic) {
-                            MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp)
-                        } else {
-                            MaterialTheme.typography.bodySmall
-                        },
+                        style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = if (expandSubtitleOnFocus && isFocused) 8 else 3,
                         overflow = TextOverflow.Ellipsis
@@ -936,15 +852,12 @@ internal fun SettingsActionRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
-    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
-    val rowDividerColor = if (LocalGuideSettingsLook.current) com.nuvio.tv.livetv.ui.LiveTone.Page else NuvioTheme.colors.Border
 
     Card(
         onClick = { if (enabled) onClick() },
         modifier = modifier
-            .then(if (classic) Modifier else Modifier.padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs))
+            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()
-            .then(if (classic) Modifier.settingsClassicRowDivider(rowDividerColor) else Modifier)
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -965,42 +878,29 @@ internal fun SettingsActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (classic) Modifier else Modifier.heightIn(min = 62.dp))
-                // Harness .set-row: padding 16 px 18 px.
-                .padding(
-                    horizontal = if (classic) 9.dp else 18.dp,
-                    vertical = if (classic) 8.dp else NuvioTheme.spacing.md
-                ),
+                .heightIn(min = 62.dp)
+                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val artworkSize = if (classic) 29.dp else leadingArtworkSize
             if (leadingRawIconRes != null) {
                 Image(
-                    painter = rememberRawSvgPainter(leadingRawIconRes, artworkSize),
+                    painter = rememberRawSvgPainter(leadingRawIconRes, leadingArtworkSize),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(artworkSize)
+                        .size(leadingArtworkSize)
                         .alpha(contentAlpha),
                     contentScale = ContentScale.Fit
                 )
-                Spacer(modifier = Modifier.width(if (classic) 7.dp else NuvioTheme.spacing.lg))
+                Spacer(modifier = Modifier.width(NuvioTheme.spacing.lg))
             } else if (leadingIcon != null) {
                 SettingsRowLeadingIcon(icon = leadingIcon, enabled = enabled, focused = isFocused)
-                Spacer(modifier = Modifier.width(if (classic) 7.dp else NuvioTheme.spacing.lg))
+                Spacer(modifier = Modifier.width(NuvioTheme.spacing.lg))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = if (classic) {
-                            // Harness .set-rt: 16 px / 500.
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        } else {
-                            MaterialTheme.typography.bodyLarge
-                        },
+                        style = MaterialTheme.typography.bodyLarge,
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1017,15 +917,10 @@ internal fun SettingsActionRow(
                     }
                 }
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(if (classic) 1.5.dp else NuvioTheme.spacing.xxs))
+                    Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = subtitle,
-                        // Harness .set-rs: 13 px, line-height 1.45.
-                        style = if (classic) {
-                            MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp)
-                        } else {
-                            MaterialTheme.typography.bodySmall
-                        },
+                        style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -1434,21 +1329,15 @@ private fun SettingsTogglePill(
     }
 }
 
-/** Small caps group label at the top of a rail section (macOS settings style). */
+/** Small caps group label at the top of a section of the category list (Minimal style). */
 @Composable
 internal fun SettingsRailGroupHeader(text: String) {
-    val classic = NuvioTheme.settingsUiStyle == SettingsUiStyle.CLASSIC
     Text(
         text = text.uppercase(),
         color = NuvioTheme.colors.TextTertiary,
-        // Harness .set-group: 11 px / 500, .12em, padding 16 px 12 px 7 px.
-        fontSize = if (classic) 9.sp else 11.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
-        letterSpacing = if (classic) 1.sp else 1.2.sp,
-        modifier = if (classic) {
-            Modifier.padding(start = 6.dp, top = 8.dp, bottom = 3.5.dp)
-        } else {
-            Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp)
-        }
+        letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp)
     )
 }

@@ -162,7 +162,7 @@ object NuvioComponents {
         settings = NuvioSettingsComponentTokens(
             containerRadius = 28.dp,
             secondaryCardRadius = 18.dp,
-            railItemHeight = 44.dp,
+            railItemHeight = 56.dp,
             workspacePadding = 20.dp,
             rowGap = 16.dp
         ),
