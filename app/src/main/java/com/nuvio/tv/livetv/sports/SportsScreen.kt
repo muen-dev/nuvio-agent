@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -72,10 +71,7 @@ import com.nuvio.tv.livetv.ui.ChannelLogo
 import com.nuvio.tv.livetv.ui.LivePlayerSurface
 import com.nuvio.tv.livetv.ui.LiveText
 import com.nuvio.tv.livetv.ui.guideBackdrop
-import com.nuvio.tv.livetv.ui.drawGuideBackdrop
 import com.nuvio.tv.livetv.ui.LiveTextField
-import com.nuvio.tv.livetv.ui.ThemeGlow
-import com.nuvio.tv.livetv.ui.drawThemeGlow
 import com.nuvio.tv.livetv.ui.formatClock
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
@@ -180,7 +176,6 @@ fun SportsScreen(
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val hasChannels by viewModel.hasChannels.collectAsStateWithLifecycle()
     val playingKey by viewModel.playingKey.collectAsStateWithLifecycle()
-    val backdrop by viewModel.backdrop.collectAsStateWithLifecycle()
 
     var day by rememberSaveable { mutableIntStateOf(0) }
     var chip by rememberSaveable { mutableStateOf<String?>(null) }
@@ -242,7 +237,8 @@ fun SportsScreen(
     LaunchedEffect(Unit) {
         // Back from watching a game: the highlight goes back on it.
         SportsLaunch.takeFocusEvent()?.let { if (openId == null) returnTo = it }
-        if (SportsLaunch.takeOpenPicker() || viewModel.isFirstVisit()) picker = true
+        // The page opens on the games. Picking teams is under My Sports, when you want it.
+        if (SportsLaunch.takeOpenPicker()) picker = true
     }
 
     /** Full screen in Live TV (from the start when the game is over). */
@@ -327,36 +323,6 @@ fun SportsScreen(
                 }
             }
     ) {
-        // Photographic backdrop behind the hero, like a streaming service's sports page: the
-        // picture, then a vertical scrim into the page colour and a left-to-right scrim so the
-        // fixture text stays readable. Source: Wikimedia Commons, "A floodlit Stadium of Light",
-        // CC BY-SA 3.0 (see the attributions screen).
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.sports_backdrop),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.72f),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            alignment = androidx.compose.ui.Alignment.TopCenter
-        )
-        Box(
-            Modifier.fillMaxWidth().fillMaxHeight(0.72f).background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to androidx.compose.ui.graphics.Color.Transparent,
-                    0.45f to NuvioTheme.colors.Background.copy(alpha = 0.55f),
-                    1f to NuvioTheme.colors.Background
-                )
-            )
-        )
-        Box(
-            Modifier.fillMaxWidth().fillMaxHeight(0.72f).background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    0f to NuvioTheme.colors.Background.copy(alpha = 0.88f),
-                    0.55f to androidx.compose.ui.graphics.Color.Transparent
-                )
-            )
-        )
-        // The same soft glow in the theme colour as the top of the guide.
-        ThemeGlow(Modifier.fillMaxWidth().height(SPORTS_GLOW_HEIGHT))
         val opened = openId?.let { id -> known.firstOrNull { it.id == id } }
         if (openId != null && opened == null && known.isNotEmpty()) { openId = null; fromRoute = null; fromLabel = null }
         when {
@@ -456,13 +422,10 @@ fun SportsScreen(
         }
         // The picture, on top of the page where its slot is (one view for every page, so it
         // never restarts), then the rounded corners and the "nothing playing" note over it.
-        if (videoOn) VideoLayer(slot, root, playerRef ?: viewModel.player, playing = playingKey != null, backdrop = backdrop, onAttached = { viewModel.onSurfaceAttached() })
+        if (videoOn) VideoLayer(slot, root, playerRef ?: viewModel.player, playing = playingKey != null, onAttached = { viewModel.onSurfaceAttached() })
     }
     fixFor?.let { ev -> FixChannelDialog(ev, matches[ev.id].orEmpty(), settings.hideScores, viewModel) { fixFor = null } }
 }
-
-/** How far down the theme glow reaches (as in the guide). */
-private val SPORTS_GLOW_HEIGHT = 220.dp
 
 /** Where the video goes on a page: reports its place on screen, and clears it when it leaves. */
 @Composable
@@ -477,7 +440,7 @@ private fun VideoSlot(modifier: Modifier, background: Color = Color.Black, onBou
 }
 
 @Composable
-private fun VideoLayer(slot: Rect?, root: Rect?, player: androidx.media3.common.Player?, playing: Boolean, backdrop: String, onAttached: () -> Unit) {
+private fun VideoLayer(slot: Rect?, root: Rect?, player: androidx.media3.common.Player?, playing: Boolean, onAttached: () -> Unit) {
     val density = LocalDensity.current
     val placed = slot != null && root != null && slot.width > 1f
     val place = if (placed) with(density) {
@@ -488,21 +451,13 @@ private fun VideoLayer(slot: Rect?, root: Rect?, player: androidx.media3.common.
     LivePlayerSurface(player = player, useSurfaceView = true, modifier = place, onAttached = onAttached)
     if (!placed) return
     val bg = NuvioTheme.colors.Background
-    val backdropResolved = com.nuvio.tv.livetv.ui.resolveBackdrop(backdrop)
-    val accent = NuvioTheme.colors.Secondary
-    val glowTop = NuvioTheme.colors.BackgroundElevated
     Box(
         place
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawBehind {
-                // Rounded corners: exactly what's behind them (the page colour and the glow) over
-                // the picture's square corners, then the rounded window cut back out.
-                val dx = slot!!.left - root!!.left
-                val dy = slot.top - root.top
-                translate(-dx, -dy) {
-                    drawGuideBackdrop(backdropResolved, root.width, root.height)
-                    drawThemeGlow(accent, glowTop, root.width, SPORTS_GLOW_HEIGHT.toPx())
-                }
+                // Rounded corners: the page colour over the picture's square corners, then the
+                // rounded window cut back out.
+                drawRect(bg)
                 drawRoundRect(
                     color = Color.Black,
                     cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
@@ -882,10 +837,10 @@ private fun SportsHub(
         // picker (Pick Your Teams / Choose Leagues) in place of a jump into it.
         CatalogShortcut("mine", "★", "My Sports", shortcutMine, effectiveChip == CHIP_MINE) { pickChip(CHIP_MINE) },
         CatalogShortcut("tables", "🏆", "Tables", "Your leagues' tables", effectiveChip == CHIP_TABLES) { pickChip(CHIP_TABLES) },
-        CatalogShortcut("networks", "📡", "League Networks", "Each league's channel", effectiveChip == CHIP_NETWORKS) { pickChip(CHIP_NETWORKS) },
+        CatalogShortcut("networks", "📡", "Networks", "Each league's channel", effectiveChip == CHIP_NETWORKS) { pickChip(CHIP_NETWORKS) },
         CatalogShortcut("multiview", "⊞", "Multiview", "Up to 4 games at once", false) { onOpenMultiview() },
         CatalogShortcut(
-            "leagues", "☰", "Choose Leagues",
+            "leagues", "☰", "Leagues",
             if (rowsPage) "Follow leagues & teams" else if (activeLeagueCount == 1) "1 league on" else "$activeLeagueCount on",
             false, leaguesBarReq
         ) { if (rowsPage) onPick() else leaguesOpen = true }
@@ -990,10 +945,20 @@ private fun SportsHub(
             loading = !pageReady || (loading && events.isEmpty()),
             emptyRows = rowsEmpty
         )
+        // The cards run off the bottom of the page; the hint sits on a fade, never on a card's text.
+        Box(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(34.dp).background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to NuvioTheme.colors.Background.copy(alpha = 0f),
+                    0.45f to NuvioTheme.colors.Background.copy(alpha = 0.92f),
+                    1f to NuvioTheme.colors.Background
+                )
+            )
+        )
         LiveText(
             if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
-            color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 88.dp, bottom = 8.dp)
+            color = NuvioTheme.colors.TextTertiary, size = 9.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = com.nuvio.tv.ui.components.contentStartDp(), bottom = 5.dp)
         )
         statusLine()
         if (leaguesOpen) {

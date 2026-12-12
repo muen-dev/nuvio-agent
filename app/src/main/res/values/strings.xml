@@ -439,6 +439,8 @@
     <string name="licenses_attributions_section_data">DATA &amp; SERVICES</string>
     <string name="licenses_attributions_section_playback">ANDROID PLAYBACK LICENSES</string>
     <string name="licenses_attributions_section_ui">UI LIBRARIES</string>
+    <string name="licenses_attributions_stadium_title">Stadium photo</string>
+    <string name="licenses_attributions_stadium_body">“A floodlit Stadium of Light” by Mackem16_CVB, from Wikimedia Commons, behind the Sports page. Licensed under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0); cropped and recoloured.</string>
     <string name="licenses_attributions_haze_title">Haze 1.7.2</string>
     <string name="licenses_attributions_haze_body">Used for background blur effects. Created by Chris Banes. Licensed under the Apache License, Version 2.0.</string>
     <string name="licenses_attributions_nuvio_title">Nuvio TV</string>

@@ -70,6 +70,7 @@ private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioTV"
 private const val TmdbUrl = "https://www.themoviedb.org"
 private const val TraktUrl = "https://trakt.tv"
 private const val SimklUrl = "https://simkl.com"
+private const val StadiumPhotoUrl = "https://commons.wikimedia.org/wiki/File:A_floodlit_Stadium_of_Light_-_panoramio.jpg"
 private const val PremiumizeUrl = "https://www.premiumize.me"
 private const val TorboxUrl = "https://torbox.app"
 private const val MdbListUrl = "https://mdblist.com"
@@ -404,6 +405,11 @@ private fun dataAttributionItems() = listOf(
         title = stringResource(R.string.licenses_attributions_imdb_title),
         body = stringResource(R.string.licenses_attributions_imdb_body),
         url = ImdbDatasetsUrl
+    ),
+    LicenseAttributionItem(
+        title = stringResource(R.string.licenses_attributions_stadium_title),
+        body = stringResource(R.string.licenses_attributions_stadium_body),
+        url = StadiumPhotoUrl
     )
 )
 

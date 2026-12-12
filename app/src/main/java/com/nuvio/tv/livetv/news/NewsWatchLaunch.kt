@@ -7,7 +7,7 @@ import com.nuvio.tv.livetv.record.LiveTvNotice
 
 /**
  * Opens a story in the YouTube app on the TV: an ACTION_VIEW intent on the video's watch URL,
- * which the TV's YouTube app claims. Nothing is played inside the app.
+ * which the TV's YouTube app claims. Live channels play in the app; only stories come here.
  *
  * If no app takes the watch link, it tries the same URL a second time (an installed YouTube
  * build with a different package still answers ACTION_VIEW) and then the browsers a TV may
@@ -24,7 +24,7 @@ internal object NewsWatchLaunch {
     )
 
     fun open(context: Context, story: NewsStory) {
-        val url = "https://www.youtube.com/watch?v=${story.videoId}"
+        val url = story.url
         if (start(context, view(url))) return
         if (start(context, browserView(url))) return
         for (pkg in BROWSERS) {

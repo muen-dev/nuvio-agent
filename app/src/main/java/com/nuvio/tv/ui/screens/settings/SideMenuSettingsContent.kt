@@ -121,8 +121,8 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         }
         SideMenuPages.NEWS -> PageRow(
             "News",
-            if (s.newsInSidebar) "Free live news channels from public IPTV playlists. No account, no key"
-            else "Off: the News page leaves the menu. Its IPTV channels are free and need no account",
+            if (s.newsInSidebar) "Top stories and free live news channels. No account needed"
+            else "Off: the News page leaves the menu",
             s.newsInSidebar
         ) { update { it.copy(newsInSidebar = !it.newsInSidebar) } }
         SideMenuPages.ON_DEMAND -> {

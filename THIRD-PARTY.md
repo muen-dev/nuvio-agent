@@ -27,4 +27,6 @@ If you hold the rights to one of these and the information is wrong, please open
 
 ## Data and artwork
 
-Channel lists and logos from [iptv-org](https://github.com/iptv-org) (lists: Unlicense; logos belong to their owners) and [tv-logos](https://github.com/tv-logo/tv-logos). Sports, schedule and artwork data from ESPN, TheSportsDB, HockeyTech, MLB, sporting-events.org, TVmaze and TMDB, under their own terms.
+Channel lists and logos from [iptv-org](https://github.com/iptv-org) (lists: Unlicense; logos belong to their owners) and [tv-logos](https://github.com/tv-logo/tv-logos). Sports, schedule and artwork data from ESPN, TheSportsDB, HockeyTech, MLB, sporting-events.org, TVmaze and TMDB, under their own terms. News stories and their pictures from the newsrooms' public YouTube feeds; they open in YouTube.
+
+The stadium photo behind the Sports page (`app/src/main/res/drawable-nodpi/sports_backdrop.jpg`) is [A floodlit Stadium of Light](https://commons.wikimedia.org/wiki/File:A_floodlit_Stadium_of_Light_-_panoramio.jpg) by Mackem16_CVB, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0), cropped and darkened; the edited picture is under the same licence.

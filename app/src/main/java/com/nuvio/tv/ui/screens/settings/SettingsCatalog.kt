@@ -21,6 +21,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     LIVE_TV(SettingsRailGroup.EXTRAS), // Live TV fork
     ON_DEMAND(SettingsRailGroup.EXTRAS), // Live TV fork
     SPORTS(SettingsRailGroup.EXTRAS), // Live TV fork
+    NEWS(SettingsRailGroup.EXTRAS), // Live TV fork
     CALENDAR(SettingsRailGroup.EXTRAS), // Live TV fork
     INTEGRATION(SettingsRailGroup.SERVICES),
     TRACKING(SettingsRailGroup.SERVICES),

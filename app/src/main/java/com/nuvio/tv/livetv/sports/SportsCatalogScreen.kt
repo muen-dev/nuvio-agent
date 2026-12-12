@@ -71,6 +71,10 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 
 /** The hero is 400 px in the harness; at this screen height it keeps the same share. */
 private val HERO_HEIGHT = 200.dp
+/** The photo is stored dark: lifted here, so the stands and the pitch read behind the scrims. */
+private val STADIUM_LIGHT = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix().apply { setToScale(1.7f, 1.7f, 1.7f, 1f) }
+)
 private val HERO_TEXT_WIDTH = 470.dp
 private val TILE_HEIGHT = 36.dp
 private val CARD_WIDTH = 158.dp // 312 px + the row's gutters, so exactly five fit
@@ -223,21 +227,23 @@ internal fun SportsCatalogScreen(
             onQuickWatch = onQuickWatch
         )
         Column(Modifier.fillMaxWidth().weight(1f).padding(start = start, end = 28.dp)) {
+            Spacer(Modifier.height(10.dp))
             // The harness's heading: "KSTV shortcuts" with what it links to on the right.
             Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 LiveText("Sports shortcuts", size = 18.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
                 LiveText(headerNote, color = SportsLook.Dim, size = 9.sp, maxLines = 1, modifier = Modifier.padding(start = 14.dp))
             }
+            Spacer(Modifier.height(5.dp))
             Row(
                 Modifier.fillMaxWidth().height(TILE_HEIGHT),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 shortcuts.forEach { sc -> ShortcutTile(sc, Modifier.weight(1f)) }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().height(26.dp)) { dayTabs(Modifier.fillMaxWidth()) }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(6.dp))
             CatalogRows(
                 rows = rows,
                 matches = matches,
@@ -296,76 +302,53 @@ private fun CatalogHero(
         league != null -> androidx.compose.ui.graphics.lerp(leagueColor(league), Color.Black, 0.45f)
         else -> androidx.compose.ui.graphics.lerp(NuvioTheme.colors.Secondary, Color.Black, 0.55f)
     }
-    val mono = remember(ev) {
-        val raw = if (sides.size == 2) {
-            sides[1].team.abbr.ifBlank { sides[1].team.name }
-        } else ev?.title.orEmpty()
-        raw.filter { it.isLetterOrDigit() }.take(3).uppercase()
-    }
     val channelName = ev?.let { matches[it.id]?.firstOrNull()?.channel?.name ?: it.broadcasts.firstOrNull() }
     val playingHere = ev != null && playingKey != null && matches[ev.id]?.any { it.channel.key == playingKey } == true
-    // The bay's art uses the same monogram as the hero; a page with no game falls back to the league.
-    val bayMono = remember(mono, league) { mono.ifBlank { league?.short?.take(3)?.uppercase().orEmpty() } }
-    // The bay is the player only while a channel is actually on; otherwise it is the hero's own art.
-    val bayPlaying = playingKey != null
-    // A page with no game has no teams to paint the bay with: it only appears if something is playing.
-    val bayShown = videoOn && (ev != null || bayPlaying)
+    // The window is there only while a channel is actually on; otherwise the photo has the room.
+    val bayShown = videoOn && playingKey != null
 
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(HERO_HEIGHT)
-            .drawBehind {
-                // The reference's stadium photograph becomes the two teams' colours, washed
-                // diagonally under the same scrims.
+    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+        // The reference's stadium photograph, full width behind the fixture. "A floodlit Stadium
+        // of Light" by Mackem16_CVB (Wikimedia Commons, CC BY-SA 3.0), cropped and recoloured;
+        // credited under Licenses & Attribution.
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.sports_backdrop),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alignment = androidx.compose.ui.BiasAlignment(0f, 0.12f),
+            colorFilter = STADIUM_LIGHT
+        )
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                // A breath of the two teams' colours over the photo.
                 drawRect(
-                    Brush.linearGradient(
-                        0f to bandColor(c1),
-                        1f to bandColor(c2),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height * 0.7f)
-                    )
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(size.width * 0.16f, 0f),
-                        radius = size.width * 0.95f
+                    Brush.horizontalGradient(
+                        0.30f to bandColor(c1).copy(alpha = 0.22f),
+                        1f to bandColor(c2).copy(alpha = 0.26f)
                     )
                 )
                 // The reference's three scrims: left for the text, the top edge, and the bottom
                 // dissolving into the page.
                 drawRect(
                     Brush.horizontalGradient(
-                        0f to Color(0x0B0C0E).copy(alpha = 0.95f),
-                        0.30f to Color(0x0B0C0E).copy(alpha = 0.88f),
-                        0.62f to Color(0x0B0C0E).copy(alpha = 0.42f),
-                        0.86f to Color(0x0B0C0E).copy(alpha = 0.08f),
+                        0f to bg.copy(alpha = 0.97f),
+                        0.30f to bg.copy(alpha = 0.88f),
+                        0.55f to bg.copy(alpha = 0.52f),
+                        0.80f to bg.copy(alpha = 0.10f),
                         1f to Color.Transparent
                     )
                 )
                 drawRect(
                     Brush.verticalGradient(
-                        0f to Color(0x090A0C).copy(alpha = 0.52f),
-                        0.34f to Color.Transparent,
-                        1f to bg.copy(alpha = 0.92f)
+                        0f to bg.copy(alpha = 0.45f),
+                        0.30f to Color.Transparent,
+                        0.62f to bg.copy(alpha = 0.18f),
+                        1f to bg
                     )
                 )
             }
-    ) {
-        // The bay carries the monogram when it is on screen; the full-hero watermark would only
-        // double it (and poke out under the bay).
-        if (mono.isNotEmpty() && !bayShown) {
-            Text(
-                text = mono,
-                color = Color.White.copy(alpha = 0.075f),
-                fontSize = 64.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-2).sp,
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 20.dp)
-            )
-        }
+        )
         Row(
             Modifier.fillMaxSize().padding(start = contentStartDp(), end = 24.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -521,68 +504,13 @@ private fun CatalogHero(
             Spacer(Modifier.weight(1f))
             if (bayShown) {
                 Box(Modifier.width(220.dp).aspectRatio(16f / 9f)) {
-                    // Something on: the player window. Nothing on: the same team-colour art as
-                    // the hero behind it, never an empty black rectangle.
-                    if (bayPlaying) {
-                        videoSlot(Modifier.fillMaxSize())
-                    } else {
-                        HeroBayArt(c1 = c1, c2 = c2, mono = bayMono, modifier = Modifier.fillMaxSize())
-                    }
+                    videoSlot(Modifier.fillMaxSize())
                     Box(
                         Modifier.matchParentSize().clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, Color.White.copy(alpha = if (bayPlaying) 0.16f else 0.10f), RoundedCornerShape(14.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * The hero's idle bay: the teams' colours washed diagonally (and a monogram), the same art as the
- * hero behind it. It takes the player's place only while nothing is playing.
- */
-@Composable
-private fun HeroBayArt(c1: Color, c2: Color, mono: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .drawBehind {
-                drawRect(
-                    Brush.linearGradient(
-                        0f to bandColor(c1),
-                        1f to bandColor(c2),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height * 0.85f)
-                    )
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(size.width * 0.12f, 0f),
-                        radius = size.width * 1.05f
-                    )
-                )
-                // A quiet dark edge so the bay still reads as a window in the hero.
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to Color(0x090A0C).copy(alpha = 0.22f),
-                        0.55f to Color.Transparent,
-                        1f to Color(0x090A0C).copy(alpha = 0.42f)
-                    )
-                )
-            }
-    ) {
-        if (mono.isNotEmpty()) {
-            Text(
-                text = mono,
-                color = Color.White.copy(alpha = 0.16f),
-                fontSize = 58.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-2).sp,
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 16.dp)
-            )
         }
     }
 }
@@ -846,8 +774,8 @@ private fun CatalogRows(
     LazyColumn(
             state = listState,
             modifier = modifier.fillMaxWidth().keepFocusWhileHeld(horizontal = false),
-            contentPadding = PaddingValues(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(bottom = 34.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             itemsIndexed(rows, key = { _, r -> r.key }) { _, row ->
                 Column {

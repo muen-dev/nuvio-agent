@@ -1,41 +1,24 @@
 package com.nuvio.tv.livetv.news
 
-/** ZIP prefix (first three digits) -> the local market whose station carries that area.
- *  Generated from the public US zip/city list, keeping only the markets a free local
- *  news channel actually serves. */
-internal val ZIP3_MARKETS: Map<String, String> = mapOf(
-    "021" to "Boston",
-    "022" to "Boston",
-    "062" to "New York",
-    "100" to "New York",
-    "101" to "New York",
-    "102" to "New York",
-    "103" to "New York",
-    "104" to "New York",
-    "112" to "New York",
-    "152" to "Pittsburgh",
-    "190" to "Philadelphia",
-    "191" to "Philadelphia",
-    "192" to "Philadelphia",
-    "212" to "Baltimore",
-    "330" to "Miami",
-    "331" to "Miami",
-    "332" to "Miami",
-    "482" to "Detroit",
-    "551" to "Minnesota",
-    "554" to "Minnesota",
-    "606" to "Chicago",
-    "607" to "Chicago",
-    "802" to "Colorado",
-    "809" to "Colorado",
-    "900" to "Los Angeles",
-    "901" to "Los Angeles",
-    "940" to "Bay Area",
-    "941" to "Bay Area",
-    "942" to "Sacramento",
-    "945" to "Bay Area",
-    "946" to "Bay Area",
-    "947" to "Bay Area",
-    "951" to "Bay Area",
-    "958" to "Sacramento",
-)
+/**
+ * ZIP prefix (first three digits) -> the local market whose station carries that area. Only the
+ * markets with a free live station are here; the prefixes are the ones their TV area covers.
+ */
+internal val ZIP3_MARKETS: Map<String, String> = buildMap {
+    fun area(market: String, vararg prefixes: IntRange) =
+        prefixes.forEach { r -> r.forEach { put(it.toString().padStart(3, '0'), market) } }
+
+    area("Boston", 17..24)
+    area("New York", 68..79, 87..89, 100..119)
+    area("Philadelphia", 80..86, 180..181, 189..198)
+    area("Pittsburgh", 150..154, 156..156, 160..160)
+    area("Baltimore", 210..212, 214..214)
+    area("Miami", 330..333)
+    area("Detroit", 480..483)
+    area("Minnesota", 550..551, 553..555, 560..560, 563..563)
+    area("Chicago", 463..464, 600..608)
+    area("Colorado", 800..809)
+    area("Los Angeles", 900..908, 910..918, 923..928, 935..935)
+    area("Bay Area", 940..941, 943..951, 954..954)
+    area("Sacramento", 942..942, 952..953, 956..958)
+}

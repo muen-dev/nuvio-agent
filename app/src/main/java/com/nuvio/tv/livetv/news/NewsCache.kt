@@ -19,7 +19,6 @@ internal class NewsCache(private val dir: File) {
         if (!f.isFile || f.length() == 0L) return null
         val root = JSONObject(f.readText())
         if (root.optInt("v", 0) != VERSION) return null
-        // v2 stores live channels (stream URLs + topics) rather than YouTube videos.
         val updatedAt = root.optLong("updatedAt", 0L)
         val arr = root.optJSONArray("stories") ?: return null
         val stories = ArrayList<NewsStory>(arr.length())
@@ -40,7 +39,8 @@ internal class NewsCache(private val dir: File) {
                 url = o.optString("url"),
                 topics = o.optJSONArray("topics")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { it.isNotBlank() } }.toSet()
-                }.orEmpty()
+                }.orEmpty(),
+                isVideo = o.optBoolean("video", false)
             )
         }
         if (stories.isEmpty() || updatedAt <= 0L || updatedAt > nowMs + DAY_MS) return null
@@ -63,6 +63,7 @@ internal class NewsCache(private val dir: File) {
                         .put("thumbnailUrl", s.thumbnailUrl)
                         .put("summary", s.summary)
                         .put("url", s.url)
+                        .put("video", s.isVideo)
                         .put("topics", JSONArray().also { a -> s.topics.forEach { a.put(it) } })
                 )
             }
@@ -80,8 +81,8 @@ internal class NewsCache(private val dir: File) {
     internal class CachedNews(val updatedAt: Long, val stories: List<NewsStory>)
 
     private companion object {
-        /** 2: live channels from IPTV playlists (stream URLs + topics), not YouTube videos. */
-        const val VERSION = 2
+        /** 3: live channels and newsrooms' stories. */
+        const val VERSION = 3
         const val DAY_MS = 24 * 60 * 60 * 1000L
     }
 }

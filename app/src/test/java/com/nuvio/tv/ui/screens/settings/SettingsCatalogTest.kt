@@ -27,6 +27,7 @@ class SettingsCatalogTest {
                 SettingsCategory.LIVE_TV,
                 SettingsCategory.ON_DEMAND,
                 SettingsCategory.SPORTS,
+                SettingsCategory.NEWS,
                 SettingsCategory.CALENDAR,
                 SettingsCategory.INTEGRATION,
                 SettingsCategory.TRACKING,

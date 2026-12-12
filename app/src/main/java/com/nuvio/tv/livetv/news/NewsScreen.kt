@@ -3,7 +3,6 @@ package com.nuvio.tv.livetv.news
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -39,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.allowHardware
 import com.nuvio.tv.livetv.ui.LoadingSpinner
 import com.nuvio.tv.livetv.ui.LiveText
 import com.nuvio.tv.ui.components.contentStartDp
@@ -64,10 +65,11 @@ import kotlinx.coroutines.delay
 
 /*
  * The News page, built like the Sports hub: a full-bleed hero for the newest story, a row of
- * shortcut tiles (the topics plus Refresh), then each topic's stories as 16:9 cards.
+ * shortcut tiles, then Top stories with their photos and the live channels' rows.
  *
- * The channels come from the public iptv-org playlists (see NewsCatalog / NewsFeed) and are
- * played by the app's own player — no YouTube app and no sign-in involved.
+ * The channels come from the public iptv-org playlists (NewsCatalog / NewsFeed) and play in the
+ * app's own player; the stories come from newsrooms' public feeds (NewsStories) and open in
+ * YouTube.
  */
 
 /** The hero is 200 dp, the same share of the screen Sports' hero uses at this screen height. */
@@ -99,10 +101,12 @@ fun NewsScreen(
     // The hero follows the filter, so picking Tech shows the newest Tech story above Tech's row.
     val context = androidx.compose.ui.platform.LocalContext.current
     // Local: the market the typed ZIP belongs to (Prime opens the page on the market's station).
-    var market by remember { mutableStateOf(NewsLocal.marketOf(NewsLocal.zip(context))) }
+    val zip by viewModel.zip.collectAsStateWithLifecycle()
+    val hidden by viewModel.hiddenRows.collectAsStateWithLifecycle()
+    val market = remember(zip) { NewsLocal.marketOf(zip) }
     var zipOpen by remember { mutableStateOf(false) }
     val hero = remember(stories, topic.id, market) { newsHero(stories, topic, market) }
-    val rows = remember(stories, topic.id, market) { newsRows(stories, topic, market) }
+    val rows = remember(stories, topic.id, market, hidden) { newsRows(stories, topic, market, hidden) }
 
     // Focus: the hero -> the shortcuts -> a topic's cards; Back climbs one step at a time.
     val heroFocus = remember { FocusRequester() }
@@ -136,7 +140,9 @@ fun NewsScreen(
         runCatching { heroFocus.requestFocus() }
     }
 
-    val openStory: (NewsStory) -> Unit = onPlay
+    val openStory: (NewsStory) -> Unit = { s -> if (s.isVideo) NewsWatchLaunch.open(context, s) else onPlay(s) }
+    val listState = remember { LazyListState() }
+    LaunchedEffect(topicId) { listState.scrollToItem(0) }
 
     val rowStates = remember { HashMap<String, LazyListState>() }
     fun rowState(key: String) = rowStates.getOrPut(key) { LazyListState() }
@@ -161,6 +167,7 @@ fun NewsScreen(
             onRefresh = viewModel::refresh
         )
         Column(Modifier.fillMaxWidth().weight(1f).padding(start = contentStartDp(), end = 28.dp)) {
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 LiveText("News shortcuts", size = 18.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
@@ -172,20 +179,31 @@ fun NewsScreen(
                     modifier = Modifier.padding(start = 14.dp)
                 )
             }
+            Spacer(Modifier.height(5.dp))
             Row(
                 Modifier.fillMaxWidth().height(TILE_HEIGHT),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NewsTopic.TILES.forEach { t ->
-                    val count = remember(stories, t.id) { stories.count { it.inTopic(t) } }
+                NewsTopic.TILES.filter { it == NewsTopic.TOP || it.id !in hidden }.forEach { t ->
+                    val detail = remember(stories, t.id, market) {
+                        when {
+                            t == NewsTopic.TOP -> topStories(stories).size.let { if (it == 1) "1 story" else "$it stories" }
+                            t == NewsTopic.LOCAL -> market?.let { NewsLocal.placeOf(it) } ?: "Enter your ZIP"
+                            else -> stories.count { it.isLive && it.inTopic(t) }.let { if (it == 1) "1 channel" else "$it channels" }
+                        }
+                    }
                     NewsShortcutTile(
                         icon = t.icon,
-                        label = t.label,
-                        detail = if (count == 1) "1 story" else "$count stories",
+                        label = t.short,
+                        detail = detail,
                         current = t == topic,
                         requester = tileReq(t.id),
                         onFocused = { level = LEVEL_TILES },
-                        onClick = { topicId = t.id },
+                        // Local asks for a ZIP the first time, and again when it's already picked.
+                        onClick = {
+                            if (t == NewsTopic.LOCAL && (market == null || topic == t)) zipOpen = true
+                            topicId = t.id
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -203,23 +221,11 @@ fun NewsScreen(
                     onClick = viewModel::refresh,
                     modifier = Modifier.weight(1f)
                 )
-                // Local: until a ZIP is set, the shelf offers to take one (Prime's market step).
-                if (market == null) {
-                    NewsShortcutTile(
-                        icon = "⌂",
-                        label = "Enter ZIP",
-                        detail = "Local news",
-                        current = false,
-                        requester = tileReq("zip"),
-                        onFocused = { level = LEVEL_TILES },
-                        onClick = { zipOpen = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(14.dp))
             NewsRows(
                 rows = rows,
+                listState = listState,
                 now = now,
                 state = state,
                 rowState = ::rowState,
@@ -229,6 +235,13 @@ fun NewsScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+    if (zipOpen) {
+        ZipDialog(
+            initial = zip,
+            onDismiss = { zipOpen = false },
+            onConfirm = { viewModel.setZip(it); zipOpen = false }
+        )
     }
 }
 
@@ -245,31 +258,23 @@ private fun NewsHero(
     onWatch: () -> Unit,
     onRefresh: () -> Unit
 ) {
-    val accent = story?.let { countryAccent(it.channelId) } ?: NuvioTheme.colors.Secondary
     val page = NuvioTheme.colors.Background
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(HERO_HEIGHT)
-            .drawBehind {
-                // Without a picture (first load, offline and nothing cached) the hero still has
-                // the channel's colour, not an empty black band.
-                drawRect(
-                    Brush.linearGradient(
-                        0f to NewsLook.band(accent),
-                        1f to NewsLook.band(accent).copy(alpha = 0.55f),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height)
+    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT).clipToBounds()) {
+        if (story?.isVideo == true) {
+            StoryPhoto(story, Modifier.fillMaxSize().alpha(0.80f), large = true)
+        } else {
+            // A live channel has a logo, not a photo: a lit studio blue fills the hero instead.
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(NewsLook.StudioDeep)
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(NewsLook.Studio, Color.Transparent),
+                            center = Offset(size.width * 0.84f, size.height * 0.35f),
+                            radius = size.width * 0.50f
+                        )
                     )
-                )
-            }
-    ) {
-        if (story != null) {
-            AsyncImage(
-                model = story.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.62f)
+                }
             )
         }
         // The Sports hero's three scrims: left for the text, the top edge, and the bottom
@@ -289,7 +294,7 @@ private fun NewsHero(
                     Brush.verticalGradient(
                         0f to Color(0x090A0C).copy(alpha = 0.52f),
                         0.34f to Color.Transparent,
-                        1f to page.copy(alpha = 0.92f)
+                        1f to page
                     )
                 )
             }
@@ -305,7 +310,7 @@ private fun NewsHero(
                         Spacer(Modifier.width(9.dp))
                     }
                     LiveText(
-                        story?.let { "${it.channelName.uppercase()}  ·  ${newsAgo(it.publishedMs, now).uppercase()}" }
+                        story?.let { if (it.isVideo) "${it.channelName.uppercase()}  ·  ${newsAgo(it.publishedMs, now).uppercase()}" else it.channelName.uppercase() }
                             ?: "NEWS",
                         color = Color.White.copy(alpha = 0.70f),
                         size = 9.sp,
@@ -327,7 +332,7 @@ private fun NewsHero(
                 Spacer(Modifier.height(6.dp))
                 LiveText(
                     story?.summary?.takeIf { it.isNotBlank() }
-                        ?: story?.let { "${it.channelName} · live" }
+                        ?: story?.let { it.channelName }
                         ?: if (state.loading) "Fetching the live news channels. This takes a moment." else "",
                     color = Color.White.copy(alpha = 0.66f),
                     size = 11.sp,
@@ -336,23 +341,14 @@ private fun NewsHero(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (story != null) {
-                        NewsPill(
-                            label = "Watch live",
-                            primary = true,
-                            focusRequester = focus,
-                            onFocused = onFocused,
-                            onClick = onWatch
-                        )
-                    } else {
-                        NewsPill(
-                            label = "Refresh",
-                            primary = true,
-                            focusRequester = focus,
-                            onFocused = onFocused,
-                            onClick = onRefresh
-                        )
-                    }
+                    // One button whatever the hero holds, so the highlight stays on it when the news arrives.
+                    NewsPill(
+                        label = if (story == null) "Refresh" else if (story.isVideo) "Watch on YouTube" else "Watch live",
+                        primary = true,
+                        focusRequester = focus,
+                        onFocused = onFocused,
+                        onClick = if (story == null) onRefresh else onWatch
+                    )
                     Spacer(Modifier.width(13.dp))
                     val status = when {
                         state.refreshing -> "Refreshing…"
@@ -373,8 +369,6 @@ private fun NewsHero(
             }
             Spacer(Modifier.weight(1f))
             if (story != null) {
-                // A clean 16:9 window on the story the hero is about (the background is the same
-                // picture, cropped and scrimmed; this one is the thumbnail as the feed gives it).
                 Box(
                     Modifier
                         .width(HERO_ART_WIDTH)
@@ -383,37 +377,8 @@ private fun NewsHero(
                         .background(NewsLook.Card)
                         .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
                 ) {
-                    AsyncImage(
-                        model = story.thumbnailUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        Modifier.matchParentSize().drawBehind {
-                            drawRect(
-                                Brush.verticalGradient(
-                                    0.45f to Color.Transparent,
-                                    1f to Color.Black.copy(alpha = 0.62f)
-                                )
-                            )
-                        }
-                    )
-                    Box(
-                        Modifier.align(Alignment.Center).size(40.dp).clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.55f))
-                            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("▶", color = Color.White, fontSize = 14.sp)
-                    }
-                    Text(
-                        "▶ Live",
-                        color = Color.White.copy(alpha = 0.78f),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 9.dp, bottom = 7.dp)
-                    )
+                    if (story.isVideo) StoryPhoto(story, Modifier.fillMaxSize(), large = true)
+                    else ChannelArt(story, Modifier.fillMaxSize().padding(28.dp), nameSize = 24)
                 }
             }
         }
@@ -530,6 +495,7 @@ private fun NewsShortcutTile(
 @Composable
 private fun NewsRows(
     rows: List<NewsRow>,
+    listState: LazyListState,
     now: Long,
     state: NewsState,
     rowState: (String) -> LazyListState,
@@ -561,10 +527,10 @@ private fun NewsRows(
         return
     }
     LazyColumn(
-        state = remember { LazyListState() },
+        state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         itemsIndexed(rows, key = { _, r -> r.key }) { _, row ->
             Column {
@@ -572,11 +538,6 @@ private fun NewsRows(
                     Modifier.fillMaxWidth().height(22.dp).padding(start = 2.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier.size(5.dp).clip(CircleShape)
-                            .background(row.stories.firstOrNull()?.let { countryAccent(it.channelId) } ?: Color.White.copy(alpha = 0.4f))
-                    )
-                    Spacer(Modifier.width(7.dp))
                     LiveText(row.title, color = Color.White, size = 18.sp, weight = FontWeight.Medium, maxLines = 1)
                     Spacer(Modifier.weight(1f))
                     LiveText(
@@ -595,14 +556,14 @@ private fun NewsRows(
                     }
                     return@Column
                 }
-                val listState = rowState(row.key)
+                val cardsState = rowState(row.key)
                 val lastOnRow = remember(row.key) { arrayOfNulls<String>(1) }
                 LazyRow(
-                    state = listState,
+                    state = cardsState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRestorer {
-                            val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
+                            val visible = cardsState.layoutInfo.visibleItemsInfo.map { it.index }
                             val remembered = lastOnRow[0]?.let { id -> row.stories.indexOfFirst { it.videoId == id } }
                                 ?.takeIf { it >= 0 && it in visible }
                             val index = remembered ?: visible.firstOrNull()
@@ -630,7 +591,7 @@ private fun NewsRows(
     }
 }
 
-/** A story as a 16:9 card: the feed's thumbnail, a LIVE badge if the title says LIVE, and the title, channel and time over a scrim. */
+/** A 16:9 card: a story's photo under its headline, or a channel's whole logo above its name. */
 @Composable
 private fun NewsCard(
     story: NewsStory,
@@ -640,7 +601,6 @@ private fun NewsCard(
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val accent = runCatching { countryAccent(story.channelId) }.getOrElse { Color(0xFF2B303B) }
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier
@@ -651,78 +611,138 @@ private fun NewsCard(
                 scaleX = s; scaleY = s
             }
             .clip(shape)
-            .background(NewsLook.Card)
+            .background(if (focused) NewsLook.CardFocused else NewsLook.Card)
             .then(
                 if (focused) Modifier.border(2.dp, NuvioTheme.focusRing.brush(), shape)
-                else Modifier.border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+                else Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), shape)
             )
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
     ) {
-        // The channel's colour behind the picture: offline with nothing cached, the card is still
-        // a recognisable tile rather than a black rectangle.
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                drawRect(
-                    Brush.linearGradient(
-                        0f to NewsLook.band(accent),
-                        1f to Color(0xFF101218),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height)
+        if (story.isVideo) {
+            StoryPhoto(story, Modifier.fillMaxSize())
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(
+                            0.28f to Color.Transparent,
+                            0.56f to Color(0x0A0B0E).copy(alpha = 0.86f),
+                            1f to Color(0x0A0B0E).copy(alpha = 0.98f)
+                        )
                     )
+                }
+            )
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 7.dp)
+            ) {
+                Text(
+                    story.title,
+                    color = Color.White,
+                    fontSize = 11.5.sp,
+                    lineHeight = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                LiveText(
+                    "${story.channelName}  ·  ${newsAgo(story.publishedMs, now)}",
+                    color = Color.White.copy(alpha = 0.66f),
+                    size = 8.sp,
+                    maxLines = 1
                 )
             }
-        )
-        AsyncImage(
-            model = story.thumbnailUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                drawRect(
-                    Brush.verticalGradient(
-                        0.22f to Color.Transparent,
-                        0.55f to Color(0x0A0B0E).copy(alpha = 0.78f),
-                        1f to Color(0x0A0B0E).copy(alpha = 0.98f)
-                    )
-                )
+        } else {
+            ChannelArt(
+                story,
+                Modifier.fillMaxWidth().padding(start = 34.dp, end = 34.dp, top = 14.dp).height(54.dp).align(Alignment.TopCenter),
+                nameSize = 15
+            )
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
+            ) {
+                LiveText(story.title, color = Color.White, size = 11.sp, weight = FontWeight.Medium, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(NewsLook.Live))
+                    Spacer(Modifier.width(5.dp))
+                    LiveText("Live  ·  ${story.channelName}", color = Color.White.copy(alpha = 0.56f), size = 8.sp, maxLines = 1)
+                }
             }
-        )
-        if (story.isLive) {
-            Box(Modifier.padding(6.dp)) { LiveBadge() }
         }
-        Column(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 7.dp)
-        ) {
+    }
+}
+
+/** A story's photo. The big one first asks for YouTube's large picture, which not every video has. */
+@Composable
+private fun StoryPhoto(story: NewsStory, modifier: Modifier, large: Boolean = false) {
+    var big by remember(story.videoId) { mutableStateOf(large) }
+    AsyncImage(
+        model = if (big) story.thumbnailUrl.replace("hqdefault", "maxresdefault") else story.thumbnailUrl,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        onError = { big = false },
+        modifier = modifier
+    )
+}
+
+/**
+ * A channel's logo, whole and with nothing cropped. Many are black on see-through: those are put
+ * on a pale plate. A channel with no logo (or a dead link) shows its name instead of an empty card.
+ */
+@Composable
+private fun ChannelArt(story: NewsStory, modifier: Modifier, nameSize: Int) {
+    val url = story.thumbnailUrl
+    var failed by remember(url) { mutableStateOf(url.isBlank() || com.nuvio.tv.livetv.ui.DeadLogos.isDead(url)) }
+    var dark by remember(url) { mutableStateOf(false) }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (failed) {
             Text(
                 story.title,
-                color = Color.White,
-                fontSize = 11.5.sp,
-                lineHeight = 13.5.sp,
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = nameSize.sp,
+                lineHeight = (nameSize * 1.15f).sp,
                 fontWeight = FontWeight.Medium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(3.dp))
-            LiveText(
-                "${story.channelName}  ·  ${newsAgo(story.publishedMs, now)}",
-                color = Color.White.copy(alpha = 0.66f),
-                size = 8.sp,
-                maxLines = 1
-            )
-        }
-        if (focused) {
-            Text(
-                "▶",
-                color = Color.White,
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 6.dp)
+        } else {
+            AsyncImage(
+                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                    .data(url)
+                    .allowHardware(false)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                onSuccess = { dark = isDarkLogo(it.result.image) },
+                onError = {
+                    failed = true
+                    com.nuvio.tv.livetv.ui.DeadLogos.failed(url, it.result.throwable)
+                },
+                modifier = Modifier.fillMaxSize()
+                    .then(
+                        if (dark) Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFFDDE1E5)).padding(6.dp)
+                        else Modifier
+                    )
             )
         }
     }
 }
+
+/** True for a see-through logo with enough near-black in it to vanish on a dark card (a 16 x 16 sample). */
+private fun isDarkLogo(image: coil3.Image): Boolean = runCatching {
+    val bitmap = (image as? coil3.BitmapImage)?.bitmap ?: return false
+    var clear = 0; var solid = 0; var black = 0; var white = 0
+    for (gx in 0 until 16) for (gy in 0 until 16) {
+        val c = bitmap.getPixel((gx * 2 + 1) * bitmap.width / 32, (gy * 2 + 1) * bitmap.height / 32)
+        if (android.graphics.Color.alpha(c) < 128) clear++ else {
+            solid++
+            val luma = 0.299f * android.graphics.Color.red(c) + 0.587f * android.graphics.Color.green(c) + 0.114f * android.graphics.Color.blue(c)
+            if (luma < 48f) black++ else if (luma > 225f) white++
+        }
+    }
+    clear > 12 && black > solid * 0.22f && black > white
+}.getOrDefault(false)
 
 @Composable
 private fun LiveBadge() {
@@ -741,35 +761,22 @@ private fun LiveBadge() {
 
 private fun cardKey(rowKey: String, videoId: String): String = "$rowKey|$videoId"
 
-/** "Updated 12 min ago  ·  315 stories  ·  21 channels", or what the last refresh is doing. */
+/** "Updated 12 min ago  ·  1806 live channels", or what the last refresh is doing. */
 private fun headerNote(state: NewsState, now: Long): String = when {
     state.refreshing -> "Refreshing…"
-    state.updatedAt > 0 -> buildString {
-        append("Updated ").append(newsAgo(state.updatedAt, now))
-        append("  ·  ").append(state.stories.size).append(if (state.stories.size == 1) " story" else " stories")
-        append("  ·  ").append(state.channelCount).append(if (state.channelCount == 1) " channel" else " channels")
-    }
-    else -> "No stories yet"
+    state.updatedAt > 0 -> "Updated ${newsAgo(state.updatedAt, now)}  ·  " +
+        if (state.channelCount == 1) "1 live channel" else "${state.channelCount} live channels"
+    else -> ""
 }
 
 internal object NewsLook {
-    val Card = Color(0xFF171A21)
+    val Card = Color(0xFF1B1F24)
+    val CardFocused = Color(0xFF303D44)
+    val Studio = Color(0xFF28465E)
+    val StudioDeep = Color(0xFF10181F)
     val Dim = Color(0xFF8B90A0)
     val Live = Color(0xFFE53935)
     val Warn = Color(0xFFFFC46B)
-
-    /** A channel colour made dark enough for white text over it. */
-    fun band(c: Color): Color {
-        val r = c.red * 255f; val g = c.green * 255f; val b = c.blue * 255f
-        val luma = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-        val k = if (luma > 0.5f) 0.52f else if (luma > 0.25f) 0.30f else 0.10f
-        return Color(
-            red = c.red * (1f - k),
-            green = c.green * (1f - k),
-            blue = c.blue * (1f - k),
-            alpha = 1f
-        )
-    }
 }
 
 /** "just now", "12 min ago", "3 h ago", "2 days ago". */
@@ -792,7 +799,12 @@ internal fun newsAgo(atMs: Long, nowMs: Long): String {
  * Kept as a plain dialog so it works with the TV remote's keyboard.
  */
 @Composable
-private fun ZipDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun ZipDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var unknown by remember { mutableStateOf(false) }
+    // Only a ZIP some station covers is saved; an empty one goes back to every city.
+    fun save(zip: String) {
+        if (zip.isEmpty() || (zip.length == 5 && NewsLocal.marketOf(zip) != null)) onConfirm(zip) else unknown = true
+    }
     var text by remember { mutableStateOf(initial) }
     val field = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
@@ -800,21 +812,28 @@ private fun ZipDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String
         Column(
             Modifier
                 .width(360.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF16181C))
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF131619))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             LiveText("Your ZIP code", color = Color.White, size = 18.sp, weight = FontWeight.Medium)
             LiveText(
-                "Local news comes from the station that covers this ZIP.",
-                color = NewsLook.Dim,
+                if (unknown) "No free local station covers that ZIP. Check the five digits, or try a bigger city nearby."
+                else "Local news comes from the station that covers this ZIP.",
+                color = if (unknown) NewsLook.Warn else NewsLook.Dim,
                 size = 11.sp
             )
             androidx.compose.foundation.text.BasicTextField(
                 value = text,
                 onValueChange = { v -> text = v.filter { it.isDigit() }.take(5) },
                 singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { save(text) }),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
                 textStyle = androidx.compose.ui.text.TextStyle(
                     color = Color.White,
                     fontSize = 20.sp
@@ -827,32 +846,31 @@ private fun ZipDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String
                     .padding(14.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ZipButton("Start over", primary = false, onClick = { text = "" })
-                ZipButton("Cancel", primary = false, onClick = onDismiss)
-                ZipButton("Save", primary = true, onClick = { onConfirm(text) })
+                ZipButton("Clear", onClick = { text = "" })
+                ZipButton("Cancel", onClick = onDismiss)
+                ZipButton("Save", onClick = { save(text) })
             }
         }
     }
 }
 
 @Composable
-private fun ZipButton(label: String, primary: Boolean, onClick: () -> Unit) {
+private fun ZipButton(label: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
     Box(
         Modifier
             .height(36.dp)
             .clip(shape)
-            .background(if (primary) Color.White else Color(0xFF2A2F38))
+            .background(if (focused) Color.White else Color(0xFF232A2F))
             .onFocusChanged { focused = it.hasFocus }
-            .focusable()
-            .clickable { onClick() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         LiveText(
             label,
-            color = if (primary) Color(0xFF0B0C0E) else Color.White,
+            color = if (focused) Color(0xFF0B0C0E) else Color.White,
             size = 12.sp,
             weight = FontWeight.Medium
         )

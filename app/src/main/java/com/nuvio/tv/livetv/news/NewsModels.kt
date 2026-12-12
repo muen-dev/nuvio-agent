@@ -1,14 +1,10 @@
 package com.nuvio.tv.livetv.news
 
 /**
- * The News page: free, public news channels from the iptv-org playlists
- * (https://github.com/iptv-org/iptv — community-run, no API key, no sign-in).
+ * The News page: newsrooms' newest stories (see NewsStories) above free, public live channels from
+ * the iptv-org playlists (https://github.com/iptv-org/iptv). No API key, no sign-in.
  *
- * A "story" is one live channel. The newest fetch's first channel is the page's hero; the rest
- * are grouped into the topic rows by where the channel broadcasts from.
- *
- * Nothing here is played by YouTube: [url] is the channel's HLS stream, played by the app's own
- * player.
+ * A live channel plays in the app's own player from [url]; a story ([isVideo]) opens in YouTube.
  */
 data class NewsStory(
     /** Stable key for the channel (its tvg-id, or the stream URL when the playlist had none). */
@@ -28,10 +24,11 @@ data class NewsStory(
     /** The channel's HLS stream. */
     val url: String,
     /** The topics this channel belongs to (see NewsTopic). */
-    val topics: Set<String> = emptySet()
+    val topics: Set<String> = emptySet(),
+    /** A newsroom's story with a photo, not a live channel. */
+    val isVideo: Boolean = false
 ) {
-    /** These are live channels, so every card carries the live badge. */
-    val isLive: Boolean get() = true
+    val isLive: Boolean get() = !isVideo
 
     internal fun inTopic(topic: NewsTopic): Boolean = topic.id in topics
 }
@@ -47,7 +44,7 @@ data class NewsState(
     /** The last refresh's trouble, if any ("Offline…", "The playlists didn't answer"). */
     val error: String? = null
 ) {
-    val channelCount: Int get() = stories.size
+    val channelCount: Int get() = stories.count { it.isLive }
 }
 
 /** One horizontal row of the page: a topic's stories. */

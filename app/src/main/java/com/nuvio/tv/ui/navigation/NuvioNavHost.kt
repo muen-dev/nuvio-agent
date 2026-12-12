@@ -1613,11 +1613,10 @@ private fun PlaybackNavHost(
             )
         }
 
-        // Live TV fork: News — free news video from YouTube channels' public feeds (no API key).
-        // Its own page, built like Sports; OK opens a story in the TV's YouTube app.
+        // Live TV fork: News — newsrooms' top stories (they open in the TV's YouTube app) above
+        // free live channels, which play in the app's own player.
         insetComposable(Screen.News.route, baseInset = 84.dp) {
             com.nuvio.tv.livetv.news.NewsScreen(
-                // Play the channel in the app's own player: no YouTube app, no sign-in.
                 onPlay = { story ->
                     navController.navigate(
                         Screen.Player.createRoute(

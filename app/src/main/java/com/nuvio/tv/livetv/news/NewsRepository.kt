@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -20,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The News page's data: fetches every curated YouTube feed in parallel, keeps the result on disk
+ * The News page's data: fetches the playlists and the newsrooms' feeds in parallel, keeps the result on disk
  * and in memory, and refreshes at most every fifteen minutes.
  *
  * Offline, the cached stories stay on the page: a failed channel keeps the stories the page
@@ -28,12 +29,61 @@ import javax.inject.Singleton
  */
 @Singleton
 class NewsRepository @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext private val context: Context
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cache = NewsCache(File(context.cacheDir, "news"))
     private val _state = MutableStateFlow(NewsState())
     val state: StateFlow<NewsState> = _state.asStateFlow()
+
+    private val _zip = MutableStateFlow(NewsLocal.zip(context))
+    /** The ZIP typed for Local ("" for none). It stays on this TV. */
+    val zip: StateFlow<String> = _zip.asStateFlow()
+
+    private val _hiddenRows = MutableStateFlow(NewsLocal.hiddenRows(context))
+    val hiddenRows: StateFlow<Set<String>> = _hiddenRows.asStateFlow()
+
+    fun setRowHidden(id: String, hidden: Boolean) {
+        _hiddenRows.update { if (hidden) it + id else it - id }
+        NewsLocal.setHiddenRows(context, _hiddenRows.value)
+    }
+
+    /** Saves the ZIP and brings in that area's stories. */
+    fun setZip(zip: String) {
+        NewsLocal.setZip(context, zip)
+        _zip.value = NewsLocal.zip(context)
+        scope.launch {
+            checkStations()
+            fetchLocalIfMissing()
+        }
+    }
+
+    /** The area's stations, on links that work (see NewsStations). */
+    private suspend fun checkStations() {
+        val market = NewsLocal.marketOf(_zip.value) ?: return
+        val before = _state.value.stories
+        val after = NewsStations.check(before, market)
+        // A refresh that finished meanwhile did its own check.
+        _state.update { s -> if (s.stories === before) s.copy(stories = after) else s }
+        _state.value.let { if (it.updatedAt > 0) cache.write(it.updatedAt, it.stories) }
+    }
+
+    /** The ZIP's newsroom, when the page has nothing from it yet (a refresh asks it with the rest). */
+    private suspend fun fetchLocalIfMissing() {
+        val room = NewsLocal.newsroomOf(NewsLocal.marketOf(_zip.value)) ?: return
+        if (_state.value.stories.any { it.isVideo && it.channelId == room.id }) return
+        val local = try {
+            NewsStories.fetch(room, NewsTopic.LOCAL)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            return // the next refresh asks again
+        }
+        _state.update { s ->
+            s.copy(stories = s.stories.filterNot { it.isVideo && it.inTopic(NewsTopic.LOCAL) } + local)
+        }
+        _state.value.let { if (it.updatedAt > 0) cache.write(it.updatedAt, it.stories) }
+    }
 
     private val refreshing = AtomicBoolean(false)
     private val lastAttempt = AtomicLong(0L)
@@ -48,6 +98,10 @@ class NewsRepository @Inject constructor(
         scope.launch {
             hydrate()
             refreshIfStale()
+            if (!refreshing.get()) {
+                checkStations()
+                fetchLocalIfMissing()
+            }
         }
     }
 
@@ -102,6 +156,22 @@ class NewsRepository @Inject constructor(
                 }
             }
         }
+        // The newsrooms' stories. One that doesn't answer is just missing from the row.
+        val local = NewsLocal.newsroomOf(NewsLocal.marketOf(_zip.value))
+        val wanted = NEWS_PUBLISHERS.map { it to NewsTopic.TOP } + listOfNotNull(local?.let { it to NewsTopic.LOCAL })
+        // Three at a time: YouTube turns away a burst.
+        val turns = kotlinx.coroutines.sync.Semaphore(3)
+        val newsrooms = wanted.map { (p, topic) ->
+            async(Dispatchers.IO) {
+                try {
+                    turns.withPermit { NewsStories.fetch(p, topic) }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (t: Throwable) {
+                    emptyList()
+                }
+            }
+        }
         val stories = ArrayList<NewsStory>(1024)
         val failed = HashSet<String>()
         var ok = 0
@@ -115,6 +185,7 @@ class NewsRepository @Inject constructor(
                 stories += list
             }
         }
+        newsrooms.forEach { stories += it.await() }
         Fetch(stories, failed, ok)
     }
 
@@ -134,10 +205,16 @@ class NewsRepository @Inject constructor(
             return
         }
         val merged = LinkedHashMap<String, NewsStory>(fetch.stories.size + 64)
-        fetch.stories.forEach { merged[it.videoId] = it }
-        // A channel that didn't answer keeps the stories the page already had for it.
+        // The same channel can be in two playlists: keep it once, on both playlists' shelves.
+        fetch.stories.forEach { s ->
+            val seen = merged[s.videoId]
+            merged[s.videoId] = if (seen == null) s else seen.copy(topics = seen.topics + s.topics)
+        }
+        // A newsroom that didn't answer keeps the stories the page already had from it.
+        val answered = fetch.stories.filter { it.isVideo }.map { it.channelId }.toSet()
+        previous.stories.filter { it.isVideo && it.channelId !in answered }.forEach { merged.putIfAbsent(it.videoId, it) }
         // A playlist that didn't answer keeps the channels the page already had from it.
-        previous.stories.forEach { s ->
+        previous.stories.filter { it.isLive }.forEach { s ->
             val fromFailed = fetch.failedIds.any { id ->
                 when (id) {
                     "business" -> s.inTopic(NewsTopic.GLOBAL_BUSINESS)
@@ -149,7 +226,8 @@ class NewsRepository @Inject constructor(
             }
             if (fromFailed) merged.putIfAbsent(s.videoId, s)
         }
-        val stories = merged.values.sortedByDescending { it.publishedMs }
+        val sorted = merged.values.sortedByDescending { it.publishedMs }
+        val stories = NewsLocal.marketOf(_zip.value)?.let { NewsStations.check(sorted, it) } ?: sorted
         cache.write(now, stories)
         val trouble = fetch.failedIds.size
         _state.update {
@@ -176,7 +254,7 @@ class NewsRepository @Inject constructor(
         /** After a failed round, wait a minute before trying again (an auto tick may ask). */
         const val RETRY_MS = 60 * 1000L
 
-        const val OFFLINE_EMPTY = "Offline: YouTube couldn't be reached. Check the connection, then Refresh."
-        const val OFFLINE_CACHED = "Offline: showing the last stories it fetched."
+        const val OFFLINE_EMPTY = "The news couldn't be loaded. Check the connection, then Refresh."
+        const val OFFLINE_CACHED = "Offline: showing the last news it loaded."
     }
 }

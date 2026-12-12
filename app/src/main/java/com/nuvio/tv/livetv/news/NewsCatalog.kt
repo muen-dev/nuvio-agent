@@ -1,7 +1,5 @@
 package com.nuvio.tv.livetv.news
 
-import androidx.compose.ui.graphics.Color
-
 /**
  * The News page's shelves, shaped after Prime Video's news page and Haystack News.
  *
@@ -14,23 +12,26 @@ import androidx.compose.ui.graphics.Color
  * popularity filter: a channel lands on a shelf only if it is a known brand, a market feed, or a
  * continent row's channel.
  */
-internal enum class NewsTopic(val id: String, val label: String, val icon: String) {
+internal enum class NewsTopic(val id: String, val label: String, val icon: String, val short: String = label) {
     TOP("top", "Top stories", "◉"),
     LOCAL("local", "Local", "⌂"),
-    NATIONAL("national", "National news", "◈"),
-    GLOBAL_BUSINESS("global", "Global & business", "◍"),
+    NATIONAL("national", "National news", "◈", "National"),
+    GLOBAL_BUSINESS("global", "Global & business", "◍", "Global"),
     EUROPE("europe", "Europe", "◐"),
     ASIA("asia", "Asia", "◧"),
     AFRICA("africa", "Africa", "⬢"),
     AMERICAS("americas", "Americas", "◑"),
-    TECH("tech", "Science & tech", "✳"),
-    SPORTS_ENT("sports", "Sports & entertainment", "●");
+    TECH("tech", "Science & tech", "✳", "Science"),
+    SPORTS_ENT("sports", "Sports & entertainment", "●", "Sports");
 
     companion object {
-        /** The tiles beside the hero, in order: Local first, as Prime orders its page. */
-        val TILES: List<NewsTopic> = listOf(
+        /** The live channels' rows, in order: Local first, as Prime orders its page. */
+        val SHELVES: List<NewsTopic> = listOf(
             LOCAL, NATIONAL, GLOBAL_BUSINESS, EUROPE, ASIA, AFRICA, AMERICAS, TECH, SPORTS_ENT
         )
+
+        /** The shortcuts: few enough to read. The continents are further down the page. */
+        val TILES: List<NewsTopic> = listOf(TOP, LOCAL, NATIONAL, GLOBAL_BUSINESS, TECH, SPORTS_ENT)
 
         fun named(id: String): NewsTopic? = entries.firstOrNull { it.id == id }
     }
@@ -179,57 +180,88 @@ internal fun topicsFor(name: String, code: String, playlistId: String): Set<Stri
     return topics
 }
 
-internal fun countryAccent(code: String): Color {
-    val hue = (code.hashCode().mod(360) + 360) % 360
-    return Color.hsl(hue.toFloat(), 0.45f, 0.42f)
-}
-
 private val BY_CODE: Map<String, NewsCountry> = COUNTRY_NAMES.keys.mapNotNull { newsCountry(it) }
     .associateBy { it.code }
 
 internal fun newsCountryOrNull(code: String): NewsCountry? = BY_CODE[code.trim().lowercase()]
 /**
- * The page's rows: one per topic tile, in tile order, each capped so a topic cannot fill the
- * screen. Curated brands and the viewer's own market come first, then the shelf's other channels.
- * The hero's channel is used up first, so it never appears twice.
+ * The page's rows: Top stories with their photos, then one row per shelf of live channels, each
+ * capped so a topic cannot fill the screen. The picked shortcut's row moves to the top. Curated
+ * brands and the viewer's own market come first in a row, channels without a logo last.
  */
 internal fun newsRows(
     stories: List<NewsStory>,
     topic: NewsTopic,
     market: String?,
+    hidden: Set<String> = emptySet(),
     perRow: Int = 14
 ): List<NewsRow> {
+    val hero = newsHero(stories, topic, market)
     val used = HashSet<String>()
-    newsHero(stories, topic, market)?.let { used += it.videoId }
+    hero?.let { used += it.videoId }
 
-    return NewsTopic.TILES.mapNotNull { t ->
-        val pool = stories.filter { it.inTopic(t) && it.videoId !in used && it.url.isNotEmpty() }
+    val top = topStories(stories).filter { it.videoId !in used }
+    val topRow = if (top.isEmpty() || NewsTopic.TOP.id in hidden) null else
+        NewsRow(NewsTopic.TOP.id, NewsTopic.TOP.label, top, "${top.map { it.channelId }.distinct().size} newsrooms")
+    val channels = stories.filter { it.isLive && it.url.isNotEmpty() }
+
+    val shelves = NewsTopic.SHELVES.filter { it.id !in hidden }.sortedBy { if (it == topic) 0 else 1 }.mapNotNull { t ->
+        // Local with a ZIP: only that area's live stations, then its newsroom's newest stories.
+        if (t == NewsTopic.LOCAL && market != null) {
+            val stations = localStations(stories, market)
+            val take = (stations + localStories(stories, market)).filter { it.videoId !in used }.take(perRow)
+            if (take.isEmpty()) return@mapNotNull null
+            used += take.map { it.videoId }
+            return@mapNotNull NewsRow(
+                key = t.id, title = t.label, stories = take,
+                note = NewsLocal.placeOf(market) + "  ·  " + if (stations.size == 1) "1 live channel" else "${stations.size} live channels"
+            )
+        }
+        val pool = channels.filter { it.inTopic(t) }
+        val take = pool.filter { it.videoId !in used }
             .sortedByDescending { story ->
-                when {
-                    t == NewsTopic.LOCAL && market != null &&
-                        NewsLocal.marketOfChannel(story.title) == market -> 3
+                val rank = when {
                     curatedFor(story.title) != null -> 2
                     NewsLocal.marketOfChannel(story.title) != null -> 1
                     else -> 0
                 }
+                rank * 2 + (if (story.thumbnailUrl.isNotBlank()) 1 else 0)
             }
-        val take = pool.take(perRow)
+            .take(perRow)
         if (take.isEmpty()) return@mapNotNull null
         used += take.map { it.videoId }
-        val note = if (t == NewsTopic.LOCAL && market != null) "$market · ${take.size} channels"
-        else "${take.size} channels"
-        NewsRow(key = t.id, title = t.label, stories = take, note = note)
+        NewsRow(
+            key = t.id,
+            title = t.label,
+            stories = take,
+            note = if (pool.size == 1) "1 channel" else "${pool.size} channels"
+        )
     }
+    // Picked a shelf: its row first, then Top stories and the rest.
+    return if (topic == NewsTopic.TOP || shelves.firstOrNull()?.key != topic.id) listOfNotNull(topRow) + shelves
+    else listOf(shelves.first()) + listOfNotNull(topRow) + shelves.drop(1)
+}
+
+/** The area's live stations, the main one ("CBS News New York") before the neighbourhood ones. */
+internal fun localStations(stories: List<NewsStory>, market: String): List<NewsStory> =
+    stories.filter { it.isLive && it.url.isNotEmpty() && NewsLocal.marketOfChannel(it.title) == market }
+        .sortedByDescending { it.title.startsWith("CBS News") }
+
+internal fun localStories(stories: List<NewsStory>, market: String): List<NewsStory> {
+    val room = NewsLocal.newsroomOf(market) ?: return emptyList()
+    return stories.filter { it.isVideo && it.inTopic(NewsTopic.LOCAL) && it.channelId == room.id }
+        .sortedByDescending { it.publishedMs }
 }
 
 /**
- * The hero's channel: the viewer's own market when a ZIP has been set and that market has a
- * feed, otherwise a curated brand, otherwise the first channel on the shelf.
+ * The hero: the newest top story with its photo, or on a shelf its first channel (the viewer's own
+ * market on Local, then a curated brand).
  */
 internal fun newsHero(stories: List<NewsStory>, topic: NewsTopic, market: String?): NewsStory? {
-    val pool = if (topic == NewsTopic.TOP) stories else stories.filter { it.inTopic(topic) }
-    if (market != null) {
-        pool.firstOrNull { NewsLocal.marketOfChannel(it.title) == market }?.let { return it }
+    if (topic == NewsTopic.TOP) topStories(stories, limit = 1).firstOrNull()?.let { return it }
+    val pool = stories.filter { it.isLive && (topic == NewsTopic.TOP || it.inTopic(topic)) }
+    if (market != null && (topic == NewsTopic.LOCAL || topic == NewsTopic.TOP)) {
+        localStations(stories, market).firstOrNull()?.let { return it }
     }
-    return pool.firstOrNull { curatedFor(it.title) != null } ?: pool.firstOrNull()
+    return pool.firstOrNull { curatedFor(it.title) != null && it.thumbnailUrl.isNotBlank() } ?: pool.firstOrNull()
 }

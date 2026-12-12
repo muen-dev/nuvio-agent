@@ -19,6 +19,8 @@ class NewsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<NewsState> = repo.state
+    val zip: StateFlow<String> = repo.zip
+    val hiddenRows: StateFlow<Set<String>> = repo.hiddenRows
 
     private val _now = MutableStateFlow(System.currentTimeMillis())
 
@@ -37,6 +39,9 @@ class NewsViewModel @Inject constructor(
             }
         }
     }
+
+    fun setZip(zip: String) = repo.setZip(zip)
+    fun setRowHidden(id: String, hidden: Boolean) = repo.setRowHidden(id, hidden)
 
     /** The Refresh tile. */
     fun refresh() = repo.refresh()
