@@ -444,9 +444,7 @@ internal fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             .padding(
-                // Nuvio's own page inset, after the menu that stays on screen.
-                start = NuvioTheme.spacing.xxl +
-                    com.nuvio.tv.ui.theme.NuvioComponents.tokens.sidebar.legacyCollapsedWidth,
+                start = NuvioTheme.spacing.xxl + com.nuvio.tv.ui.components.settingsMenuInset(),
                 end = NuvioTheme.spacing.xxl,
                 top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
                 bottom = NuvioTheme.spacing.xl

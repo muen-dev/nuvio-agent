@@ -130,10 +130,16 @@ private fun NavGraphBuilder.insetComposable(
 private fun NavGraphBuilder.rootComposable(
     route: String,
     withInset: Boolean = true,
+    /** Left margin under the floating menu, for a page whose own margin counts on the icon menu. */
+    floatingInset: androidx.compose.ui.unit.Dp = 0.dp,
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
     composable(route) { backStackEntry ->
-        val inset = if (withInset) LocalRootContentInset.current else 0.dp
+        val inset = when {
+            !withInset -> 0.dp
+            com.nuvio.tv.LocalFloatingMenu.current -> floatingInset
+            else -> LocalRootContentInset.current
+        }
         Box(modifier = Modifier.padding(start = inset)) {
             content(backStackEntry)
         }
@@ -1361,7 +1367,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Search.route) { backStackEntry ->
+        rootComposable(Screen.Search.route, floatingInset = 32.dp) { backStackEntry ->
             val searchViewModel: com.nuvio.tv.ui.screens.search.SearchViewModel =
                 androidx.hilt.navigation.compose.hiltViewModel(backStackEntry)
             SearchScreen(

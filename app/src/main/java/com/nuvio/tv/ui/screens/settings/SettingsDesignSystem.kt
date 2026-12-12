@@ -231,13 +231,7 @@ internal fun SettingsStandaloneScaffold(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // The menu stays on screen here: start where Settings itself starts, clear of it.
-            .padding(
-                start = NuvioComponents.tokens.sidebar.legacyCollapsedWidth + NuvioTheme.spacing.xxl,
-                end = NuvioTheme.spacing.xxl,
-                top = NuvioTheme.spacing.xl,
-                bottom = NuvioTheme.spacing.xl
-            )
+            .padding(horizontal = NuvioTheme.spacing.xxl, vertical = NuvioTheme.spacing.xl)
     ) {
         SettingsWorkspaceSurface(
             modifier = Modifier

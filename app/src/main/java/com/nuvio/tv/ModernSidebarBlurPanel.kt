@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -198,11 +199,7 @@ internal fun ModernSidebarBlurPanel(
 
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
 
-        // Live TV fork: every page in one menu. Slimmer items, one continuous list (no rule
-        // between Nuvio's pages and Live TV's), Settings kept at the bottom, and the list starts
-        // under the logo (scrolling if it ever doesn't fit) instead of being centred, which grew
-        // up into the logo as pages were added.
-        val renderItem: @Composable (Int, DrawerItem) -> Unit = { index, item ->
+        val renderItem: @Composable (Int, DrawerItem, Dp) -> Unit = { index, item, padding ->
             key(item.route) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -224,6 +221,7 @@ internal fun ModernSidebarBlurPanel(
                         onClick = { onDrawerItemClick(item.route) },
                         // Live TV fork: recording dot.
                         badge = item.badge,
+                        verticalPadding = padding,
                         modifier = Modifier
                             .fillMaxWidth(0.92f)
                             .focusRequester(drawerItemFocusRequesters.getValue(item.route))
@@ -231,38 +229,31 @@ internal fun ModernSidebarBlurPanel(
                 }
             }
         }
-        // Shrinks a little to fit when the pages don't (Settings → Menu & Features).
         val fitMenu = com.nuvio.tv.livetv.ui.LocalSideMenuFit.current
         androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            val room = maxHeight - 8.dp
+            val room = maxHeight
+            val place = modernMenuPlacement(room, drawerItems.size)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    // Room for the highlighted item, which grows a little.
-                    .padding(vertical = 4.dp)
+                    .then(if (place.overflows) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                verticalArrangement = if (place.overflows) Arrangement.Top else Arrangement.Center
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shrinkToFit(fitMenu, room, 0.5f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .offset(y = -place.raise)
+                        .shrinkToFit(fitMenu && place.overflows, room, 0.5f),
+                    verticalArrangement = Arrangement.spacedBy(place.gap),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    drawerItems.forEachIndexed { index, item -> if (!item.pinnedBottom) renderItem(index, item) }
+                    drawerItems.forEachIndexed { index, item -> renderItem(index, item, place.itemPadding) }
                 }
             }
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            drawerItems.forEachIndexed { index, item -> if (item.pinnedBottom) renderItem(index, item) }
         }
     }
 }
@@ -279,6 +270,7 @@ private fun SidebarNavigationItem(
     onFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     badge: Boolean = false,
+    verticalPadding: Dp = 10.dp,
     trailingIcon: ImageVector? = null,
     onClick: () -> Unit
 ) {
@@ -365,7 +357,7 @@ private fun SidebarNavigationItem(
                     this.selected = selected
                 }
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = 7.dp), // Live TV fork: slimmer items, so every page fits in the one menu
+                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(
@@ -514,4 +506,30 @@ private fun SidebarProfileItem(
         )
         }
     }
+}
+
+/** Spacing of the pages in the open modern menu; icons and labels always keep Nuvio's size. */
+internal data class ModernMenuPlacement(
+    val itemPadding: Dp,
+    val gap: Dp,
+    /** Nuvio centres the pages a little high; only while there is room to. */
+    val raise: Dp,
+    val overflows: Boolean
+)
+
+/** Nuvio's spacing (10 dp around an item, 6 dp between) while it fits, tighter with more pages. */
+internal fun modernMenuPlacement(room: Dp, count: Int): ModernMenuPlacement {
+    val n = count.coerceAtLeast(1)
+    fun height(padding: Dp, gap: Dp) = (SidebarLeadingVisualSize + padding * 2) * n + gap * (n - 1)
+    val loose = height(10.dp, 6.dp)
+    val tight = height(3.dp, 2.dp)
+    val t = ((room - tight) / (loose - tight)).coerceIn(0f, 1f)
+    val padding = 3.dp + 7.dp * t
+    val gap = 2.dp + 4.dp * t
+    return ModernMenuPlacement(
+        itemPadding = padding,
+        gap = gap,
+        raise = ((room - height(padding, gap)) / 2).coerceIn(0.dp, 12.dp),
+        overflows = tight > room
+    )
 }

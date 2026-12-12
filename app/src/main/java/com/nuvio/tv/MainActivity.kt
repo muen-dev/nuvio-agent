@@ -241,6 +241,9 @@ val LocalRootContentInset = compositionLocalOf { 0.dp }
 // Pages that draw their own full-bleed chrome read this instead of guessing from the rail inset.
 val LocalDockedSidebarWidth = compositionLocalOf { 0.dp }
 
+/** The modern menu: it floats over the page, which keeps its full width. */
+val LocalFloatingMenu = compositionLocalOf { false }
+
 /** Opens Nuvio's side menu from a screen (used by Live TV's back button). */
 val LocalOpenSidebar = compositionLocalOf<() -> Unit> { {} }
 val LocalContentFocusRequester = compositionLocalOf { FocusRequester.Default }
@@ -1924,6 +1927,12 @@ private fun LegacySidebarScaffold(
     }
 }
 
+/** Pages that use the very top of the screen, so the floating menu button stays an icon there. */
+private val FULL_TOP_PAGES = setOf(
+    Screen.LiveTv.route, Screen.Sports.route, Screen.News.route, Screen.Calendar.route,
+    Screen.Recordings.route, Screen.OnDemand.route
+)
+
 @Composable
 private fun ModernSidebarScaffold(
     longPressBackHeld: MutableState<Boolean>,
@@ -1971,8 +1980,8 @@ private fun ModernSidebarScaffold(
     val keepFloatingPillExpanded = false
     val keepSidebarFocusDuringCollapse =
         isSidebarExpanded || sidebarCollapsePending || pendingContentFocusTransfer
-    // The menu has no profile row above the pages (the reference has none).
-    val sidebarTopBoundaryIndex = 0
+    val hasSidebarProfileItem = showProfileSelector && activeProfileName.isNotEmpty()
+    val sidebarTopBoundaryIndex = if (hasSidebarProfileItem) drawerItems.size else 0
 
     LaunchedEffect(showSidebar) {
         if (!showSidebar) {
@@ -2243,9 +2252,8 @@ private fun ModernSidebarScaffold(
         ) {
             CompositionLocalProvider(
                 LocalSidebarExpanded provides isSidebarExpanded,
-                // Floating pill sidebar: root screens keep their catalogue padding and
-                // add this offset, exactly as with the legacy sidebar.
-                LocalRootContentInset provides NuvioLayout.tokens.sidebarContentOffset,
+                // Nothing to clear: the menu floats, as in Nuvio.
+                LocalFloatingMenu provides true,
                 LocalContentFocusRequester provides contentFocusRequester,
                 LocalOpenSidebar provides {
                     isSidebarExpanded = true
@@ -2307,6 +2315,12 @@ private fun ModernSidebarScaffold(
                             Key.DirectionDown -> {
                                 if (focusedDrawerIndex == drawerItems.lastIndex) {
                                     // Already at the bottom drawer item — stay put.
+                                    true
+                                } else if (focusedDrawerIndex == drawerItems.size && hasSidebarProfileItem) {
+                                    // Profile → first page.
+                                    drawerItems.firstOrNull()?.route?.let { route ->
+                                        drawerItemFocusRequesters[route]?.requestFocus()
+                                    }
                                     true
                                 } else if (focusedDrawerIndex in 0 until drawerItems.lastIndex) {
                                     // Live TV fork: straight to the next item. Settings sits at
@@ -2393,7 +2407,9 @@ private fun ModernSidebarScaffold(
                     iconRes = selectedDrawerItem.iconRes,
                     // Live TV fork: the Guide page shows as "Live TV" in the pill.
                     icon = if (selectedDrawerItem.route == Screen.LiveTv.route) Icons.Default.LiveTv else selectedDrawerItem.icon,
-                    iconOnly = isFloatingPillIconOnly && !keepFloatingPillExpanded,
+                    iconOnly = (isFloatingPillIconOnly && !keepFloatingPillExpanded) ||
+                        // These pages have their own heading beside it.
+                        selectedDrawerItem.route in FULL_TOP_PAGES,
                     blurEnabled = modernSidebarBlurEnabled,
                     hazeState = if (modernSidebarBlurEnabled) sidebarHazeState else null,
                     modifier = Modifier

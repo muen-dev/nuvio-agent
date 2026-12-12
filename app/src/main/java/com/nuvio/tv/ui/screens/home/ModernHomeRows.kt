@@ -545,7 +545,7 @@ internal fun ModernRowSection(
         }
         val rowTitle = row.title
         val textColor = NuvioTheme.colors.TextPrimary
-        val textStart = com.nuvio.tv.ui.components.contentStartDp()
+        val textStart = com.nuvio.tv.ui.components.homeStartDp()
         val textModifier = remember(rowTitleBottom, textStart) {
             Modifier.padding(start = textStart, bottom = rowTitleBottom)
         }
@@ -656,7 +656,7 @@ internal fun ModernRowSection(
         }
 
         val density = LocalDensity.current
-        val rowStartPadding = com.nuvio.tv.ui.components.contentStartDp()
+        val rowStartPadding = com.nuvio.tv.ui.components.homeStartDp()
         val context = LocalContext.current
         val imageLoader = context.imageLoader
 

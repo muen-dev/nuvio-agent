@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.tv.LocalDockedSidebarWidth
+import com.nuvio.tv.LocalFloatingMenu
+import com.nuvio.tv.LocalRootContentInset
 
 /**
  * Left edge for a page's content, in dp.
@@ -23,6 +25,14 @@ fun contentStartDp(gutter: Dp = 24.dp, fallback: Dp = 84.dp): Dp {
     val docked = LocalDockedSidebarWidth.current
     return if (docked > 0.dp) docked + gutter else fallback
 }
+
+/** Nuvio's own left edge for Home: clear of the icon menu, or 52 dp when the menu floats. */
+@Composable
+fun homeStartDp(): Dp = if (LocalFloatingMenu.current) 52.dp else contentStartDp()
+
+/** What Nuvio leaves for the icon menu in front of Settings; nothing when the menu floats or is hidden. */
+@Composable
+fun settingsMenuInset(): Dp = if (LocalRootContentInset.current > 0.dp) 54.dp else 0.dp
 
 /**
  * Extra left padding a page needs when it already insets itself by [baseInset] (the value it was

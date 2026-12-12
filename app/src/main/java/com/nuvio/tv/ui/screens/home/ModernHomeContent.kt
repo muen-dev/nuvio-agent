@@ -707,7 +707,7 @@ fun ModernHomeContent(
 
     Box(modifier = Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
             val posterCardCornerRadius = remember(uiState.posterCardCornerRadiusDp) { uiState.posterCardCornerRadiusDp.dp }
-            val rowHorizontalPadding = com.nuvio.tv.ui.components.contentStartDp()
+            val rowHorizontalPadding = com.nuvio.tv.ui.components.homeStartDp()
 
             val activeCarouselItemState = remember(carouselRows, rowByKey) {
                 derivedStateOf {
