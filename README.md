@@ -10,7 +10,7 @@
 
 </div>
 
-> **Bring your own everything.** This app ships with **no channels, playlists, addons or accounts**. You add your own IPTV subscription or M3U/Xtream login, your own Stremio-compatible addons, and (optionally) your own debrid, Trakt, Simkl or MDBList accounts, all inside the app. Nothing in this repository gives you access to any content.
+> **Bring your own sources.** This app ships with **no channels, playlists, streaming sources or accounts**. A fresh install has only two public Stremio addons: Cinemeta (titles, posters and descriptions) and OpenSubtitles (subtitles). Neither one plays anything. You add your own IPTV subscription or M3U/Xtream login and your own Stremio-compatible addons inside the app. Nothing in this repository gives you access to any content.
 
 Nuvio Agent is an unofficial fork of [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV), which is itself a fork of [NuvioTV](https://github.com/NuvioMedia/NuvioTV). It is **not affiliated with or endorsed by NuvioMedia, the Nuvio + IPTV project or TiviMate**. Please report problems with this fork here, not upstream.
 
@@ -25,18 +25,47 @@ Nuvio Agent is an unofficial fork of [Nuvio + IPTV](https://github.com/homelessb
 
 ## What is in it
 
-Everything in Nuvio (addon-based movies and series, profiles, trailers, Trakt/Simkl/MDBList, debrid), plus what Nuvio + IPTV added:
+The Nuvio player for movies and series from addons you install, with profiles, plus what Nuvio + IPTV added:
 
 - **Live TV**: M3U and Xtream Codes playlists, XMLTV guides, a TiviMate-style guide with a playlist and group panel, catch-up, recordings, favourites, a parental PIN.
 - **Sports**: scores and schedules, and which of *your own* channels show each game.
-- **Calendar**: new episodes of your shows, movie releases and games in one list.
+- **Calendar**: new episodes of your shows and games in one list, plus movie releases if the build has a TMDB key.
 - **Built-in VPN**: WireGuard and OpenVPN profiles that protect playback only (by [ghbarker](https://github.com/ghbarker)).
 
 And what this fork adds:
 
 - **News**: free public news channels from the community-maintained [iptv-org](https://github.com/iptv-org/iptv) lists, fetched at runtime. They are not bundled, and they can go offline at any time.
-- **Agent API**: an optional HTTP API on your LAN (search, catalogs, streams, play, Live TV playlists, state) so a script or a voice assistant can drive the TV. Off unless you set a token. See [docs/agent-api.md](docs/agent-api.md).
-- **Smaller, quieter defaults**: no update checks, no crash reporting and no cloud sync unless you configure your own (see [Privacy](#privacy)).
+- **Agent API**: an optional HTTP API on your LAN (search, catalogs, streams, play, Live TV playlists, state) so a script or a voice assistant can drive the TV. Only in builds you make yourself with a token set. See [docs/agent-api.md](docs/agent-api.md).
+- **Smaller, quieter defaults**: no update checks and no crash reporting (see [Privacy](#privacy)).
+
+## What works in which build
+
+Some services only work if their app key is added when the app is built. You can't add these keys later in the app. "Prebuilt APK" means a download from this repository's [Releases](https://github.com/muen-dev/nuvio-agent/releases) page.
+
+| Feature | Prebuilt APK | Your own build |
+|---|---|---|
+| Live TV, News, VPN | Yes | Yes |
+| Sports | Yes, but ESPN may refuse requests (see below) | Same |
+| Trailers, when your addons provide them | Yes | Yes |
+| Movies and series from addons you install | Yes | Yes |
+| MDBList ratings | Yes, with your MDBList API key | Yes, with your MDBList API key |
+| Nuvio account sign-in and synced profiles | Yes | Needs `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` |
+| TMDB artwork and details, movie release dates in Calendar | No | Needs `TMDB_API_KEY` |
+| Trakt (watch history and lists) | No | Needs `TRAKT_CLIENT_ID` and `TRAKT_CLIENT_SECRET` |
+| Simkl (watch tracking, similar to Trakt) | No | Needs `SIMKL_CLIENT_ID` |
+| MDBList sign-in (watch history sync) | No | Needs `MDBLIST_CLIENT_ID` |
+| Linking a Torbox account directly (experimental) | Yes | Yes |
+| Linking a Premiumize account directly (experimental) | No | Needs `PREMIUMIZE_CLIENT_ID` |
+| Google Drive backup | No | Needs `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` |
+| Agent API | No | Needs `AGENT_API_TOKEN` |
+| Dolby Vision Profile 7 conversion | No | On if you start from `local.example.properties` |
+| Automatic updates | No | No |
+
+The table covers what's built into the app. Addons are separate: if you install an addon that provides TMDB details or lists, for example, it works in any build.
+
+**Known issue:** ESPN, the main source for Sports, can refuse this version's requests. When that happens, teams and scores don't load. Nuvio + IPTV has since fixed this, but the fix isn't in this fork yet.
+
+Without a Nuvio account, profiles still work but stay on that TV. Debrid services are usually set up in your addon, not in this app. The two direct links in the table are optional, and nothing is connected until you sign in.
 
 ## Devices
 
@@ -45,9 +74,25 @@ And what this fork adds:
 | onn. 4K Pro (Google TV) | 14 (API 34) | `armeabi-v7a` |
 | Android TV emulator | 16 (API 36) | `arm64-v8a` |
 
-Requires Android 7.0 (API 24) or newer. Other Android TV, Google TV and Fire TV devices should work but are untested. Not sure which APK? Run `adb shell getprop ro.product.cpu.abi` against the device, or use the `universal` APK.
+Requires Android 7.0 (API 24) or newer. Other Android TV, Google TV and Fire TV devices should work but are untested.
 
-There are no prebuilt downloads. You build your own copy, which also means your keys stay yours.
+**This is a TV app and needs a remote.** It isn't designed for phones, tablets or touch. For Android phones, see [Nuvio + IPTV Mobile](https://github.com/homelessbrian/NuvioPlusIPTV-Mobile) or the official [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile).
+
+Not sure which APK? Run `adb shell getprop ro.product.cpu.abi` against the device, or use the `universal` APK.
+
+## Installing
+
+When a prebuilt APK is available, it's on the [Releases](https://github.com/muen-dev/nuvio-agent/releases) page. Otherwise, [build your own](#building).
+
+```bash
+adb connect <tv-ip>:5555
+```
+
+```bash
+adb install -r <downloaded-file>.apk
+```
+
+The app doesn't check for updates, so watch the Releases page for new versions and install them over the old one. A prebuilt APK and one you built yourself are signed with different keys. Switching between them means uninstalling first, which erases the app's data on that TV.
 
 ## Building
 
@@ -66,7 +111,7 @@ git clone https://github.com/muen-dev/nuvio-agent.git
 cd nuvio-agent && cp local.example.properties local.properties
 ```
 
-Edit `local.properties`: set `sdk.dir` to your Android SDK. Everything else is optional and documented in the file. Then:
+Edit `local.properties`: set `sdk.dir` to your Android SDK. Everything else is optional. Add any keys you want from [What works in which build](#what-works-in-which-build). Then:
 
 ```bash
 scripts/build-local.sh
@@ -92,11 +137,11 @@ Then fill in the four `NUVIO_RELEASE_*` lines in `local.properties` (the path is
 
 ## First run
 
-1. The first screen offers a Nuvio account sign-in. A build without `NUVIO_SUPABASE_URL` / `NUVIO_SUPABASE_ANON_KEY` shows "QR unavailable" there; that is expected. Choose **Continue without account** (everything except Nuvio account sync works), then pick a layout.
-2. **Live TV**: Settings → Live TV → *Add M3U Playlist* or *Add Xtream Codes Login*, with your own provider's details. Optionally *Add EPG Source*.
-3. **Movies and series**: Settings → Addons, add your own Stremio-compatible addon URLs (for example `<your-stremio-addon-url>/manifest.json`).
-4. **Optional accounts**: debrid, Trakt, Simkl, MDBList, all under Settings.
-5. **Agent API (optional)**: set `AGENT_API_TOKEN` in `local.properties` before building, then send `Authorization: Bearer <your-token>` to `http://<tv-ip>:<AGENT_API_PORT>/v1/health`.
+1. **Sign in or skip.** Sign in with your Nuvio account to bring over your profiles, or choose **Continue without account**. If you built the app without the Nuvio account settings, this screen shows "QR unavailable"; that's expected, so continue without an account. Then pick a layout.
+2. **Live TV**: in Settings → Live TV, add your provider's M3U playlist or Xtream Codes login, and a TV guide (EPG) source if you have one. **Add From Your Phone** lets you paste them on your phone instead of typing with the remote.
+3. **Movies and series**: in Settings → Addons, add your own Stremio-compatible addon URLs (for example `<your-stremio-addon-url>/manifest.json`).
+4. **Other accounts**: connect the ones your build supports in Settings. See [What works in which build](#what-works-in-which-build).
+5. **Agent API** (your own builds only): set `AGENT_API_TOKEN` in `local.properties` before building, then send `Authorization: Bearer <your-token>` to `http://<tv-ip>:<AGENT_API_PORT>/v1/health`.
 
 **Where do I get playlists?** From your own IPTV provider, or from the public, legal lists maintained by [iptv-org](https://github.com/iptv-org/iptv). This project does not provide, recommend or link to any other sources.
 
@@ -110,16 +155,17 @@ Nothing is sent anywhere by this project's authors. The app talks to these servi
 |---|---|---|
 | Your IPTV provider, addons, debrid | when you add and use them | whatever those services normally receive |
 | [iptv-org](https://iptv-org.github.io) (GitHub Pages) | opening News; channel logos | ordinary web requests |
-| TMDB, YouTube | artwork, metadata, trailers | ordinary web requests (your own `TMDB_API_KEY` if set) |
+| Cinemeta, OpenSubtitles (the two default addons) | browsing titles; looking up subtitles | ordinary web requests, including the title you're viewing |
+| TMDB, YouTube | artwork, metadata, trailers (most of it only in builds with a `TMDB_API_KEY`) | ordinary web requests |
 | ESPN, TheSportsDB, MLB, HockeyTech, TVmaze, sporting-events.org | Sports and Calendar | ordinary web requests |
-| Trakt, Simkl, MDBList, Premiumize, TorBox | only if you sign in | what those services need for sync |
+| Torbox, MDBList, Trakt, Simkl, Premiumize | only if you connect them, in builds that support them | what those services need for sync |
 | Nuvio's account server (`nuvio.tv`, run by NuvioMedia) | only if you sign in to a Nuvio account | your Nuvio sign-in and sync data, as in official Nuvio |
 | Google Drive | only if you connect it (and set your own OAuth client) | your Live TV backup |
 | cutt.ly | only when you enter a plugin short code | the short code |
 | Sentry | **never, unless you set your own `SENTRY_DSN`** at build time | crash reports without personal data, screenshots or view hierarchy |
 | Agent API | **off unless you set `AGENT_API_TOKEN`** | listens on your LAN only; every request needs the token |
 
-Not included in this fork's default build: in-app update checks, and the upstream fork's "Setup Sync" service (set `LIVETV_CLOUD_URL` to a service you run if you want it).
+Not included: in-app update checks, and Nuvio + IPTV's "Setup Sync" service, so your Live TV setup doesn't sync with that app. If you run your own sync service, set `LIVETV_CLOUD_URL` when you build.
 
 ## Contributing and security
 
@@ -135,6 +181,6 @@ Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). To report a v
 
 ## Legal
 
-This app is a client-side player. It does not host, store or distribute any media and ships with no channels, playlists or content sources. Only use sources you own or are authorized to access. Community playlists such as iptv-org's are maintained by others and may change or go offline at any time.
+This app is a client-side player. It does not host, store or distribute any media and ships with no channels, playlists or streaming sources. Only use sources you own or are authorized to access. Community playlists such as iptv-org's are maintained by others and may change or go offline at any time.
 
 Provided **as is, without warranty of any kind**. Licensed under the **GNU General Public License v3.0**, like NuvioTV and Nuvio + IPTV; see [LICENSE](LICENSE). The source for every build is this repository.
