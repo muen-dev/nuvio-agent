@@ -31,6 +31,7 @@ import coil3.request.crossfade
 import com.nuvio.tv.ui.theme.NuvioPrimitives
 import kotlinx.coroutines.delay
 
+private const val AVATAR_SLOW_MS = 1_000L
 private val AVATAR_RETRY_MS = longArrayOf(1_500, 5_000, 15_000)
 
 @Composable
@@ -49,10 +50,15 @@ fun ProfileAvatarCircle(
     val fontSize = (size.value * 0.4f).sp
     val context = LocalContext.current
     // A picture that fails (a slow TV mid sign-in, a busy host) is tried again a few times; until
-    // then the circle shows the initial instead of a blank disc.
+    // then, or while it is slow, the circle shows the initial instead of a blank disc.
     var attempt by remember(avatarImageUrl) { mutableIntStateOf(0) }
     var failed by remember(avatarImageUrl) { mutableStateOf(false) }
     var loaded by remember(avatarImageUrl) { mutableStateOf(false) }
+    var slow by remember(avatarImageUrl) { mutableStateOf(false) }
+    LaunchedEffect(avatarImageUrl) {
+        delay(AVATAR_SLOW_MS)
+        slow = true
+    }
     LaunchedEffect(avatarImageUrl, failed) {
         if (!failed || attempt >= AVATAR_RETRY_MS.size) return@LaunchedEffect
         delay(AVATAR_RETRY_MS[attempt])
@@ -102,7 +108,7 @@ fun ProfileAvatarCircle(
                 )
             }
         }
-        if (avatarImageUrl == null || (!loaded && (failed || attempt > 0))) {
+        if (avatarImageUrl == null || (!loaded && (slow || failed || attempt > 0))) {
             Text(
                 text = initial,
                 color = Color.White,

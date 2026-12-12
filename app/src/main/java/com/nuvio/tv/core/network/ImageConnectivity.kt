@@ -8,6 +8,10 @@ import coil3.network.CacheStrategy
 import coil3.network.ConnectivityChecker
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.Call
+import java.io.IOException
+import okhttp3.Response
+import okhttp3.Request
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 
 /**
@@ -40,7 +44,7 @@ internal fun imageNetworkFetcherFactory(
     callFactory: () -> Call.Factory = ::OkHttpClient,
     cacheStrategy: () -> CacheStrategy = { CacheStrategy.DEFAULT },
 ) = OkHttpNetworkFetcherFactory(
-    callFactory = callFactory,
+    callFactory = { TimeoutReportingCallFactory(callFactory()) },
     cacheStrategy = cacheStrategy,
     connectivityChecker = ::imageConnectivityChecker,
 )
@@ -54,4 +58,35 @@ private fun ConnectivityManager.imageNetworkIsOnline(): Boolean {
         hasInternet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
         isVpn = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true,
     )
+}
+
+/**
+ * Passes on time-outs that Coil 3.3 drops. When a call runs out its callTimeout, OkHttp cancels it
+ * and then reports the failure; Coil ignores failures of cancelled calls, so the picture would load
+ * forever: no error, no retry, no fallback. A real cancel by Coil still goes through as one.
+ */
+internal class TimeoutReportingCallFactory(private val delegate: Call.Factory) : Call.Factory {
+    override fun newCall(request: Request): Call = ReportingCall(delegate.newCall(request))
+
+    private class ReportingCall(private val call: Call) : Call by call {
+        @Volatile
+        private var cancelledByCaller = false
+
+        override fun cancel() {
+            cancelledByCaller = true
+            call.cancel()
+        }
+
+        override fun isCanceled(): Boolean = cancelledByCaller
+
+        override fun clone(): Call = ReportingCall(call.clone())
+
+        override fun enqueue(responseCallback: Callback) = call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) =
+                responseCallback.onFailure(this@ReportingCall, e)
+
+            override fun onResponse(call: Call, response: Response) =
+                responseCallback.onResponse(this@ReportingCall, response)
+        })
+    }
 }
