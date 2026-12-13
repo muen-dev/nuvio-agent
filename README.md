@@ -71,6 +71,7 @@ Without a Nuvio account, profiles still work but stay on that TV. Debrid service
 | Tested on | Android | APK |
 |---|---|---|
 | onn. 4K Pro (Google TV) | 14 (API 34) | `armeabi-v7a` |
+| onn. 4K Plus (Google TV) | 14 (API 34) | `armeabi-v7a` |
 | Android TV emulator | 16 (API 36) | `arm64-v8a` |
 
 Requires Android 7.0 (API 24) or newer. Other Android TV, Google TV and Fire TV devices should work but are untested.
