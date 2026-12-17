@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,16 +49,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -184,10 +191,10 @@ private object OtStrip {
  * Feature-gated guide adapter spike. Data, groups, programme listings and the player still
  * belong to Nuvio's LiveTvViewModel. Only the guide/layout layer is replaced.
  *
- * Deliberately NOT in this first spike: program-cell focus/click actions, reminders,
- * recording/catch-up menu affordances, preview video, search, and full row-menu parity.
- * Row OK calls Nuvio's preview and its existing full-screen route. This is enough to test the
- * rendering method against the same data and the same Sports/News scenes.
+ * The shared LivePlayerSurface is drawn over the info pane's preview box and grows to the
+ * whole screen for full screen. Row OK uses Nuvio's preview + fullscreen request. Still NOT
+ * ported: program-cell focus/click actions, reminders, recording/catch-up menus, search, and
+ * full row-menu parity.
  */
 @Composable
 internal fun OpenTvGuideSpikeScreen(
@@ -198,18 +205,41 @@ internal fun OpenTvGuideSpikeScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val programs by viewModel.programs.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
+    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
+    val user by viewModel.userState.collectAsStateWithLifecycle()
+    val pictureShapes by viewModel.pictureShapes.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val sharedScroll = rememberScrollState() // horizontal timeline shared by all rows
     val firstFocus = remember { FocusRequester() }
     val focusedKey = remember { mutableStateOf<String?>(null) }
     var groupsOpen by remember { mutableStateOf(false) }
     var focusEpoch by remember { mutableIntStateOf(0) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var rootBounds by remember { mutableStateOf<Rect?>(null) }
+    var previewBounds by remember { mutableStateOf<Rect?>(null) }
 
     DisposableEffect(Unit) {
         viewModel.playback.attach()
-        onDispose { viewModel.playback.detach() }
+        onDispose {
+            viewModel.playback.detach()
+            LiveTvFullscreen.active.value = false
+        }
     }
     PauseLiveTvInBackground(viewModel.playback)
+    LaunchedEffect(fullscreen) { LiveTvFullscreen.active.value = fullscreen }
+    // The legacy onOpenFullscreen route raises this request and returns to live_tv. Consume it
+    // here for the adapter, exactly as the normal guide body does for its embedded full screen.
+    val fullscreenRequests by LiveTvFullscreen.requests.collectAsStateWithLifecycle()
+    LaunchedEffect(fullscreenRequests) {
+        if (!LiveTvFullscreen.pending) return@LaunchedEffect
+        LiveTvFullscreen.pending = false
+        delay(80)
+        fullscreen = true
+    }
+    BackHandler(enabled = fullscreen) {
+        fullscreen = false
+        if (!settings.showPreview) viewModel.playback.stop()
+    }
 
     // Same preload intent as the normal guide: rows that scroll into view later shouldn't
     // suddenly have to fetch their listings on the scroll path.
@@ -240,7 +270,10 @@ internal fun OpenTvGuideSpikeScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+    Box(
+        Modifier.fillMaxSize().background(NuvioTheme.colors.Background)
+            .onGloballyPositioned { rootBounds = it.boundsInRoot() },
+    ) {
         if (groupsOpen) {
             OpenTvGroupPicker(
                 groups = ui.groups,
@@ -264,6 +297,7 @@ internal fun OpenTvGuideSpikeScreen(
                     focusedKey = focusedKey,
                     now = now,
                     groupTitle = groupTitle,
+                    onPreviewBounds = { previewBounds = it },
                 )
                 Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
                     OpenTvTimeHeader(
@@ -286,6 +320,8 @@ internal fun OpenTvGuideSpikeScreen(
                                 span = stripSpan.value,
                                 scroll = sharedScroll,
                                 firstFocus = if (index == 0) firstFocus else null,
+                                isPlaying = playback.channelKey == channel.key,
+                                isFavourite = channel.key in user.favorites,
                                 onFocused = {
                                     if (focusedKey.value != channel.key) focusedKey.value = channel.key
                                 },
@@ -300,6 +336,34 @@ internal fun OpenTvGuideSpikeScreen(
                 }
             }
         }
+        // ---------------------------------------------------------------- the video
+        // One player surface, drawn above the guide: it either fills the info pane's preview
+        // box or grows to the whole screen. This is the normal Nuvio guide's approach.
+        val previewVisible = settings.showPreview
+        val pb = previewBounds
+        val rb = rootBounds
+        val densityNow = LocalDensity.current
+        val videoModifier = when {
+            fullscreen -> Modifier.fillMaxSize()
+            previewVisible && pb != null && rb != null && pb.width > 1f -> with(densityNow) {
+                Modifier
+                    .offset { IntOffset((pb.left - rb.left).toInt(), (pb.top - rb.top).toInt()) }
+                    .size(pb.width.toDp(), pb.height.toDp())
+            }
+            else -> Modifier.size(1.dp)
+        }
+        if (fullscreen) Box(Modifier.fillMaxSize().background(Color.Black))
+        val pictureShape = com.nuvio.tv.livetv.player.PictureShape.of(
+            playback.channelKey?.let { pictureShapes[it] }
+        )
+        LivePlayerSurface(
+            player = viewModel.playback.player,
+            useSurfaceView = true,
+            modifier = videoModifier,
+            onAttached = { viewModel.playback.onSurfaceAttached() },
+            aspectMode = if (fullscreen) aspectModeOf(settings.aspectMode) else null,
+            pictureShape = pictureShape,
+        )
     }
 }
 
@@ -314,6 +378,7 @@ private fun OpenTvInfoPane(
     focusedKey: State<String?>,
     now: Long,
     groupTitle: String,
+    onPreviewBounds: (Rect) -> Unit,
 ) {
     // Reading the focused key only here keeps a d-pad move from recomposing all guide rows.
     val focused = focusedKey.value
@@ -327,7 +392,8 @@ private fun OpenTvInfoPane(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(280.dp).fillMaxHeight().background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp)),
+            Modifier.width(280.dp).fillMaxHeight().background(Color.Black, RoundedCornerShape(12.dp))
+                .onGloballyPositioned { onPreviewBounds(it.boundsInRoot()) },
             contentAlignment = Alignment.Center,
         ) {
             ChannelLogo(channel?.logo, 128.dp)
@@ -414,6 +480,8 @@ private fun OpenTvGuideRow(
     span: OtSpan?,
     scroll: androidx.compose.foundation.ScrollState,
     firstFocus: FocusRequester?,
+    isPlaying: Boolean,
+    isFavourite: Boolean,
     onFocused: () -> Unit,
     onOpenGroups: () -> Unit,
     onClick: () -> Unit,
@@ -428,7 +496,13 @@ private fun OpenTvGuideRow(
     val rowModifier = Modifier
         .fillMaxWidth()
         .height(OT_ROW_HEIGHT)
-        .background(if (focused) androidx.compose.ui.graphics.Color(0xFF33456F) else androidx.compose.ui.graphics.Color.Transparent)
+        .background(
+            when {
+                focused -> androidx.compose.ui.graphics.Color(0xFF33456F)
+                isPlaying -> androidx.compose.ui.graphics.Color(0xFF172B35)
+                else -> androidx.compose.ui.graphics.Color.Transparent
+            }
+        )
         .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
         .onFocusChanged {
             focused = it.isFocused
@@ -477,6 +551,14 @@ private fun OpenTvGuideRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (isFavourite) {
+                Text(
+                    "★",
+                    color = androidx.compose.ui.graphics.Color(0xFFF5C451),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
         }
         Spacer(Modifier.width(3.dp))
         Row(Modifier.horizontalScroll(scroll)) {
@@ -511,6 +593,11 @@ private fun OpenTvGuideRow(
                     for (block in shown) {
                         val programme = windowProgrammes[block.index]
                         val isNow = nowMillis in programme.startMs until programme.stopMs
+                        val progress = if (isNow) {
+                            ((nowMillis - programme.startMs).toFloat() /
+                                (programme.stopMs - programme.startMs).coerceAtLeast(1L).toFloat())
+                                .coerceIn(0f, 1f)
+                        } else 0f
                         Box(
                             Modifier.offsetPx(block.startPx).widthPx(block.widthPx).fillMaxHeight()
                                 .background(
@@ -529,6 +616,14 @@ private fun OpenTvGuideRow(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (isNow && progress > 0f) {
+                                Box(
+                                    Modifier.align(Alignment.BottomStart)
+                                        .fillMaxWidth(progress)
+                                        .height(2.dp)
+                                        .background(NuvioTheme.colors.Secondary),
+                                )
+                            }
                         }
                     }
                 }
