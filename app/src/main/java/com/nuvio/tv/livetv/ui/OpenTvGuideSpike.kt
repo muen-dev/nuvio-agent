@@ -240,6 +240,13 @@ internal fun OpenTvGuideSpikeScreen(
         fullscreen = false
         if (!settings.showPreview) viewModel.playback.stop()
     }
+    // honour the Settings -> Live TV -> Guide -> Live preview toggle while the guide is open
+    LaunchedEffect(settings.showPreview) {
+        if (!settings.showPreview && !fullscreen &&
+            viewModel.playbackState.value.channelKey != null) {
+            viewModel.playback.stop()
+        }
+    }
 
     // Same preload intent as the normal guide: rows that scroll into view later shouldn't
     // suddenly have to fetch their listings on the scroll path.
@@ -297,6 +304,7 @@ internal fun OpenTvGuideSpikeScreen(
                     focusedKey = focusedKey,
                     now = now,
                     groupTitle = groupTitle,
+                    livePreviewEnabled = settings.showPreview,
                     onPreviewBounds = { previewBounds = it },
                 )
                 Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
@@ -339,7 +347,9 @@ internal fun OpenTvGuideSpikeScreen(
         // ---------------------------------------------------------------- the video
         // One player surface, drawn above the guide: it either fills the info pane's preview
         // box or grows to the whole screen. This is the normal Nuvio guide's approach.
-        val previewVisible = settings.showPreview
+        // No channel playing (or live preview switched off): leave the info pane's logo visible
+        // instead of drawing an empty black video surface over it.
+        val previewVisible = settings.showPreview && playback.channelKey != null
         val pb = previewBounds
         val rb = rootBounds
         val densityNow = LocalDensity.current
@@ -378,6 +388,7 @@ private fun OpenTvInfoPane(
     focusedKey: State<String?>,
     now: Long,
     groupTitle: String,
+    livePreviewEnabled: Boolean,
     onPreviewBounds: (Rect) -> Unit,
 ) {
     // Reading the focused key only here keeps a d-pad move from recomposing all guide rows.
@@ -401,7 +412,8 @@ private fun OpenTvInfoPane(
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "OPEN-TEST  ·  $groupTitle  ·  ${channels.size} channels",
+                "OPEN-TEST  ·  $groupTitle  ·  ${channels.size} channels  ·  " +
+                    if (livePreviewEnabled) "LIVE PREVIEW ON" else "LOGO PREVIEW (live off)",
                 color = NuvioTheme.colors.TextSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,

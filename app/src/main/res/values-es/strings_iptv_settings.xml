@@ -199,8 +199,8 @@
     <string name="iptv_settings_top_of_the_guide">"Parte superior de la guía"</string>
     <string name="iptv_settings_show_info_panel">"Mostrar panel de información"</string>
     <string name="iptv_settings_the_panel_with_the_highlighted_show_s_poster">"El panel con el póster, título, horario y descripción del programa resaltado"</string>
-    <string name="iptv_settings_show_preview_window">"Mostrar ventana de vista previa"</string>
-    <string name="iptv_settings_the_small_video_of_the_highlighted_channel_in">"El vídeo pequeño del canal resaltado en la esquina superior derecha"</string>
+    <string name="iptv_settings_show_preview_window">"Vista previa en directo en la guía"</string>
+    <string name="iptv_settings_the_small_video_of_the_highlighted_channel_in">"Reproduce la TV en directo junto a la lista. Si está desactivado, se muestra el logo del canal."</string>
     <string name="iptv_settings_smaller_info_panel_preview">"Panel de información y vista previa más pequeños"</string>
     <string name="iptv_settings_shrinks_the_top_of_the_guide_to_about">"Reduce la parte superior de la guía a unos dos tercios de su altura para que quepan más canales"</string>
     <string name="iptv_settings_guide_darkness">"Oscuridad de la guía"</string>
