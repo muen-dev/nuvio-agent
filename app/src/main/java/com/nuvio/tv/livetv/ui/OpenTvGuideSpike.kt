@@ -551,8 +551,10 @@ private fun OpenTvGuideRow(
     onProgramme: (EpgProgram) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    var programFocusRequested by remember { mutableStateOf(false) }
-    val blockFocusRequester = remember { FocusRequester() }
+    // One real Compose focus node per row. Which programme is selected inside the row is plain
+    // state, not a focus target per block: fewer focus/semantics nodes, the same d-pad actions.
+    var programmeMode by remember { mutableStateOf(false) }
+    var focusedProgrammeIndex by remember { mutableIntStateOf(-1) }
     val windowProgrammes = remember(channel.key, programmes, windowStartMillis) {
         programmes.asSequence()
             .filter { it.stopMs > windowStartMillis && it.startMs < windowStartMillis + OT_WINDOW_MS }
@@ -564,7 +566,7 @@ private fun OpenTvGuideRow(
         .height(OT_ROW_HEIGHT)
         .background(
             when {
-                focused -> androidx.compose.ui.graphics.Color(0xFF33456F)
+                focused && !programmeMode -> androidx.compose.ui.graphics.Color(0xFF33456F)
                 isPlaying -> androidx.compose.ui.graphics.Color(0xFF172B35)
                 else -> androidx.compose.ui.graphics.Color.Transparent
             }
@@ -573,26 +575,51 @@ private fun OpenTvGuideRow(
         .onFocusChanged {
             focused = it.isFocused
             if (it.hasFocus) onFocused()
+            if (!it.hasFocus) {
+                programmeMode = false
+                focusedProgrammeIndex = -1
+            }
         }
         .onPreviewKeyEvent { event ->
-            // The row's Select/Left shortcuts belong to the channel cell only. Once focus is
-            // on a programme block the block handles Left/Centre itself.
             if (!focused) return@onPreviewKeyEvent false
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.DirectionLeft -> {
-                    onOpenGroups()
+                    if (programmeMode) {
+                        if (focusedProgrammeIndex > 0) {
+                            focusedProgrammeIndex--
+                        } else {
+                            programmeMode = false
+                            focusedProgrammeIndex = -1
+                        }
+                    } else {
+                        onOpenGroups()
+                    }
                     true
                 }
                 // Compose's clickable does not reliably get a D-pad Select key from every
                 // remote path. OpenTV handles Select explicitly for that reason.
                 Key.DirectionCenter, Key.Enter -> {
-                    onClick()
+                    if (programmeMode && focusedProgrammeIndex in windowProgrammes.indices) {
+                        onProgramme(windowProgrammes[focusedProgrammeIndex])
+                    } else {
+                        onClick()
+                    }
                     true
                 }
                 Key.DirectionRight -> {
-                    programFocusRequested = true
-                    true
+                    if (programmeMode) {
+                        if (focusedProgrammeIndex < windowProgrammes.lastIndex) {
+                            focusedProgrammeIndex++
+                        }
+                        true
+                    } else if (windowProgrammes.isNotEmpty()) {
+                        programmeMode = true
+                        focusedProgrammeIndex = 0
+                        true
+                    } else {
+                        false
+                    }
                 }
                 else -> false
             }
@@ -606,7 +633,7 @@ private fun OpenTvGuideRow(
             Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight()
                 .background(
                     when {
-                        focused -> Color(0xFF33456F)
+                        focused && !programmeMode -> Color(0xFF33456F)
                         isPlaying -> Color(0xFF172B35)
                         else -> NuvioTheme.colors.BackgroundCard
                     },
@@ -670,23 +697,15 @@ private fun OpenTvGuideRow(
                         density = density,
                     )
                 }
-                var focusedBlockIndex by remember { mutableIntStateOf(-1) }
-                val shown = remember(slots, span, focusedBlockIndex) {
-                    OtStrip.toCompose(slots, span, focusedBlockIndex)
-                }
-                val targetBlockIndex = (shown.firstOrNull { it.endPx > scroll.value } ?: shown.firstOrNull())?.index
-                LaunchedEffect(programFocusRequested, targetBlockIndex) {
-                    if (programFocusRequested && targetBlockIndex != null) {
-                        delay(20)
-                        runCatching { blockFocusRequester.requestFocus() }
-                        programFocusRequested = false
-                    }
+                val activeProgrammeIndex = if (programmeMode) focusedProgrammeIndex else -1
+                val shown = remember(slots, span, activeProgrammeIndex) {
+                    OtStrip.toCompose(slots, span, activeProgrammeIndex)
                 }
                 Box(Modifier.widthPx(OtStrip.totalWidthPx(slots)).fillMaxHeight()) {
                     for (block in shown) {
                         val programme = windowProgrammes[block.index]
                         val isNow = nowMillis in programme.startMs until programme.stopMs
-                        val blockFocused = focusedBlockIndex == block.index
+                        val blockFocused = programmeMode && focusedProgrammeIndex == block.index
                         val progress = if (isNow) {
                             ((nowMillis - programme.startMs).toFloat() /
                                 (programme.stopMs - programme.startMs).coerceAtLeast(1L).toFloat())
@@ -695,10 +714,6 @@ private fun OpenTvGuideRow(
                         Box(
                             Modifier.offsetPx(block.startPx).widthPx(block.widthPx).fillMaxHeight()
                                 .padding(end = 3.dp)
-                                .then(
-                                    if (block.index == targetBlockIndex) Modifier.focusRequester(blockFocusRequester)
-                                    else Modifier
-                                )
                                 .background(
                                     when {
                                         blockFocused -> Color(0xFF33456F)
@@ -707,22 +722,6 @@ private fun OpenTvGuideRow(
                                     },
                                     RoundedCornerShape(6.dp),
                                 )
-                                .onFocusChanged { state ->
-                                    if (state.isFocused) focusedBlockIndex = block.index
-                                    else if (focusedBlockIndex == block.index) focusedBlockIndex = -1
-                                }
-                                .onPreviewKeyEvent { event ->
-                                    if (!blockFocused || event.type != KeyEventType.KeyDown) {
-                                        false
-                                    } else when (event.key) {
-                                        Key.DirectionCenter, Key.Enter -> {
-                                            onProgramme(programme)
-                                            true
-                                        }
-                                        else -> false
-                                    }
-                                }
-                                .clickable { onProgramme(programme) }
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
