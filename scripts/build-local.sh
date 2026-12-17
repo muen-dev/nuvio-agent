@@ -32,7 +32,7 @@ fi
   echo "no local.properties: copy local.example.properties to local.properties and set sdk.dir"; exit 1; }
 
 FLAGS=(-PagentNoMinify=true)
-[ "$MODE" = "fast" ] && FLAGS+=(-x lintVitalFullRelease --configuration-cache)
+[ "$MODE" = "fast" ] && FLAGS+=(-x lintVitalFullRelease)
 
 cd "$BUILD"
 ./gradlew :app:assembleFullRelease "${FLAGS[@]}"
