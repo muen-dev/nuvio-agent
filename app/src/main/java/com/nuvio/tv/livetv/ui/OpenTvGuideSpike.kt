@@ -1,0 +1,621 @@
+/*
+ * This file is part of the Nuvio Agent fork.
+ *
+ * The guide rendering method here is adapted from OpenTV v0.14.10 (GuideGrid.kt and
+ * GuideTimeline.kt), Copyright (C) 2026 The OpenTV Contributors, licensed GPL-3.0-or-later.
+ * It is a gated spike: the normal Nuvio Live TV guide remains the default path.
+ */
+package com.nuvio.tv.livetv.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.tv.livetv.model.ChannelGroup
+import com.nuvio.tv.livetv.model.EpgProgram
+import com.nuvio.tv.livetv.model.LiveChannel
+import com.nuvio.tv.ui.theme.NuvioTheme
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/*
+ * The guide's clock. The old Nuvio guide handed every row a clock that changes each minute;
+ * this spike keeps the same rule: a minute tick must not invalidate rows during a scroll.
+ */
+private const val OT_MINUTE_MS = 60_000L
+private const val OT_HALF_HOUR_MS = 30L * 60L * 1000L
+private const val OT_WINDOW_MS = 6L * 60L * 60L * 1000L
+private const val OT_HOURS_IN_WINDOW = 6
+private const val OT_MINUTE_DP = 4f
+private val OT_CHANNEL_COLUMN = 220.dp
+private val OT_HALF_HOUR_WIDTH = (30 * OT_MINUTE_DP).dp
+private val OT_ROW_HEIGHT = 36.dp
+private val OT_HEADER_HEIGHT = 28.dp
+private val OT_PREVIEW_HEIGHT = 220.dp
+private val OT_EMPTY_STRIP_WIDTH = (OT_WINDOW_MS / 60000f * OT_MINUTE_DP).dp
+
+private fun otFloorHalfHour(ms: Long) = ms - Math.floorMod(ms, OT_HALF_HOUR_MS)
+
+/** One piece of a row's programme strip, in whole pixels from the window start. */
+@Immutable
+private sealed interface OtSlot {
+    val widthPx: Int
+
+    @Immutable
+    data class Gap(override val widthPx: Int) : OtSlot
+
+    @Immutable
+    data class Block(val index: Int, val startPx: Int, val endPx: Int) : OtSlot {
+        override val widthPx: Int get() = endPx - startPx
+    }
+}
+
+@Immutable
+private data class OtSpan(val fromPx: Int, val toPx: Int)
+
+/**
+ * Arithmetic behind the OpenTV guide strip, kept out of Compose.
+ *
+ * Blocks are placed at absolute pixel offsets from the window start. Only the blocks around
+ * the visible span (and the focused one) are composed; the rest of the strip still keeps its
+ * full width. This is the part of OpenTV's method the spike is testing.
+ */
+private object OtStrip {
+    private const val SPAN_NEIGHBOURS = 1
+    private const val FOCUS_NEIGHBOURS = 3
+
+    fun px(dp: Float, density: Float): Int = (dp * density).roundToInt()
+
+    fun layout(
+        starts: List<Long>,
+        ends: List<Long>,
+        windowStartMillis: Long,
+        minuteDp: Float,
+        minBlockDp: Float,
+        density: Float,
+    ): List<OtSlot> {
+        val slots = ArrayList<OtSlot>(starts.size * 2)
+        var cursor = windowStartMillis
+        var x = 0f
+        var lastEndPx = 0
+        var debt = 0f
+        for (i in starts.indices) {
+            val start = starts[i].coerceAtLeast(windowStartMillis)
+            val gap = widthDp(cursor, start, minuteDp)
+            val repaid = minOf(debt, gap)
+            debt -= repaid
+            x += gap - repaid
+            val end = ends[i]
+            val trueWidth = widthDp(start, end, minuteDp)
+            val drawn = maxOf(trueWidth, minBlockDp)
+            debt += drawn - trueWidth
+            val startPx = px(x, density)
+            val endPx = px(x + drawn, density)
+            if (startPx > lastEndPx) slots += OtSlot.Gap(startPx - lastEndPx)
+            slots += OtSlot.Block(i, startPx, endPx)
+            lastEndPx = endPx
+            x += drawn
+            cursor = end
+        }
+        return slots
+    }
+
+    fun span(scrollPx: Int, viewportPx: Int): OtSpan? {
+        if (viewportPx <= 0) return null
+        val step = maxOf(1, viewportPx / 4)
+        val snapped = scrollPx / step * step
+        return OtSpan(snapped - step, snapped + viewportPx + 2 * step)
+    }
+
+    fun toCompose(slots: List<OtSlot>, span: OtSpan?, focusedIndex: Int = -1): List<OtSlot.Block> {
+        val blocks = slots.filterIsInstance<OtSlot.Block>()
+        if (span == null) return blocks
+        val first = blocks.indexOfFirst { it.endPx > span.fromPx }
+        val last = blocks.indexOfLast { it.startPx < span.toPx }
+        val from = if (first < 0) blocks.size - 1 else first - SPAN_NEIGHBOURS
+        val to = if (last < 0) 0 else last + SPAN_NEIGHBOURS
+        val focusFrom = focusedIndex - FOCUS_NEIGHBOURS
+        val focusTo = focusedIndex + FOCUS_NEIGHBOURS
+        return blocks.filter { it.index in from..to || (focusedIndex >= 0 && it.index in focusFrom..focusTo) }
+    }
+
+    fun totalWidthPx(slots: List<OtSlot>): Int =
+        (slots.lastOrNull { it is OtSlot.Block } as OtSlot.Block?)?.endPx ?: 0
+
+    private fun widthDp(fromMillis: Long, toMillis: Long, minuteDp: Float): Float {
+        val minutes = ((toMillis - fromMillis) / OT_MINUTE_MS).coerceAtLeast(0)
+        return minutes * minuteDp
+    }
+}
+
+/**
+ * Feature-gated guide adapter spike. Data, groups, programme listings and the player still
+ * belong to Nuvio's LiveTvViewModel. Only the guide/layout layer is replaced.
+ *
+ * Deliberately NOT in this first spike: program-cell focus/click actions, reminders,
+ * recording/catch-up menu affordances, preview video, search, and full row-menu parity.
+ * Row OK calls Nuvio's preview and its existing full-screen route. This is enough to test the
+ * rendering method against the same data and the same Sports/News scenes.
+ */
+@Composable
+internal fun OpenTvGuideSpikeScreen(
+    viewModel: LiveTvViewModel,
+    onOpenFullscreen: () -> Unit,
+) {
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val programs by viewModel.programs.collectAsStateWithLifecycle()
+    val now by viewModel.now.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val sharedScroll = rememberScrollState() // horizontal timeline shared by all rows
+    val firstFocus = remember { FocusRequester() }
+    val focusedKey = remember { mutableStateOf<String?>(null) }
+    var groupsOpen by remember { mutableStateOf(false) }
+    var focusEpoch by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(Unit) {
+        viewModel.playback.attach()
+        onDispose { viewModel.playback.detach() }
+    }
+    PauseLiveTvInBackground(viewModel.playback)
+
+    // Same preload intent as the normal guide: rows that scroll into view later shouldn't
+    // suddenly have to fetch their listings on the scroll path.
+    LaunchedEffect(ui.selectedGroupId, ui.channels.size) {
+        delay(350)
+        viewModel.ensureGroupFullRange(ui.channels.map { it.key })
+    }
+
+    // Focus the first channel after a group change or after the group chooser closes. This is
+    // deliberately only on explicit group/epoch changes, never on every recomposition.
+    LaunchedEffect(ui.selectedGroupId, ui.channels.firstOrNull()?.key, groupsOpen, focusEpoch) {
+        if (!groupsOpen && ui.channels.isNotEmpty()) {
+            delay(70)
+            runCatching { listState.scrollToItem(0) }
+            waitForAFrame()
+            runCatching { firstFocus.requestFocus() }
+        }
+    }
+
+    val windowStart = remember(now) { otFloorHalfHour(now) }
+    val channels = ui.channels
+    val groupTitle = ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "All channels"
+    val density = LocalDensity.current.density
+    val screenWidthPx = LocalContext.current.resources.displayMetrics.widthPixels
+    val stripSpan = remember(sharedScroll, screenWidthPx) {
+        derivedStateOf {
+            OtStrip.span(sharedScroll.value, sharedScroll.viewportSize.takeIf { it > 0 } ?: screenWidthPx)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+        if (groupsOpen) {
+            OpenTvGroupPicker(
+                groups = ui.groups,
+                selectedId = ui.selectedGroupId,
+                onPick = { id ->
+                    viewModel.selectGroup(id)
+                    focusedKey.value = null
+                    groupsOpen = false
+                    focusEpoch++
+                },
+                onDismiss = {
+                    groupsOpen = false
+                    focusEpoch++
+                },
+            )
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                OpenTvInfoPane(
+                    channels = channels,
+                    programs = programs,
+                    focusedKey = focusedKey,
+                    now = now,
+                    groupTitle = groupTitle,
+                )
+                Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
+                    OpenTvTimeHeader(
+                        windowStartMillis = windowStart,
+                        scroll = sharedScroll,
+                        use24Hour = settings.use24HourClock,
+                    )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = 0.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
+                            OpenTvGuideRow(
+                                channel = channel,
+                                programmes = programs[channel.key].orEmpty(),
+                                windowStartMillis = windowStart,
+                                nowMillis = now,
+                                span = stripSpan.value,
+                                scroll = sharedScroll,
+                                firstFocus = if (index == 0) firstFocus else null,
+                                onFocused = {
+                                    if (focusedKey.value != channel.key) focusedKey.value = channel.key
+                                },
+                                onOpenGroups = { groupsOpen = true },
+                                onClick = {
+                                    viewModel.preview(channel)
+                                    if (settings.openFullscreenOnSelect) onOpenFullscreen()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private suspend fun waitForAFrame() {
+    delay(24)
+}
+
+@Composable
+private fun OpenTvInfoPane(
+    channels: List<LiveChannel>,
+    programs: Map<String, List<EpgProgram>>,
+    focusedKey: State<String?>,
+    now: Long,
+    groupTitle: String,
+) {
+    // Reading the focused key only here keeps a d-pad move from recomposing all guide rows.
+    val focused = focusedKey.value
+    val channel = channels.firstOrNull { it.key == focused } ?: channels.firstOrNull()
+    val current = channel?.let { ch -> programs[ch.key]?.firstOrNull { now in it.startMs until it.stopMs } }
+
+    Row(
+        Modifier.fillMaxWidth().height(OT_PREVIEW_HEIGHT)
+            .background(NuvioTheme.colors.Background)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(280.dp).fillMaxHeight().background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            ChannelLogo(channel?.logo, 128.dp)
+        }
+        Spacer(Modifier.width(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "OPEN-TEST  ·  $groupTitle  ·  ${channels.size} channels",
+                color = NuvioTheme.colors.TextSecondary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                channel?.name ?: "No channels",
+                color = NuvioTheme.colors.TextPrimary,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                current?.title ?: "No programme information",
+                color = NuvioTheme.colors.TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val description = current?.description
+            if (!description.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    description,
+                    color = NuvioTheme.colors.TextSecondary,
+                    fontSize = 14.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenTvTimeHeader(
+    windowStartMillis: Long,
+    scroll: androidx.compose.foundation.ScrollState,
+    use24Hour: Boolean,
+) {
+    val labels = remember(windowStartMillis, use24Hour) {
+        val format = SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm", Locale.getDefault())
+        List(OT_HOURS_IN_WINDOW * 2) { i -> format.format(Date(windowStartMillis + i * OT_HALF_HOUR_MS)) }
+    }
+    Row(Modifier.fillMaxWidth().height(OT_HEADER_HEIGHT)) {
+        Box(Modifier.width(OT_CHANNEL_COLUMN))
+        Row(Modifier.horizontalScroll(scroll).background(NuvioTheme.colors.Background)) {
+            val density = LocalDensity.current.density
+            repeat(OT_HOURS_IN_WINDOW * 2) { i ->
+                val fromPx = OtStrip.px(i * OT_HALF_HOUR_WIDTH.value, density)
+                val toPx = OtStrip.px((i + 1) * OT_HALF_HOUR_WIDTH.value, density)
+                Box(
+                    Modifier.widthPx(toPx - fromPx).fillMaxHeight().padding(start = 6.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        labels[i],
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenTvGuideRow(
+    channel: LiveChannel,
+    programmes: List<EpgProgram>,
+    windowStartMillis: Long,
+    nowMillis: Long,
+    span: OtSpan?,
+    scroll: androidx.compose.foundation.ScrollState,
+    firstFocus: FocusRequester?,
+    onFocused: () -> Unit,
+    onOpenGroups: () -> Unit,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val windowProgrammes = remember(channel.key, programmes, windowStartMillis) {
+        programmes.asSequence()
+            .filter { it.stopMs > windowStartMillis && it.startMs < windowStartMillis + OT_WINDOW_MS }
+            .sortedBy { it.startMs }
+            .toList()
+    }
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .height(OT_ROW_HEIGHT)
+        .background(if (focused) androidx.compose.ui.graphics.Color(0xFF33456F) else androidx.compose.ui.graphics.Color.Transparent)
+        .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (it.isFocused) onFocused()
+        }
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.DirectionLeft -> {
+                    onOpenGroups()
+                    true
+                }
+                // Compose's clickable does not reliably get a D-pad Select key from every
+                // remote path. OpenTV handles Select explicitly for that reason.
+                Key.DirectionCenter, Key.Enter -> {
+                    onClick()
+                    true
+                }
+                else -> false
+            }
+        }
+        .clickable(onClick = onClick)
+
+    Row(rowModifier) {
+        // Channel cell — intentionally the same 220 dp column and 36 dp row height as the tested
+        // OpenTV fork layout, but using the rows from Nuvio's existing repository.
+        Row(
+            Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight().padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                channel.number.toString(),
+                color = NuvioTheme.colors.TextSecondary,
+                fontSize = 12.sp,
+                maxLines = 1,
+                modifier = Modifier.width(30.dp),
+            )
+            ChannelLogo(channel.logo, 24.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                channel.name,
+                color = NuvioTheme.colors.TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.width(3.dp))
+        Row(Modifier.horizontalScroll(scroll)) {
+            if (windowProgrammes.isEmpty()) {
+                Box(
+                    Modifier.width(OT_EMPTY_STRIP_WIDTH).fillMaxHeight()
+                        .padding(end = 0.dp)
+                        .background(NuvioTheme.colors.BackgroundCard),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        "No program information",
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            } else {
+                val density = LocalDensity.current.density
+                val slots = remember(windowProgrammes, windowStartMillis, density) {
+                    OtStrip.layout(
+                        starts = windowProgrammes.map { it.startMs },
+                        ends = windowProgrammes.map { it.stopMs },
+                        windowStartMillis = windowStartMillis,
+                        minuteDp = OT_MINUTE_DP,
+                        minBlockDp = 72f,
+                        density = density,
+                    )
+                }
+                val shown = remember(slots, span) { OtStrip.toCompose(slots, span) }
+                Box(Modifier.widthPx(OtStrip.totalWidthPx(slots)).fillMaxHeight()) {
+                    for (block in shown) {
+                        val programme = windowProgrammes[block.index]
+                        val isNow = nowMillis in programme.startMs until programme.stopMs
+                        Box(
+                            Modifier.offsetPx(block.startPx).widthPx(block.widthPx).fillMaxHeight()
+                                .background(
+                                    if (isNow) NuvioTheme.colors.SurfaceVariant else NuvioTheme.colors.BackgroundCard,
+                                    RoundedCornerShape(6.dp),
+                                )
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                programme.title,
+                                color = NuvioTheme.colors.TextPrimary,
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenTvGroupPicker(
+    groups: List<ChannelGroup>,
+    selectedId: String,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val selectedFocus = remember { FocusRequester() }
+    val selectedIndex = remember(groups, selectedId) { groups.indexOfFirst { it.id == selectedId } }
+    BackHandler(onBack = onDismiss)
+    LaunchedEffect(selectedId, groups.size) {
+        if (selectedIndex >= 0) {
+            listState.scrollToItem((selectedIndex - 2).coerceAtLeast(0))
+            delay(80)
+            runCatching { selectedFocus.requestFocus() }
+        }
+    }
+    Row(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+        Column(Modifier.width(460.dp).fillMaxHeight().background(NuvioTheme.colors.BackgroundCard).padding(16.dp)) {
+            Text(
+                "GROUPS · OpenTV spike",
+                color = NuvioTheme.colors.TextSecondary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                items(groups, key = { it.id }) { group ->
+                    var focused by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp)
+                            .then(if (group.id == selectedId) Modifier.focusRequester(selectedFocus) else Modifier)
+                            .background(if (focused) androidx.compose.ui.graphics.Color(0xFF33456F) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
+                            .onFocusChanged { focused = it.isFocused }
+                            .clickable { onPick(group.id) }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            group.title,
+                            color = NuvioTheme.colors.TextPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = if (group.id == selectedId) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            group.count.toString(),
+                            color = NuvioTheme.colors.TextSecondary,
+                            fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f).padding(24.dp)) {
+            Text(
+                "OpenTV guide adapter spike",
+                color = NuvioTheme.colors.TextPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Nuvio data · Nuvio view model · OpenTV-style row rendering\n\nPick a group. Back returns without changing it.",
+                color = NuvioTheme.colors.TextSecondary,
+                fontSize = 16.sp,
+            )
+        }
+    }
+}
+
+/** An exact width in pixels: strips are laid out in whole pixels, like OpenTV's guide. */
+private fun Modifier.widthPx(px: Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = px, maxWidth = px))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+private fun Modifier.offsetPx(x: Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(x, 0) }
+}

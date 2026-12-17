@@ -115,6 +115,9 @@ fun truthy(value: String?): Boolean {
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 val useDebugReleaseSigning = env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
+// Guide-adapter spike: build with -PopentvGuideSpike=true to route Live TV through the
+// experimental OpenTV-style guide. Off by default so normal Nuvio builds are unchanged.
+val openTvGuideSpike = (findProperty("opentvGuideSpike") as String?)?.toBoolean() == true
 val useLocalFfmpegDecoder = truthy(
     providers.gradleProperty("useLocalFfmpegDecoder").orNull
         ?: env("USE_LOCAL_FFMPEG_DECODER")
@@ -198,6 +201,7 @@ android {
         // Agent control plane: bearer token and port for the in-app /v1 API.
         buildConfigField("String", "AGENT_API_TOKEN", buildConfigString(localProperties.getProperty("AGENT_API_TOKEN", "")))
         buildConfigField("int", "AGENT_API_PORT", localProperties.getProperty("AGENT_API_PORT", "8899"))
+        buildConfigField("boolean", "OPENTV_GUIDE_SPIKE", openTvGuideSpike.toString())
     }
 
     flavorDimensions += "distribution"

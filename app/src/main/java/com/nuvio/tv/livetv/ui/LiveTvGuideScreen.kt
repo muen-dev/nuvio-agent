@@ -194,6 +194,13 @@ fun LiveTvGuideScreen(
         Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background))
         return
     }
+    if (com.nuvio.tv.BuildConfig.OPENTV_GUIDE_SPIKE) {
+        OpenTvGuideSpikeScreen(
+            viewModel = viewModel,
+            onOpenFullscreen = onOpenFullscreen,
+        )
+        return
+    }
     LiveTvGuideScreenBody(
         onOpenFullscreen = onOpenFullscreen,
         onOpenSettings = onOpenSettings,
