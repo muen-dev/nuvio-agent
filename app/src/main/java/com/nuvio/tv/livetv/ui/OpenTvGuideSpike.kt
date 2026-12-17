@@ -7,6 +7,7 @@
  */
 package com.nuvio.tv.livetv.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.tv.livetv.model.ChannelGroup
 import com.nuvio.tv.livetv.model.EpgProgram
@@ -111,6 +114,8 @@ private sealed interface OtSlot {
 
 @Immutable
 private data class OtSpan(val fromPx: Int, val toPx: Int)
+
+private data class OpenTvProgrammeTarget(val channel: LiveChannel, val programme: EpgProgram)
 
 /**
  * Arithmetic behind the OpenTV guide strip, kept out of Compose.
@@ -217,6 +222,7 @@ internal fun OpenTvGuideSpikeScreen(
     var fullscreen by remember { mutableStateOf(false) }
     var rootBounds by remember { mutableStateOf<Rect?>(null) }
     var previewBounds by remember { mutableStateOf<Rect?>(null) }
+    var programmeTarget by remember { mutableStateOf<OpenTvProgrammeTarget?>(null) }
 
     DisposableEffect(Unit) {
         viewModel.playback.attach()
@@ -338,6 +344,9 @@ internal fun OpenTvGuideSpikeScreen(
                                     viewModel.preview(channel)
                                     if (settings.openFullscreenOnSelect) onOpenFullscreen()
                                 },
+                                onProgramme = { programme ->
+                                    programmeTarget = OpenTvProgrammeTarget(channel, programme)
+                                },
                             )
                         }
                     }
@@ -374,6 +383,46 @@ internal fun OpenTvGuideSpikeScreen(
             aspectMode = if (fullscreen) aspectModeOf(settings.aspectMode) else null,
             pictureShape = pictureShape,
         )
+        programmeTarget?.let { target ->
+            val p = target.programme
+            val nowReal = System.currentTimeMillis()
+            val isLive = nowReal in p.startMs until p.stopMs
+            val canCatchup = !isLive && p.stopMs <= nowReal &&
+                com.nuvio.tv.livetv.data.CatchupUrlBuilder.isAvailable(target.channel, p, nowReal)
+            val context = LocalContext.current
+            OpenTvProgrammeDialog(
+                channel = target.channel,
+                programme = p,
+                use24Hour = settings.use24HourClock,
+                canWatch = isLive || canCatchup,
+                isLive = isLive,
+                onWatch = {
+                    val ok = if (isLive) {
+                        viewModel.preview(target.channel, ui.selectedGroupId)
+                        true
+                    } else {
+                        viewModel.playCatchup(target.channel, p)
+                    }
+                    if (ok) {
+                        programmeTarget = null
+                        if (settings.openFullscreenOnSelect) onOpenFullscreen()
+                    } else {
+                        Toast.makeText(context, "Catch-up is not available for this programme", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onRecord = {
+                    val msg = viewModel.toggleScheduled(target.channel, p)
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    programmeTarget = null
+                },
+                onRemind = {
+                    viewModel.toggleReminder(target.channel, p)
+                    Toast.makeText(context, "Reminder updated", Toast.LENGTH_SHORT).show()
+                    programmeTarget = null
+                },
+                onDismiss = { programmeTarget = null },
+            )
+        }
     }
 }
 
@@ -497,8 +546,11 @@ private fun OpenTvGuideRow(
     onFocused: () -> Unit,
     onOpenGroups: () -> Unit,
     onClick: () -> Unit,
+    onProgramme: (EpgProgram) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var programFocusRequested by remember { mutableStateOf(false) }
+    val blockFocusRequester = remember { FocusRequester() }
     val windowProgrammes = remember(channel.key, programmes, windowStartMillis) {
         programmes.asSequence()
             .filter { it.stopMs > windowStartMillis && it.startMs < windowStartMillis + OT_WINDOW_MS }
@@ -518,9 +570,12 @@ private fun OpenTvGuideRow(
         .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
         .onFocusChanged {
             focused = it.isFocused
-            if (it.isFocused) onFocused()
+            if (it.hasFocus) onFocused()
         }
         .onPreviewKeyEvent { event ->
+            // The row's Select/Left shortcuts belong to the channel cell only. Once focus is
+            // on a programme block the block handles Left/Centre itself.
+            if (!focused) return@onPreviewKeyEvent false
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.DirectionLeft -> {
@@ -531,6 +586,10 @@ private fun OpenTvGuideRow(
                 // remote path. OpenTV handles Select explicitly for that reason.
                 Key.DirectionCenter, Key.Enter -> {
                     onClick()
+                    true
+                }
+                Key.DirectionRight -> {
+                    programFocusRequested = true
                     true
                 }
                 else -> false
@@ -600,11 +659,23 @@ private fun OpenTvGuideRow(
                         density = density,
                     )
                 }
-                val shown = remember(slots, span) { OtStrip.toCompose(slots, span) }
+                var focusedBlockIndex by remember { mutableIntStateOf(-1) }
+                val shown = remember(slots, span, focusedBlockIndex) {
+                    OtStrip.toCompose(slots, span, focusedBlockIndex)
+                }
+                val targetBlockIndex = (shown.firstOrNull { it.endPx > scroll.value } ?: shown.firstOrNull())?.index
+                LaunchedEffect(programFocusRequested, targetBlockIndex) {
+                    if (programFocusRequested && targetBlockIndex != null) {
+                        delay(20)
+                        runCatching { blockFocusRequester.requestFocus() }
+                        programFocusRequested = false
+                    }
+                }
                 Box(Modifier.widthPx(OtStrip.totalWidthPx(slots)).fillMaxHeight()) {
                     for (block in shown) {
                         val programme = windowProgrammes[block.index]
                         val isNow = nowMillis in programme.startMs until programme.stopMs
+                        val blockFocused = focusedBlockIndex == block.index
                         val progress = if (isNow) {
                             ((nowMillis - programme.startMs).toFloat() /
                                 (programme.stopMs - programme.startMs).coerceAtLeast(1L).toFloat())
@@ -612,10 +683,34 @@ private fun OpenTvGuideRow(
                         } else 0f
                         Box(
                             Modifier.offsetPx(block.startPx).widthPx(block.widthPx).fillMaxHeight()
+                                .then(
+                                    if (block.index == targetBlockIndex) Modifier.focusRequester(blockFocusRequester)
+                                    else Modifier
+                                )
                                 .background(
-                                    if (isNow) NuvioTheme.colors.SurfaceVariant else NuvioTheme.colors.BackgroundCard,
+                                    when {
+                                        blockFocused -> Color(0xFF33456F)
+                                        isNow -> NuvioTheme.colors.SurfaceVariant
+                                        else -> NuvioTheme.colors.BackgroundCard
+                                    },
                                     RoundedCornerShape(6.dp),
                                 )
+                                .onFocusChanged { state ->
+                                    if (state.isFocused) focusedBlockIndex = block.index
+                                    else if (focusedBlockIndex == block.index) focusedBlockIndex = -1
+                                }
+                                .onPreviewKeyEvent { event ->
+                                    if (!blockFocused || event.type != KeyEventType.KeyDown) {
+                                        false
+                                    } else when (event.key) {
+                                        Key.DirectionCenter, Key.Enter -> {
+                                            onProgramme(programme)
+                                            true
+                                        }
+                                        else -> false
+                                    }
+                                }
+                                .clickable { onProgramme(programme) }
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -713,6 +808,123 @@ private fun OpenTvGroupPicker(
                 fontSize = 16.sp,
             )
         }
+    }
+}
+
+@Composable
+private fun OpenTvProgrammeDialog(
+    channel: LiveChannel,
+    programme: EpgProgram,
+    use24Hour: Boolean,
+    canWatch: Boolean,
+    isLive: Boolean,
+    onWatch: () -> Unit,
+    onRecord: () -> Unit,
+    onRemind: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val firstAction = remember { FocusRequester() }
+    val range = remember(programme.startMs, programme.stopMs, use24Hour) {
+        val fmt = SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm a", Locale.getDefault())
+        "${fmt.format(Date(programme.startMs))} – ${fmt.format(Date(programme.stopMs))}"
+    }
+    LaunchedEffect(channel.key, programme.startMs) {
+        delay(90)
+        runCatching { firstAction.requestFocus() }
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.width(760.dp)
+                    .background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(16.dp))
+                    .padding(28.dp),
+            ) {
+                Text(
+                    "${channel.name}  ·  $range",
+                    color = NuvioTheme.colors.TextSecondary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    programme.title,
+                    color = NuvioTheme.colors.TextPrimary,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val description = programme.description
+                if (!description.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        description,
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(22.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (canWatch) {
+                        OpenTvActionButton(
+                            label = if (isLive) "Watch now" else "Watch catch-up",
+                            requester = firstAction,
+                            onClick = onWatch,
+                        )
+                        OpenTvActionButton("Record", null, onRecord)
+                    } else {
+                        OpenTvActionButton("Record", firstAction, onRecord)
+                    }
+                    OpenTvActionButton("Remind me", null, onRemind)
+                    OpenTvActionButton("Close", null, onDismiss)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenTvActionButton(
+    label: String,
+    requester: FocusRequester?,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier.height(52.dp)
+            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .background(
+                if (focused) Color(0xFF33456F) else Color(0xFF242A38),
+                RoundedCornerShape(8.dp),
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
+                    onClick()
+                    true
+                } else {
+                    false
+                }
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = NuvioTheme.colors.TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
