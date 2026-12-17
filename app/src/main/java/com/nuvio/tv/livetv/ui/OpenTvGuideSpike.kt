@@ -9,6 +9,7 @@ package com.nuvio.tv.livetv.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -50,7 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -90,6 +93,7 @@ private const val OT_WINDOW_MS = 6L * 60L * 60L * 1000L
 private const val OT_HOURS_IN_WINDOW = 6
 private const val OT_MINUTE_DP = 4f
 private val OT_CHANNEL_COLUMN = 220.dp
+private val OT_COLUMN_GAP = 3.dp
 private val OT_HALF_HOUR_WIDTH = (30 * OT_MINUTE_DP).dp
 // Nuvio's default compact guide row is 33.dp. With the restored 3.dp gap this keeps the same
 // 36.dp pitch/8-row count as the previous no-gap layout, while the tiles are visibly separated.
@@ -318,17 +322,19 @@ internal fun OpenTvGuideSpikeScreen(
                 Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
                     OpenTvTimeHeader(
                         windowStartMillis = windowStart,
+                        nowMillis = now,
                         scroll = sharedScroll,
                         use24Hour = settings.use24HourClock,
                     )
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(bottom = 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
-                            OpenTvGuideRow(
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 0.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
+                                OpenTvGuideRow(
                                 channel = channel,
                                 programmes = programs[channel.key].orEmpty(),
                                 windowStartMillis = windowStart,
@@ -349,7 +355,27 @@ internal fun OpenTvGuideSpikeScreen(
                                 onProgramme = { programme ->
                                     programmeTarget = OpenTvProgrammeTarget(channel, programme)
                                 },
-                            )
+                                )
+                            }
+                        }
+                        // The live "now" line sits over the programme grid, with its dot at
+                        // the top edge and the line aligned to the half-hour ruler above.
+                        val nowMarker = NuvioTheme.colors.Secondary
+                        Canvas(Modifier.fillMaxSize()) {
+                            val millis = (now - windowStart).toFloat() / OT_WINDOW_MS.toFloat()
+                            val programWidthPx = (OT_WINDOW_MS / 60_000f * OT_MINUTE_DP).dp.toPx()
+                            val startPx = (OT_CHANNEL_COLUMN + OT_COLUMN_GAP).toPx()
+                            val x = kotlin.math.round(startPx + millis * programWidthPx - sharedScroll.value).toFloat()
+                            if (now in windowStart until windowStart + OT_WINDOW_MS && x >= startPx && x <= size.width) {
+                                val radius = 3.dp.toPx()
+                                val line = 2.dp.toPx()
+                                drawRect(
+                                    nowMarker.copy(alpha = 0.35f),
+                                    topLeft = Offset(x - line / 2f, radius),
+                                    size = Size(line, size.height - radius),
+                                )
+                                drawCircle(nowMarker, radius, Offset(x, radius))
+                            }
                         }
                     }
                 }
@@ -505,6 +531,7 @@ private fun OpenTvInfoPane(
 @Composable
 private fun OpenTvTimeHeader(
     windowStartMillis: Long,
+    nowMillis: Long,
     scroll: androidx.compose.foundation.ScrollState,
     use24Hour: Boolean,
 ) {
@@ -512,24 +539,41 @@ private fun OpenTvTimeHeader(
         val format = SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm", Locale.getDefault())
         List(OT_HOURS_IN_WINDOW * 2) { i -> format.format(Date(windowStartMillis + i * OT_HALF_HOUR_MS)) }
     }
+    val clock = remember(nowMillis, use24Hour) {
+        SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm a", Locale.getDefault())
+            .format(Date(nowMillis))
+    }
     Row(Modifier.fillMaxWidth().height(OT_HEADER_HEIGHT)) {
         Box(Modifier.width(OT_CHANNEL_COLUMN))
-        Row(Modifier.horizontalScroll(scroll).background(NuvioTheme.colors.Background)) {
-            val density = LocalDensity.current.density
-            repeat(OT_HOURS_IN_WINDOW * 2) { i ->
-                val fromPx = OtStrip.px(i * OT_HALF_HOUR_WIDTH.value, density)
-                val toPx = OtStrip.px((i + 1) * OT_HALF_HOUR_WIDTH.value, density)
-                Box(
-                    Modifier.widthPx(toPx - fromPx).fillMaxHeight().padding(start = 6.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        labels[i],
-                        color = NuvioTheme.colors.TextSecondary,
-                        fontSize = 12.sp,
-                    )
+        Spacer(Modifier.width(OT_COLUMN_GAP))
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.horizontalScroll(scroll).background(NuvioTheme.colors.Background)) {
+                val density = LocalDensity.current.density
+                repeat(OT_HOURS_IN_WINDOW * 2) { i ->
+                    val fromPx = OtStrip.px(i * OT_HALF_HOUR_WIDTH.value, density)
+                    val toPx = OtStrip.px((i + 1) * OT_HALF_HOUR_WIDTH.value, density)
+                    Box(
+                        Modifier.widthPx(toPx - fromPx).fillMaxHeight().padding(start = 6.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            labels[i],
+                            color = NuvioTheme.colors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
                 }
             }
+            // The old guide kept the current clock at the right end of the ruler.
+            Text(
+                clock,
+                color = NuvioTheme.colors.TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.CenterEnd)
+                    .background(NuvioTheme.colors.Background)
+                    .padding(start = 8.dp, end = 4.dp),
+            )
         }
     }
 }
