@@ -259,7 +259,6 @@ internal fun OpenTvGuideSpikeScreen(
             viewModel.playback.stop()
         }
     }
-
     // Same preload intent as the normal guide: rows that scroll into view later shouldn't
     // suddenly have to fetch their listings on the scroll path.
     LaunchedEffect(ui.selectedGroupId, ui.channels.size) {
@@ -358,8 +357,8 @@ internal fun OpenTvGuideSpikeScreen(
                                 )
                             }
                         }
-                        // The live "now" line sits over the programme grid, with its dot at
-                        // the top edge and the line aligned to the half-hour ruler above.
+                        // The live "now" line runs down the programme grid from the row edge;
+                        // its dot is drawn above the rows, in the time-header band.
                         val nowMarker = NuvioTheme.colors.Secondary
                         Canvas(Modifier.fillMaxSize()) {
                             val millis = (now - windowStart).toFloat() / OT_WINDOW_MS.toFloat()
@@ -367,14 +366,12 @@ internal fun OpenTvGuideSpikeScreen(
                             val startPx = (OT_CHANNEL_COLUMN + OT_COLUMN_GAP).toPx()
                             val x = kotlin.math.round(startPx + millis * programWidthPx - sharedScroll.value).toFloat()
                             if (now in windowStart until windowStart + OT_WINDOW_MS && x >= startPx && x <= size.width) {
-                                val radius = 3.dp.toPx()
                                 val line = 2.dp.toPx()
                                 drawRect(
                                     nowMarker.copy(alpha = 0.35f),
-                                    topLeft = Offset(x - line / 2f, radius),
-                                    size = Size(line, size.height - radius),
+                                    topLeft = Offset(x - line / 2f, 0f),
+                                    size = Size(line, size.height),
                                 )
-                                drawCircle(nowMarker, radius, Offset(x, radius))
                             }
                         }
                     }
@@ -574,6 +571,26 @@ private fun OpenTvTimeHeader(
                     .background(NuvioTheme.colors.Background)
                     .padding(start = 8.dp, end = 4.dp),
             )
+            // The now dot belongs above the first row, in the bottom of the time-ruler band.
+            // The line Canvas starts at the row edge, so the two meet exactly at the bottom.
+            val nowMarker = NuvioTheme.colors.Secondary
+            Canvas(Modifier.fillMaxSize()) {
+                val millis = (nowMillis - windowStartMillis).toFloat() / OT_WINDOW_MS.toFloat()
+                val programWidthPx = (OT_WINDOW_MS / 60_000f * OT_MINUTE_DP).dp.toPx()
+                val x = kotlin.math.round(millis * programWidthPx - scroll.value).toFloat()
+                if (nowMillis in windowStartMillis until windowStartMillis + OT_WINDOW_MS &&
+                    x >= 0f && x <= size.width) {
+                    val radius = 3.dp.toPx()
+                    val centerY = size.height - radius
+                    drawLine(
+                        nowMarker,
+                        Offset(x, centerY),
+                        Offset(x, size.height),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                    drawCircle(nowMarker, radius, Offset(x, centerY))
+                }
+            }
         }
     }
 }
