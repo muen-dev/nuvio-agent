@@ -91,7 +91,9 @@ private const val OT_HOURS_IN_WINDOW = 6
 private const val OT_MINUTE_DP = 4f
 private val OT_CHANNEL_COLUMN = 220.dp
 private val OT_HALF_HOUR_WIDTH = (30 * OT_MINUTE_DP).dp
-private val OT_ROW_HEIGHT = 36.dp
+// Nuvio's default compact guide row is 33.dp. With the restored 3.dp gap this keeps the same
+// 36.dp pitch/8-row count as the previous no-gap layout, while the tiles are visibly separated.
+private val OT_ROW_HEIGHT = 33.dp
 private val OT_HEADER_HEIGHT = 28.dp
 private val OT_PREVIEW_HEIGHT = 220.dp
 private val OT_EMPTY_STRIP_WIDTH = (OT_WINDOW_MS / 60000f * OT_MINUTE_DP).dp
@@ -323,7 +325,7 @@ internal fun OpenTvGuideSpikeScreen(
                         state = listState,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(bottom = 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
                             OpenTvGuideRow(
@@ -601,7 +603,16 @@ private fun OpenTvGuideRow(
         // Channel cell — intentionally the same 220 dp column and 36 dp row height as the tested
         // OpenTV fork layout, but using the rows from Nuvio's existing repository.
         Row(
-            Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight().padding(horizontal = 10.dp),
+            Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight()
+                .background(
+                    when {
+                        focused -> Color(0xFF33456F)
+                        isPlaying -> Color(0xFF172B35)
+                        else -> NuvioTheme.colors.BackgroundCard
+                    },
+                    RoundedCornerShape(6.dp),
+                )
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -636,7 +647,7 @@ private fun OpenTvGuideRow(
             if (windowProgrammes.isEmpty()) {
                 Box(
                     Modifier.width(OT_EMPTY_STRIP_WIDTH).fillMaxHeight()
-                        .padding(end = 0.dp)
+                        .padding(end = 3.dp)
                         .background(NuvioTheme.colors.BackgroundCard),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -683,6 +694,7 @@ private fun OpenTvGuideRow(
                         } else 0f
                         Box(
                             Modifier.offsetPx(block.startPx).widthPx(block.widthPx).fillMaxHeight()
+                                .padding(end = 3.dp)
                                 .then(
                                     if (block.index == targetBlockIndex) Modifier.focusRequester(blockFocusRequester)
                                     else Modifier
