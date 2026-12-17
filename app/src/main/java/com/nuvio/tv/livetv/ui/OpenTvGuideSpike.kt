@@ -564,13 +564,6 @@ private fun OpenTvGuideRow(
     val rowModifier = Modifier
         .fillMaxWidth()
         .height(OT_ROW_HEIGHT)
-        .background(
-            when {
-                focused && !programmeMode -> androidx.compose.ui.graphics.Color(0xFF33456F)
-                isPlaying -> androidx.compose.ui.graphics.Color(0xFF172B35)
-                else -> androidx.compose.ui.graphics.Color.Transparent
-            }
-        )
         .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
         .onFocusChanged {
             focused = it.isFocused
@@ -627,8 +620,8 @@ private fun OpenTvGuideRow(
         .clickable(onClick = onClick)
 
     Row(rowModifier) {
-        // Channel cell — intentionally the same 220 dp column and 36 dp row height as the tested
-        // OpenTV fork layout, but using the rows from Nuvio's existing repository.
+        // Channel cell — the selected row highlights this cell only; the programme strip keeps
+        // its own colours. The cell is the same 220 dp column as the OpenTV layout.
         Row(
             Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight()
                 .background(
