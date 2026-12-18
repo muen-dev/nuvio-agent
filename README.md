@@ -14,6 +14,10 @@
 
 Nuvio Agent is an unofficial fork of [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV), which is itself a fork of [NuvioTV](https://github.com/NuvioMedia/NuvioTV). It is **not affiliated with or endorsed by NuvioMedia, the Nuvio + IPTV project or TiviMate**. Please report problems with this fork here, not upstream.
 
+## Install with Downloader
+
+**Downloader by AFTVnews code: `8507359`** — enter it in Downloader to open the [Nuvio Agent 1.2.0-beta.7 (agent.1) beta release](https://github.com/muen-dev/nuvio-agent/releases/tag/v1.2.0-beta.7-agent.1), then choose the APK for your device. This OpenTV-guide beta has live preview off by default.
+
 ## Screenshots
 
 <!-- Taken on the Android TV emulator from a fresh build: no account, no playlist, default public catalog. -->
