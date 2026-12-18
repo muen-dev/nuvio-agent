@@ -198,6 +198,14 @@ fun LiveTvGuideScreen(
         OpenTvGuideSpikeScreen(
             viewModel = viewModel,
             onOpenFullscreen = onOpenFullscreen,
+            onOpenSettings = onOpenSettings,
+            onOpenRecordings = onOpenRecordings,
+            onFindInNuvio = onFindInNuvio,
+            onOpenNuvioSearch = onOpenNuvioSearch,
+            onOpenMultiview = onOpenMultiview,
+            onOpenSportsMultiview = { panes ->
+                onOpenSportsMultiview(panes, viewModel.playbackState.value.channelKey)
+            },
         )
         return
     }

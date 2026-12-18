@@ -92,12 +92,11 @@ private const val OT_HALF_HOUR_MS = 30L * 60L * 1000L
 private const val OT_WINDOW_MS = 6L * 60L * 60L * 1000L
 private const val OT_HOURS_IN_WINDOW = 6
 private const val OT_MINUTE_DP = 4f
-private val OT_CHANNEL_COLUMN = 220.dp
-private val OT_COLUMN_GAP = 3.dp
+private val OT_CHANNEL_COLUMN = 240.dp
+private val OT_COLUMN_GAP = 4.dp
 private val OT_HALF_HOUR_WIDTH = (30 * OT_MINUTE_DP).dp
-// Nuvio's default compact guide row is 33.dp. With the restored 3.dp gap this keeps the same
-// 36.dp pitch/8-row count as the previous no-gap layout, while the tiles are visibly separated.
-private val OT_ROW_HEIGHT = 33.dp
+// 34.dp rows + a 2.dp gap keep the 36.dp pitch/8-row count and give two-line titles more room.
+private val OT_ROW_HEIGHT = 34.dp
 private val OT_HEADER_HEIGHT = 28.dp
 private val OT_PREVIEW_HEIGHT = 220.dp
 private val OT_EMPTY_STRIP_WIDTH = (OT_WINDOW_MS / 60000f * OT_MINUTE_DP).dp
@@ -211,6 +210,12 @@ private object OtStrip {
 internal fun OpenTvGuideSpikeScreen(
     viewModel: LiveTvViewModel,
     onOpenFullscreen: () -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onOpenRecordings: () -> Unit = {},
+    onFindInNuvio: () -> Unit = {},
+    onOpenNuvioSearch: () -> Unit = onFindInNuvio,
+    onOpenMultiview: () -> Unit = {},
+    onOpenSportsMultiview: (Int) -> Unit = {},
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -219,6 +224,8 @@ internal fun OpenTvGuideSpikeScreen(
     val playback by viewModel.playbackState.collectAsStateWithLifecycle()
     val user by viewModel.userState.collectAsStateWithLifecycle()
     val pictureShapes by viewModel.pictureShapes.collectAsStateWithLifecycle()
+    val playlistNames by viewModel.playlistNames.collectAsStateWithLifecycle()
+    val collapsedPlaylists by viewModel.collapsedPlaylists.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val sharedScroll = rememberScrollState() // horizontal timeline shared by all rows
     val firstFocus = remember { FocusRequester() }
@@ -271,7 +278,10 @@ internal fun OpenTvGuideSpikeScreen(
     LaunchedEffect(ui.selectedGroupId, ui.channels.firstOrNull()?.key, groupsOpen, focusEpoch) {
         if (!groupsOpen && ui.channels.isNotEmpty()) {
             delay(70)
-            runCatching { listState.scrollToItem(0) }
+            // Closing the group folder panel returns to the channel row you were on; a group
+            // change cleared focusedKey in onPick, so that case still lands at the top.
+            val restoreIndex = ui.channels.indexOfFirst { it.key == focusedKey.value }.coerceAtLeast(0)
+            runCatching { listState.scrollToItem(restoreIndex) }
             waitForAFrame()
             runCatching { firstFocus.requestFocus() }
         }
@@ -279,6 +289,7 @@ internal fun OpenTvGuideSpikeScreen(
 
     val windowStart = remember(now) { otFloorHalfHour(now) }
     val channels = ui.channels
+    val guideFocusIndex = channels.indexOfFirst { it.key == focusedKey.value }.coerceAtLeast(0)
     val groupTitle = ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "All channels"
     val density = LocalDensity.current.density
     val screenWidthPx = LocalContext.current.resources.displayMetrics.widthPixels
@@ -292,23 +303,9 @@ internal fun OpenTvGuideSpikeScreen(
         Modifier.fillMaxSize().background(NuvioTheme.colors.Background)
             .onGloballyPositioned { rootBounds = it.boundsInRoot() },
     ) {
-        if (groupsOpen) {
-            OpenTvGroupPicker(
-                groups = ui.groups,
-                selectedId = ui.selectedGroupId,
-                onPick = { id ->
-                    viewModel.selectGroup(id)
-                    focusedKey.value = null
-                    groupsOpen = false
-                    focusEpoch++
-                },
-                onDismiss = {
-                    groupsOpen = false
-                    focusEpoch++
-                },
-            )
-        } else {
-            Column(Modifier.fillMaxSize()) {
+        // The groups folder panel now overlays the live guide (drawn later, above the video),
+        // like the normal guide's group column. The guide stays behind it.
+        Column(Modifier.fillMaxSize()) {
                 OpenTvInfoPane(
                     channels = channels,
                     programs = programs,
@@ -330,7 +327,7 @@ internal fun OpenTvGuideSpikeScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 0.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
                                 OpenTvGuideRow(
@@ -340,7 +337,7 @@ internal fun OpenTvGuideSpikeScreen(
                                 nowMillis = now,
                                 span = stripSpan.value,
                                 scroll = sharedScroll,
-                                firstFocus = if (index == 0) firstFocus else null,
+                                firstFocus = if (index == guideFocusIndex) firstFocus else null,
                                 isPlaying = playback.channelKey == channel.key,
                                 isFavourite = channel.key in user.favorites,
                                 onFocused = {
@@ -377,7 +374,6 @@ internal fun OpenTvGuideSpikeScreen(
                     }
                 }
             }
-        }
         // ---------------------------------------------------------------- the video
         // One player surface, drawn above the guide: it either fills the info pane's preview
         // box or grows to the whole screen. This is the normal Nuvio guide's approach.
@@ -408,6 +404,54 @@ internal fun OpenTvGuideSpikeScreen(
             aspectMode = if (fullscreen) aspectModeOf(settings.aspectMode) else null,
             pictureShape = pictureShape,
         )
+        // The normal guide draws its full-screen UI over the same video view: the channel card,
+        // progress/clock, d-pad controls, options/audio/subs menus and the rest. `embedded` means
+        // it only draws the controls; our LivePlayerSurface above supplies the picture.
+        if (fullscreen) {
+            LiveTvPlayerScreen(
+                onBack = {
+                    fullscreen = false
+                    if (!settings.showPreview) viewModel.playback.stop()
+                },
+                onFindInNuvio = {
+                    fullscreen = false
+                    if (!settings.showPreview) viewModel.playback.stop()
+                    onFindInNuvio()
+                },
+                onBackToGroups = {
+                    fullscreen = false
+                    if (!settings.showPreview) viewModel.playback.stop()
+                    groupsOpen = true
+                },
+                embedded = true,
+                onOpenSettings = onOpenSettings,
+                viewModel = viewModel,
+                onOpenSportsMultiview = onOpenSportsMultiview,
+                onOpenMultiview = onOpenMultiview,
+                onOpenRecordings = onOpenRecordings,
+            )
+        }
+        // Groups are a folder tree in a compact column over the left of the guide, not a
+        // full-screen list. Drawn after the video so a preview surface cannot show through it.
+        if (groupsOpen) {
+            OpenTvGroupPicker(
+                groups = ui.groups,
+                selectedId = ui.selectedGroupId,
+                playlistNames = playlistNames,
+                collapsed = collapsedPlaylists,
+                onToggleCollapse = { sourceId -> viewModel.togglePlaylistCollapsed(sourceId) },
+                onPick = { id ->
+                    viewModel.selectGroup(id)
+                    focusedKey.value = null
+                    groupsOpen = false
+                    focusEpoch++
+                },
+                onDismiss = {
+                    groupsOpen = false
+                    focusEpoch++
+                },
+            )
+        }
         programmeTarget?.let { target ->
             val p = target.programme
             val nowReal = System.currentTimeMillis()
@@ -682,7 +726,7 @@ private fun OpenTvGuideRow(
 
     Row(rowModifier) {
         // Channel cell — the selected row highlights this cell only; the programme strip keeps
-        // its own colours. The cell is the same 220 dp column as the OpenTV layout.
+        // its own colours. 240 dp plus extra end padding leaves room for longer channel names.
         Row(
             Modifier.width(OT_CHANNEL_COLUMN).fillMaxHeight()
                 .background(
@@ -693,7 +737,7 @@ private fun OpenTvGuideRow(
                     },
                     RoundedCornerShape(6.dp),
                 )
-                .padding(horizontal = 10.dp),
+                .padding(start = 10.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -736,7 +780,7 @@ private fun OpenTvGuideRow(
                         "No program information",
                         color = NuvioTheme.colors.TextSecondary,
                         fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.padding(start = 8.dp, end = 12.dp),
                     )
                 }
             } else {
@@ -776,7 +820,7 @@ private fun OpenTvGuideRow(
                                     },
                                     RoundedCornerShape(6.dp),
                                 )
-                                .padding(horizontal = 8.dp),
+                                .padding(start = 8.dp, end = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
@@ -804,74 +848,160 @@ private fun OpenTvGuideRow(
     }
 }
 
+private data class OpenTvGroupRow(
+    val key: String,
+    val title: String,
+    val count: Int?,
+    val group: ChannelGroup? = null,
+    val sourceId: String? = null,
+    val depth: Int = 0,
+)
+
+/** Playlists as foldable parent folders, with their groups indented below them. */
+private fun openTvGroupRows(
+    groups: List<ChannelGroup>,
+    playlistNames: Map<String, String>,
+    collapsed: Set<String>,
+): List<OpenTvGroupRow> = buildList {
+    groups.filter { it.sourceId == null }.forEach { group ->
+        add(OpenTvGroupRow("g:${group.id}", group.title, group.count, group = group))
+    }
+    groups.mapNotNull { it.sourceId }.distinct().forEach { sourceId ->
+        val children = groups.filter { it.sourceId == sourceId }
+        add(
+            OpenTvGroupRow(
+                key = "p:$sourceId",
+                title = playlistNames[sourceId] ?: "Playlist",
+                count = children.sumOf { it.count },
+                sourceId = sourceId,
+            )
+        )
+        if (sourceId !in collapsed) {
+            children.forEach { group ->
+                add(
+                    OpenTvGroupRow(
+                        "g:${group.id}",
+                        group.title,
+                        group.count,
+                        group = group,
+                        depth = 1,
+                    )
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun OpenTvGroupPicker(
     groups: List<ChannelGroup>,
     selectedId: String,
+    playlistNames: Map<String, String>,
+    collapsed: Set<String>,
+    onToggleCollapse: (String) -> Unit,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val selectedFocus = remember { FocusRequester() }
-    val selectedIndex = remember(groups, selectedId) { groups.indexOfFirst { it.id == selectedId } }
+    val initialFocus = remember { FocusRequester() }
+    val rows = remember(groups, playlistNames, collapsed) {
+        openTvGroupRows(groups, playlistNames, collapsed)
+    }
+    val initialFocusIndex = remember(rows, selectedId, groups) {
+        rows.indexOfFirst { it.group?.id == selectedId }.takeIf { it >= 0 }
+            ?: rows.indexOfFirst {
+                it.sourceId == groups.firstOrNull { group -> group.id == selectedId }?.sourceId && it.group == null
+            }.takeIf { it >= 0 }
+            ?: 0
+    }
+    var focusedRowIndex by remember { mutableIntStateOf(initialFocusIndex) }
     BackHandler(onBack = onDismiss)
-    LaunchedEffect(selectedId, groups.size) {
-        if (selectedIndex >= 0) {
-            listState.scrollToItem((selectedIndex - 2).coerceAtLeast(0))
+    // This runs once when the folder panel opens. Collapsing a folder must not pull focus away
+    // from its header back to the current selection.
+    LaunchedEffect(Unit) {
+        if (rows.isNotEmpty()) {
+            listState.scrollToItem((initialFocusIndex - 2).coerceAtLeast(0))
             delay(80)
-            runCatching { selectedFocus.requestFocus() }
+            runCatching { initialFocus.requestFocus() }
         }
     }
-    Row(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
-        Column(Modifier.width(460.dp).fillMaxHeight().background(NuvioTheme.colors.BackgroundCard).padding(16.dp)) {
-            Text(
-                "GROUPS · OpenTV spike",
-                color = NuvioTheme.colors.TextSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
-                items(groups, key = { it.id }) { group ->
-                    var focused by remember { mutableStateOf(false) }
-                    Row(
-                        Modifier.fillMaxWidth().height(48.dp)
-                            .then(if (group.id == selectedId) Modifier.focusRequester(selectedFocus) else Modifier)
-                            .background(if (focused) androidx.compose.ui.graphics.Color(0xFF33456F) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
-                            .onFocusChanged { focused = it.isFocused }
-                            .clickable { onPick(group.id) }
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            group.title,
-                            color = NuvioTheme.colors.TextPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = if (group.id == selectedId) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f),
+    Column(
+        Modifier.width(280.dp).fillMaxHeight()
+            .background(NuvioTheme.colors.BackgroundCard)
+            .padding(horizontal = 12.dp, vertical = 16.dp)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionUp -> focusedRowIndex <= 0
+                    Key.DirectionDown -> focusedRowIndex >= rows.lastIndex
+                    // Old guide: Right leaves the folder panel for the guide, while Left stays
+                    // inside it. Both are consumed so focus cannot leak to the guide behind it.
+                    Key.DirectionRight -> {
+                        onDismiss()
+                        true
+                    }
+                    Key.DirectionLeft -> true
+                    else -> false
+                }
+            }
+    ) {
+        Text(
+            "Groups",
+            color = NuvioTheme.colors.TextSecondary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+        )
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+            itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                var focused by remember { mutableStateOf(false) }
+                val group = row.group
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp)
+                        .then(if (index == initialFocusIndex) Modifier.focusRequester(initialFocus) else Modifier)
+                        .background(
+                            if (focused) Color(0xFF33456F) else Color.Transparent,
+                            RoundedCornerShape(8.dp),
                         )
+                        .onFocusChanged {
+                            focused = it.isFocused
+                            if (it.isFocused) focusedRowIndex = index
+                        }
+                        .clickable {
+                            if (group != null) onPick(group.id)
+                            else row.sourceId?.let(onToggleCollapse)
+                        }
+                        .padding(start = 8.dp + if (row.depth > 0) 18.dp else 0.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (group == null) {
                         Text(
-                            group.count.toString(),
+                            if (row.sourceId != null && row.sourceId in collapsed) "▸" else "▾",
                             color = NuvioTheme.colors.TextSecondary,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
+                            modifier = Modifier.width(22.dp),
+                        )
+                    }
+                    Text(
+                        row.title,
+                        color = NuvioTheme.colors.TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = if (group?.id == selectedId || (group == null && row.sourceId == groups.firstOrNull { it.id == selectedId }?.sourceId))
+                            FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    row.count?.let { count ->
+                        Text(
+                            count.toString(),
+                            color = NuvioTheme.colors.TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 6.dp),
                         )
                     }
                 }
             }
-        }
-        Column(Modifier.weight(1f).padding(24.dp)) {
-            Text(
-                "OpenTV guide adapter spike",
-                color = NuvioTheme.colors.TextPrimary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Nuvio data · Nuvio view model · OpenTV-style row rendering\n\nPick a group. Back returns without changing it.",
-                color = NuvioTheme.colors.TextSecondary,
-                fontSize = 16.sp,
-            )
         }
     }
 }
