@@ -4,7 +4,8 @@ package com.nuvio.tv.livetv.news
  * The News page: newsrooms' newest stories (see NewsStories) above free, public live channels from
  * the iptv-org playlists (https://github.com/iptv-org/iptv). No API key, no sign-in.
  *
- * A live channel plays in the app's own player from [url]; a story ([isVideo]) opens in YouTube.
+ * A live channel plays in the app's own player from [url]; a story ([isVideo]) plays in the app
+ * after the existing YouTube resolver extracts its [videoId] (external YouTube is the fallback).
  */
 data class NewsStory(
     /** Stable key for the channel (its tvg-id, or the stream URL when the playlist had none). */

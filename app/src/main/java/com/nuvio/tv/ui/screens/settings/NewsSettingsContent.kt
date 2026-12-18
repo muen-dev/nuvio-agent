@@ -69,7 +69,7 @@ fun NewsSettingsContent(
                         SettingsToggleRow(
                             title = t.label,
                             subtitle = when (t) {
-                                NewsTopic.TOP -> "The newest stories from ABC, BBC, NBC, Reuters and others, with photos. They open in YouTube"
+                                NewsTopic.TOP -> "The newest stories from ABC, BBC, NBC, Reuters and others, with photos. They play inside Nuvio"
                                 NewsTopic.LOCAL -> "Live stations and stories from your area"
                                 else -> null
                             },

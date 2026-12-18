@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,18 +60,20 @@ import coil3.compose.AsyncImage
 import coil3.request.allowHardware
 import com.nuvio.tv.livetv.ui.LoadingSpinner
 import com.nuvio.tv.livetv.ui.LiveText
+import com.nuvio.tv.livetv.record.LiveTvNotice
 import com.nuvio.tv.ui.components.contentStartDp
 import com.nuvio.tv.ui.theme.roomForText
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /*
  * The News page, built like the Sports hub: a full-bleed hero for the newest story, a row of
  * shortcut tiles, then Top stories with their photos and the live channels' rows.
  *
  * The channels come from the public iptv-org playlists (NewsCatalog / NewsFeed) and play in the
- * app's own player; the stories come from newsrooms' public feeds (NewsStories) and open in
- * YouTube.
+ * app's own player; the stories come from newsrooms' public feeds (NewsStories) and also play
+ * in the app after the existing YouTube resolver extracts them (external YouTube is only a fallback).
  */
 
 /** The hero is 200 dp, the same share of the screen Sports' hero uses at this screen height. */
@@ -101,6 +104,8 @@ fun NewsScreen(
     val stories = state.stories
     // The hero follows the filter, so picking Tech shows the newest Tech story above Tech's row.
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var loadingVideoId by remember { mutableStateOf<String?>(null) }
     // Local: the market the typed ZIP belongs to (Prime opens the page on the market's station).
     val zip by viewModel.zip.collectAsStateWithLifecycle()
     val hidden by viewModel.hiddenRows.collectAsStateWithLifecycle()
@@ -141,7 +146,30 @@ fun NewsScreen(
         runCatching { heroFocus.requestFocus() }
     }
 
-    val openStory: (NewsStory) -> Unit = { s -> if (s.isVideo) NewsWatchLaunch.open(context, s) else onPlay(s) }
+    val openStory: (NewsStory) -> Unit = { s ->
+        if (!s.isVideo) {
+            onPlay(s)
+        } else if (loadingVideoId == null) {
+            loadingVideoId = s.videoId
+            LiveTvNotice.show("Resolving YouTube video…")
+            scope.launch {
+                val url = try {
+                    viewModel.resolveVideoUrl(s)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                loadingVideoId = null
+                if (!url.isNullOrBlank()) {
+                    onPlay(s.copy(url = url))
+                } else {
+                    LiveTvNotice.show("Couldn't play this video inside Nuvio — opening YouTube")
+                    NewsWatchLaunch.open(context, s)
+                }
+            }
+        }
+    }
     val listState = remember { LazyListState() }
     LaunchedEffect(topicId) { listState.scrollToItem(0) }
 
@@ -165,7 +193,8 @@ fun NewsScreen(
             focus = heroFocus,
             onFocused = { level = LEVEL_HERO },
             onWatch = { hero?.let(openStory) },
-            onRefresh = viewModel::refresh
+            onRefresh = viewModel::refresh,
+            resolving = hero?.let { it.isVideo && loadingVideoId == it.videoId } == true,
         )
         Column(Modifier.fillMaxWidth().weight(1f).padding(start = contentStartDp(), end = 28.dp)) {
             Spacer(Modifier.height(10.dp))
@@ -257,7 +286,8 @@ private fun NewsHero(
     focus: FocusRequester,
     onFocused: () -> Unit,
     onWatch: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    resolving: Boolean = false,
 ) {
     val page = NuvioTheme.colors.Background
     Box(Modifier.fillMaxWidth().height(HERO_HEIGHT.roomForText(130.dp)).clipToBounds()) {
@@ -344,7 +374,11 @@ private fun NewsHero(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // One button whatever the hero holds, so the highlight stays on it when the news arrives.
                     NewsPill(
-                        label = if (story == null) "Refresh" else if (story.isVideo) "Watch on YouTube" else "Watch live",
+                        label = when {
+                            story == null -> "Refresh"
+                            story.isVideo -> if (resolving) "Resolving video…" else "Watch video"
+                            else -> "Watch live"
+                        },
                         primary = true,
                         focusRequester = focus,
                         onFocused = onFocused,

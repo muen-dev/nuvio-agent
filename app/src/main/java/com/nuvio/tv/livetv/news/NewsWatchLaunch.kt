@@ -6,8 +6,9 @@ import android.net.Uri
 import com.nuvio.tv.livetv.record.LiveTvNotice
 
 /**
- * Opens a story in the YouTube app on the TV: an ACTION_VIEW intent on the video's watch URL,
- * which the TV's YouTube app claims. Live channels play in the app; only stories come here.
+ * Fallback when in-app YouTube extraction is unavailable or fails: opens a story in the YouTube
+ * app on the TV with an ACTION_VIEW intent on the video's watch URL. Normal story playback now
+ * resolves the video through the existing in-app YouTube extractor first.
  *
  * If no app takes the watch link, it tries the same URL a second time (an installed YouTube
  * build with a different package still answers ACTION_VIEW) and then the browsers a TV may

@@ -1702,8 +1702,9 @@ private fun PlaybackNavHost(
             )
         }
 
-        // Live TV fork: News — newsrooms' top stories (they open in the TV's YouTube app) above
-        // free live channels, which play in the app's own player.
+        // Live TV fork: News — newsrooms' top stories (resolved through the in-app YouTube
+        // extractor into the Player, with external YouTube as fallback) above free live channels,
+        // which also play in the app's own player.
         insetComposable(Screen.News.route, baseInset = 84.dp) {
             com.nuvio.tv.livetv.news.NewsScreen(
                 onPlay = { story ->

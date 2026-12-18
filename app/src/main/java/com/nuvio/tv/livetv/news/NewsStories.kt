@@ -22,7 +22,8 @@ internal val NEWS_PUBLISHERS: List<NewsPublisher> = listOf(
 
 /**
  * Top stories: the newest videos from each newsroom's public YouTube feed (an Atom file; no key
- * and no sign-in). A story carries a photo and a headline, and opens in the TV's YouTube app.
+ * and no sign-in). A story carries a photo and a headline, and plays through the in-app YouTube
+ * resolver (with the TV's YouTube app only as fallback).
  */
 internal object NewsStories {
 
