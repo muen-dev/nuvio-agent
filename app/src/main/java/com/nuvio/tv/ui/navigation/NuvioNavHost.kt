@@ -1152,8 +1152,21 @@ private fun PlaybackNavHost(
                 }
             }
 
+            // News stories (live channels and YouTube videos) are leaf items with no detail page
+            // or episode list behind them. Whatever the player thinks about completion or
+            // auto-play, leaving one must return to the News page it came from. Without this,
+            // completion can fall into the "open the item's details" path and leave the app.
+            fun returnToNewsIfOpenedFromNews(): Boolean {
+                if (navController.previousBackStackEntry?.destination?.route == Screen.News.route) {
+                    navController.popBackStack()
+                    return true
+                }
+                return false
+            }
+
             PlayerScreen(
                 onBackPress = { currentVideoId, currentSeason, currentEpisode, autoPlayEnabled, playbackCompleted ->
+                    if (returnToNewsIfOpenedFromNews()) return@PlayerScreen
                     val args = backStackEntry.arguments
                     // Live TV fork: a recording goes back to Recordings (it has no details page).
                     if (com.nuvio.tv.livetv.record.RecordingResume.isRecording(args?.getString("contentType"))) {
@@ -1275,6 +1288,7 @@ private fun PlaybackNavHost(
                     }
                 },
                 onPlaybackEnded = { nextVideoId, nextSeason, nextEpisode, exitReason ->
+                    if (returnToNewsIfOpenedFromNews()) return@PlayerScreen
                     val args = backStackEntry.arguments
                     // Live TV fork: a recording that finishes goes back to Recordings.
                     if (com.nuvio.tv.livetv.record.RecordingResume.isRecording(args?.getString("contentType"))) {
@@ -1407,6 +1421,7 @@ private fun PlaybackNavHost(
                 },
                 onOpenPartyMedia = ::openPartyMedia,
                 onPlaybackErrorBack = {
+                    if (returnToNewsIfOpenedFromNews()) return@PlayerScreen
                     val returnedToStream = popBackToStream()
                     if (!returnedToStream) {
                         val args = backStackEntry.arguments
