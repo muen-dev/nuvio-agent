@@ -14,6 +14,12 @@
 
 Nuvio Agent is an unofficial fork of [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV), which is itself a fork of [NuvioTV](https://github.com/NuvioMedia/NuvioTV). It is **not affiliated with or endorsed by NuvioMedia, the Nuvio + IPTV project or TiviMate**. Please report problems with this fork here, not upstream.
 
+## Install the preview with Downloader
+
+**Downloader by AFTVnews code: `4111077`** — enter it in Downloader to open the [Nuvio Agent 1.2.0-beta.7 (agent.2) preview release](https://github.com/muen-dev/nuvio-agent/releases/tag/v1.2.0-beta.7-agent.2), then choose the APK for your device. The `armeabi-v7a` APK is for most TV sticks and boxes (including the onn. 4K Pro); `arm64-v8a` is for 64-bit devices such as the NVIDIA Shield. Short URL: `aftv.news/4111077`.
+
+This preview includes the restored full-screen player card/controls, the compact playlist-folder group tree, roomier guide cells, and the new one-line (8 rows, default) / two-line (7 rows) Guide Layout toggle.
+
 ## Screenshots
 
 <!-- Taken on the Android TV emulator from a fresh build: no account, no playlist, default public catalog. -->
