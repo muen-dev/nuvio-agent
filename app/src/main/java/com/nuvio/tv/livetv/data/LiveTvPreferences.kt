@@ -83,6 +83,7 @@ class LiveTvPreferences @Inject constructor(
         val markPlaying = booleanPreferencesKey("mark_playing_channel")
         val showLogos = booleanPreferencesKey("show_channel_logos")
         val showPreview = booleanPreferencesKey("show_preview")
+        val opentvPreviewOffApplied = booleanPreferencesKey("opentv_preview_off_applied")
         val showDetails = booleanPreferencesKey("show_program_details")
         val showFavGroup = booleanPreferencesKey("show_favorites_group")
         val showRecentGroup = booleanPreferencesKey("show_recent_group")
@@ -328,6 +329,9 @@ class LiveTvPreferences @Inject constructor(
             runCatching { turnOnPlaylistGroupsOnce() }
         }
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            runCatching { turnOffPreviewForOpenTvBetaOnce() }
+        }
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             profileManager.activeProfileId.collect { id -> runCatching { seedProfile(id) } }
         }
     }
@@ -341,6 +345,17 @@ class LiveTvPreferences @Inject constructor(
         if (deviceStore.data.first()[Keys.groupPlaylistTurnedOn] == true) return
         store.edit { it[Keys.groupPlaylistHeadings] = true }
         deviceStore.edit { it[Keys.groupPlaylistTurnedOn] = true }
+    }
+
+    /**
+     * OpenTV-guide beta: an existing saved setting from the old guide (where preview was on by
+     * default) must not keep the expensive live video running after the beta update. Turn it off
+     * once; the Guide Layout switch still lets the user opt back in, and this never runs again.
+     */
+    private suspend fun turnOffPreviewForOpenTvBetaOnce() {
+        if (deviceStore.data.first()[Keys.opentvPreviewOffApplied] == true) return
+        store.edit { it[Keys.showPreview] = false }
+        deviceStore.edit { it[Keys.opentvPreviewOffApplied] = true }
     }
 
     /**

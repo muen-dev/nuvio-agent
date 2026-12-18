@@ -115,9 +115,9 @@ fun truthy(value: String?): Boolean {
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 val useDebugReleaseSigning = env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
-// Guide-adapter spike: build with -PopentvGuideSpike=true to route Live TV through the
-// experimental OpenTV-style guide. Off by default so normal Nuvio builds are unchanged.
-val openTvGuideSpike = (findProperty("opentvGuideSpike") as String?)?.toBoolean() == true
+// OpenTV-style guide adapter beta: on by default so a plain assembleFullRelease matches the
+// published beta. Pass -PopentvGuideSpike=false to build the old guide for comparison/rollback.
+val openTvGuideSpike = (findProperty("opentvGuideSpike") as String?)?.toBoolean() ?: true
 val useLocalFfmpegDecoder = truthy(
     providers.gradleProperty("useLocalFfmpegDecoder").orNull
         ?: env("USE_LOCAL_FFMPEG_DECODER")

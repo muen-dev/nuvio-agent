@@ -322,7 +322,9 @@ data class LiveTvSettings(
     /** A red outline around the channel you're watching, in the guide's channel list. */
     val markPlayingChannel: Boolean = true,
     val showChannelLogos: Boolean = true,
-    val showPreview: Boolean = true,
+    // Off by default for the OpenTV-guide beta: active video in the guide misses the scroll
+    // performance gate. The Guide Layout toggle still lets anyone opt in.
+    val showPreview: Boolean = false,
     val showProgramDetails: Boolean = true,
     val showFavoritesGroup: Boolean = true,
     val showRecentGroup: Boolean = true,
