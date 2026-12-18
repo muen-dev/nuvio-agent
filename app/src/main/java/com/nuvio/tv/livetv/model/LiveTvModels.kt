@@ -331,6 +331,8 @@ data class LiveTvSettings(
     val compactRows: Boolean = false,
     /** Each show's start and end time under its title in the guide (taller rows). */
     val showProgramTimes: Boolean = false,
+    /** Two-line channel names and programme titles. Fits seven channels instead of eight. */
+    val twoLineGuide: Boolean = false,
     /** Episode numbers ("S2 E5") in the guide, show info and the player's banner. */
     val showEpisodeNumbers: Boolean = true,
     /** Guide Size: COMPACT, STANDARD, LARGE or XLARGE (blank = from the old Slimmer Rows switch). */

@@ -232,6 +232,8 @@
     <string name="iptv_settings_channel_rows">"Channel Rows"</string>
     <string name="iptv_settings_show_channel_names">"Show Channel Names"</string>
     <string name="iptv_settings_off_just_numbers_and_logos_which_leaves_more">"Off: just numbers and logos, which leaves more room for the schedule"</string>
+    <string name="iptv_settings_two_line_guide">"Two-Line Channel Names &amp; Programme Titles"</string>
+    <string name="iptv_settings_two_line_guide_desc">"Wrap channel names and programme titles onto two lines. Shows seven channels instead of eight."</string>
     <string name="iptv_settings_show_channel_numbers">"Show Channel Numbers"</string>
     <string name="iptv_settings_the_number_in_front_of_each_channel">"The number in front of each channel"</string>
     <string name="iptv_settings_show_channel_logos">"Show Channel Logos"</string>

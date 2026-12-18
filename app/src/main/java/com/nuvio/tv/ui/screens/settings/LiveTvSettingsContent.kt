@@ -964,6 +964,12 @@ internal fun LiveTvSettingsContent(
                         { update { it.copy(showChannelNames = !it.showChannelNames) } }
                     )
                     SettingsToggleRow(
+                        context.getString(R.string.iptv_settings_two_line_guide),
+                        context.getString(R.string.iptv_settings_two_line_guide_desc),
+                        s.twoLineGuide,
+                        { update { it.copy(twoLineGuide = !it.twoLineGuide) } }
+                    )
+                    SettingsToggleRow(
                         context.getString(R.string.iptv_settings_show_channel_numbers),
                         context.getString(R.string.iptv_settings_the_number_in_front_of_each_channel),
                         s.showChannelNumbers,

@@ -95,10 +95,14 @@ private const val OT_MINUTE_DP = 4f
 private val OT_CHANNEL_COLUMN = 240.dp
 private val OT_COLUMN_GAP = 4.dp
 private val OT_HALF_HOUR_WIDTH = (30 * OT_MINUTE_DP).dp
-// 34.dp rows + a 2.dp gap keep the 36.dp pitch/8-row count and give two-line titles more room.
+// One-line default: 34.dp rows + a 2.dp gap = 36.dp pitch -> 8 channels. Two-line mode uses
+// 44.dp rows + 2.dp gap = 46.dp pitch and a shorter preview, so exactly 7 channels fit.
 private val OT_ROW_HEIGHT = 34.dp
+private val OT_ROW_HEIGHT_TWO_LINE = 44.dp
+private val OT_ROW_GAP = 2.dp
 private val OT_HEADER_HEIGHT = 28.dp
 private val OT_PREVIEW_HEIGHT = 220.dp
+private val OT_PREVIEW_HEIGHT_TWO_LINE = 192.dp
 private val OT_EMPTY_STRIP_WIDTH = (OT_WINDOW_MS / 60000f * OT_MINUTE_DP).dp
 
 private fun otFloorHalfHour(ms: Long) = ms - Math.floorMod(ms, OT_HALF_HOUR_MS)
@@ -290,6 +294,8 @@ internal fun OpenTvGuideSpikeScreen(
     val windowStart = remember(now) { otFloorHalfHour(now) }
     val channels = ui.channels
     val guideFocusIndex = channels.indexOfFirst { it.key == focusedKey.value }.coerceAtLeast(0)
+    val twoLineGuide = settings.twoLineGuide
+    val guidePreviewHeight = if (twoLineGuide) OT_PREVIEW_HEIGHT_TWO_LINE else OT_PREVIEW_HEIGHT
     val groupTitle = ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "All channels"
     val density = LocalDensity.current.density
     val screenWidthPx = LocalContext.current.resources.displayMetrics.widthPixels
@@ -313,6 +319,7 @@ internal fun OpenTvGuideSpikeScreen(
                     now = now,
                     groupTitle = groupTitle,
                     livePreviewEnabled = settings.showPreview,
+                    previewHeight = guidePreviewHeight,
                     onPreviewBounds = { previewBounds = it },
                 )
                 Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
@@ -327,7 +334,7 @@ internal fun OpenTvGuideSpikeScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 0.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(OT_ROW_GAP),
                         ) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
                                 OpenTvGuideRow(
@@ -351,6 +358,7 @@ internal fun OpenTvGuideSpikeScreen(
                                 onProgramme = { programme ->
                                     programmeTarget = OpenTvProgrammeTarget(channel, programme)
                                 },
+                                twoLineGuide = twoLineGuide,
                                 )
                             }
                         }
@@ -507,6 +515,7 @@ private fun OpenTvInfoPane(
     now: Long,
     groupTitle: String,
     livePreviewEnabled: Boolean,
+    previewHeight: androidx.compose.ui.unit.Dp,
     onPreviewBounds: (Rect) -> Unit,
 ) {
     // Reading the focused key only here keeps a d-pad move from recomposing all guide rows.
@@ -515,7 +524,7 @@ private fun OpenTvInfoPane(
     val current = channel?.let { ch -> programs[ch.key]?.firstOrNull { now in it.startMs until it.stopMs } }
 
     Row(
-        Modifier.fillMaxWidth().height(OT_PREVIEW_HEIGHT)
+        Modifier.fillMaxWidth().height(previewHeight)
             .background(NuvioTheme.colors.Background)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -654,6 +663,7 @@ private fun OpenTvGuideRow(
     onOpenGroups: () -> Unit,
     onClick: () -> Unit,
     onProgramme: (EpgProgram) -> Unit,
+    twoLineGuide: Boolean,
 ) {
     var focused by remember { mutableStateOf(false) }
     // One real Compose focus node per row. Which programme is selected inside the row is plain
@@ -668,7 +678,7 @@ private fun OpenTvGuideRow(
     }
     val rowModifier = Modifier
         .fillMaxWidth()
-        .height(OT_ROW_HEIGHT)
+        .height(if (twoLineGuide) OT_ROW_HEIGHT_TWO_LINE else OT_ROW_HEIGHT)
         .then(if (firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
         .onFocusChanged {
             focused = it.isFocused
@@ -754,7 +764,7 @@ private fun OpenTvGuideRow(
                 color = NuvioTheme.colors.TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                maxLines = if (twoLineGuide) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -827,9 +837,9 @@ private fun OpenTvGuideRow(
                                 programme.title,
                                 color = NuvioTheme.colors.TextPrimary,
                                 fontSize = 12.sp,
-                                lineHeight = 14.sp,
+                                lineHeight = if (twoLineGuide) 15.sp else 14.sp,
                                 fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 2,
+                                maxLines = if (twoLineGuide) 2 else 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (isNow && progress > 0f) {

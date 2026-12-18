@@ -89,6 +89,7 @@ class LiveTvPreferences @Inject constructor(
         val showRecentGroup = booleanPreferencesKey("show_recent_group")
         val compactRows = booleanPreferencesKey("compact_rows")
         val showProgramTimes = booleanPreferencesKey("show_program_times")
+        val twoLineGuide = booleanPreferencesKey("two_line_guide")
         val showEpisodeNumbers = booleanPreferencesKey("show_episode_numbers")
         val guideSize = stringPreferencesKey("guide_size")
         val epgOffset = intPreferencesKey("epg_offset_minutes")
@@ -430,6 +431,7 @@ class LiveTvPreferences @Inject constructor(
             showRecentGroup = p[Keys.showRecentGroup] ?: d.showRecentGroup,
             compactRows = p[Keys.compactRows] ?: d.compactRows,
             showProgramTimes = p[Keys.showProgramTimes] ?: d.showProgramTimes,
+            twoLineGuide = p[Keys.twoLineGuide] ?: d.twoLineGuide,
             showEpisodeNumbers = p[Keys.showEpisodeNumbers] ?: d.showEpisodeNumbers,
             guideSize = p[Keys.guideSize] ?: d.guideSize,
             epgOffsetMinutes = p[Keys.epgOffset] ?: d.epgOffsetMinutes,
@@ -767,6 +769,7 @@ class LiveTvPreferences @Inject constructor(
         p[Keys.showRecentGroup] = s.showRecentGroup
         p[Keys.compactRows] = s.compactRows
         p[Keys.showProgramTimes] = s.showProgramTimes
+        p[Keys.twoLineGuide] = s.twoLineGuide
         p[Keys.showEpisodeNumbers] = s.showEpisodeNumbers
         p[Keys.guideSize] = s.guideSize
         p[Keys.epgOffset] = s.epgOffsetMinutes
